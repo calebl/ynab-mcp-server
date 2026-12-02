@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi, Mock } from 'vitest';
 import * as ynab from 'ynab';
+import { z } from 'zod';
 import * as PlanSummaryTool from '../tools/PlanSummaryTool';
 
 vi.mock('ynab');
@@ -331,54 +332,55 @@ describe('PlanSummaryTool', () => {
     });
   });
 
-  describe('budgetVsActuals', () => {
-    const category = (
-      id: string,
-      name: string,
-      group: [string, string],
-      budgeted: number,
-      activity: number,
-      balance: number,
-      extra: Record<string, unknown> = {},
-    ) => ({
-      id,
-      name,
-      category_group_id: group[0],
-      category_group_name: group[1],
-      budgeted,
-      activity,
-      balance,
-      hidden: false,
-      deleted: false,
-      internal: false,
-      ...extra,
-    });
+  const category = (
+    id: string,
+    name: string,
+    group: [string, string],
+    budgeted: number,
+    activity: number,
+    balance: number,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    id,
+    name,
+    category_group_id: group[0],
+    category_group_name: group[1],
+    budgeted,
+    activity,
+    balance,
+    hidden: false,
+    deleted: false,
+    internal: false,
+    ...extra,
+  });
 
-    const BILLS: [string, string] = ['group-bills', 'Bills'];
-    const FUN: [string, string] = ['group-fun', 'Fun'];
-    const CARDS: [string, string] = ['group-cards', 'Credit Card Payments'];
-    const INTERNAL: [string, string] = ['group-internal', 'Internal Master Category'];
+  const BILLS: [string, string] = ['group-bills', 'Bills'];
+  const FUN: [string, string] = ['group-fun', 'Fun'];
+  const CARDS: [string, string] = ['group-cards', 'Credit Card Payments'];
+  const INTERNAL: [string, string] = ['group-internal', 'Internal Master Category'];
 
-    const month = (categories: unknown[]) => ({
-      data: {
-        month: {
-          month: '2026-09-01',
-          income: 900000,
-          budgeted: 800000,
-          activity: -850000,
-          to_be_budgeted: 0,
-          age_of_money: 30,
-          categories,
-        },
+  const month = (categories: unknown[]) => ({
+    data: {
+      month: {
+        month: '2026-09-01',
+        income: 900000,
+        budgeted: 800000,
+        activity: -850000,
+        to_be_budgeted: 0,
+        age_of_money: 30,
+        categories,
       },
-    });
+    },
+  });
 
-    const run = async (input: Record<string, unknown>, categories: unknown[]) => {
-      mockApi.accounts.getAccounts.mockResolvedValue({ data: { accounts: [] } });
-      mockApi.months.getPlanMonth.mockResolvedValue(month(categories));
-      const result = await PlanSummaryTool.execute(input, mockApi as any);
-      return JSON.parse(result.content[0].text);
-    };
+  const run = async (input: Record<string, unknown>, categories: unknown[]) => {
+    mockApi.accounts.getAccounts.mockResolvedValue({ data: { accounts: [] } });
+    mockApi.months.getPlanMonth.mockResolvedValue(month(categories));
+    const result = await PlanSummaryTool.execute(input, mockApi as any);
+    return JSON.parse(result.content[0].text);
+  };
+
+  describe('budgetVsActuals', () => {
 
     const CATEGORIES = [
       category('c-rent', 'Rent', BILLS, 1500000, -1500000, 0),
@@ -522,10 +524,136 @@ describe('PlanSummaryTool', () => {
     });
   });
 
+  describe('goalSummary', () => {
+    const GOALS: [string, string] = ['group-goals', 'Goals'];
+    const goal = (
+      id: string,
+      type: string | null,
+      underFunded: number | null,
+      percentage: number | null,
+      extra: Record<string, unknown> = {},
+    ) =>
+      category(id, id, GOALS, 0, 0, 0, {
+        goal_type: type,
+        goal_under_funded: underFunded,
+        goal_percentage_complete: percentage,
+        goal_target: 999999,
+        ...extra,
+      });
+
+    it('leaves the response unchanged when omitted or false', async () => {
+      const categories = [goal('g-tb', 'TB', 10000, 50)];
+      const omitted = await run({}, categories);
+      const explicitFalse = await run({ goalSummary: false }, categories);
+
+      expect(omitted).not.toHaveProperty('goal_summary');
+      expect(explicitFalse).toEqual(omitted);
+    });
+
+    it('rejects a non-boolean goalSummary', () => {
+      const schema = z.object(PlanSummaryTool.inputSchema);
+      expect(schema.safeParse({ goalSummary: 'yes' }).success).toBe(false);
+      expect(schema.safeParse({ goalSummary: true }).success).toBe(true);
+    });
+
+    it('breaks mixed goal types down by type with no summed target', async () => {
+      const result = await run({ goalSummary: true }, [
+        goal('g-tb', 'TB', 100, 40),
+        goal('g-mf', 'MF', 200, 80),
+        goal('g-mf-met', 'MF', 0, 100),
+        goal('g-need', 'NEED', 150500, 20),
+        goal('g-debt', 'DEBT', -5000, 100),
+      ]);
+      const summary = result.goal_summary;
+
+      expect(summary).toEqual({
+        goal_count: 5,
+        total_under_funded: 150.8,
+        average_percentage_complete: 68,
+        by_goal_type: {
+          TB: { count: 1, under_funded: 0.1 },
+          MF: { count: 2, under_funded: 0.2 },
+          NEED: { count: 1, under_funded: 150.5 },
+          DEBT: { count: 1, under_funded: 0 },
+        },
+      });
+      const types = Object.values(summary.by_goal_type) as { count: number; under_funded: number }[];
+      expect(types.reduce((sum, type) => sum + type.count, 0)).toBe(summary.goal_count);
+      expect(types.reduce((sum, type) => sum + type.under_funded, 0)).toBeCloseTo(summary.total_under_funded, 2);
+      expect(JSON.stringify(summary)).not.toContain('target');
+    });
+
+    it('counts a goal with no percentage but leaves it out of the average, rounded to one decimal', async () => {
+      const result = await run({ goalSummary: true }, [
+        goal('g-a', 'TB', 0, 33),
+        goal('g-b', 'TB', 0, 33),
+        goal('g-c', 'TB', 0, 34),
+        goal('g-d', 'TB', 0, null),
+      ]);
+
+      expect(result.goal_summary.goal_count).toBe(4);
+      expect(result.goal_summary.average_percentage_complete).toBe(33.3);
+    });
+
+    it('reports zeros and a null average when no category has a goal', async () => {
+      const result = await run({ goalSummary: true }, [goal('g-none', null, null, null)]);
+
+      expect(result.goal_summary).toEqual({
+        goal_count: 0,
+        total_under_funded: 0,
+        average_percentage_complete: null,
+        by_goal_type: {},
+      });
+    });
+
+    it('does not count hidden, deleted or goal-less categories', async () => {
+      const result = await run({ goalSummary: true }, [
+        goal('g-kept', 'TB', 10000, 50),
+        goal('g-hidden', 'TB', 20000, 10, { hidden: true }),
+        goal('g-deleted', 'TB', 30000, 10, { deleted: true }),
+        goal('g-none', null, null, null),
+      ]);
+
+      expect(result.goal_summary.goal_count).toBe(1);
+      expect(result.goal_summary.total_under_funded).toBe(10);
+    });
+
+    it('skips a snoozed goal in underfunded and goal_summary, and lists it once unsnoozed', async () => {
+      const snoozed = await run({ goalSummary: true }, [
+        goal('g-snoozed', 'MF', 25000, 0, { goal_snoozed_at: '2026-09-03T12:00:00Z', balance: 40000 }),
+        goal('g-snoozed-over', 'MF', 0, 0, { goal_snoozed_at: '2026-09-03T12:00:00Z', balance: -15000 }),
+      ]);
+      const awake = await run({ goalSummary: true }, [goal('g-snoozed', 'MF', 25000, 0)]);
+
+      expect(snoozed.underfunded).toEqual([]);
+      expect(snoozed.positive_balance.map((row: { id: string }) => row.id)).toEqual(['g-snoozed']);
+      expect(snoozed.overspent.map((row: { id: string }) => row.id)).toEqual(['g-snoozed-over']);
+      expect(snoozed.goal_summary).toEqual({
+        goal_count: 0,
+        total_under_funded: 0,
+        average_percentage_complete: null,
+        by_goal_type: {},
+      });
+      expect(awake.underfunded.map((row: { id: string }) => row.id)).toEqual(['g-snoozed']);
+      expect(awake.goal_summary.goal_count).toBe(1);
+      expect(awake.goal_summary.total_under_funded).toBe(25);
+    });
+
+    it('makes no extra API call', async () => {
+      await run({ goalSummary: true }, [goal('g-tb', 'TB', 10000, 50)]);
+
+      expect(mockApi.months.getPlanMonth).toHaveBeenCalledTimes(1);
+      expect(mockApi.accounts.getAccounts).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('tool configuration', () => {
     it('should have correct name and description', () => {
       expect(PlanSummaryTool.name).toBe('ynab_plan_summary');
       expect(PlanSummaryTool.description).toContain('Get a summary of the plan for a specific month');
+      expect(PlanSummaryTool.description).toContain(
+        'Set goalSummary to also get a goal_summary block for categories with a goal: goal_count, total_under_funded, average_percentage_complete (categories without a percentage are left out of the average) and a count and under_funded per goal type. Snoozed goals are skipped there and left out of underfunded.',
+      );
     });
 
     it('should have correct input schema', () => {
