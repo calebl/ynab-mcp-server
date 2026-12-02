@@ -41,6 +41,10 @@ describe('ListAccountsTool', () => {
             cleared_balance: 4500000,
             uncleared_balance: 500000,
             transfer_payee_id: 'payee-transfer-1',
+            note: 'Main account',
+            last_reconciled_at: '2026-11-30T12:00:00Z',
+            direct_import_linked: true,
+            direct_import_in_error: false,
           },
           {
             id: 'account-2',
@@ -151,6 +155,23 @@ describe('ListAccountsTool', () => {
       expect(checking.type).toBe('checking');
       expect(checking.on_budget).toBe(true);
       expect(checking.transfer_payee_id).toBe('payee-transfer-1');
+    });
+
+    it('returns note, last reconciliation and direct-import status, null when absent', async () => {
+      mockApi.accounts.getAccounts.mockResolvedValue(mockAccountsData);
+
+      const result = await ListAccountsTool.execute({ budgetId: 'test-budget-id' }, mockApi as any);
+
+      const response = JSON.parse(result.content[0].text);
+      const checking = response.accounts.find((a: any) => a.name === 'Checking');
+      expect(checking).toMatchObject({
+        note: 'Main account',
+        last_reconciled_at: '2026-11-30T12:00:00Z',
+        direct_import_linked: true,
+        direct_import_in_error: false,
+      });
+      const savings = response.accounts.find((a: any) => a.name === 'Savings');
+      expect(savings).toMatchObject({ note: null, last_reconciled_at: null, direct_import_linked: null, direct_import_in_error: null });
     });
 
     it('should use YNAB_BUDGET_ID from env when budgetId not provided', async () => {

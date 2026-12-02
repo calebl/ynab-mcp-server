@@ -252,7 +252,7 @@ happens in `src/tools/money.ts`.
 | --- | --- |
 | `ynab_list_plans` | Every plan on the account, with `id`, `name` and the metadata YNAB returns: `last_modified_on`, `first_month`, `last_month`, `date_format` and `currency_format`. Run this first to find a plan ID. |
 | `ynab_plan_summary` | A month at a glance: income, budgeted, activity, Ready to Assign, plus categories split into `overspent`, `underfunded` (goal not yet met) and `positive_balance`. Hidden and deleted categories are excluded. `budgetVsActuals: true` adds a `budget_vs_actuals` block: `budgeted`, `activity`, `balance`, `variance` (budgeted plus activity) and `percent_used` (null when nothing was assigned) per category, subtotalled per category group and in `totals`. Credit Card Payments is listed as its own group but left out of `totals`, since its activity is card spending moving in minus payments going out. YNAB's internal Inflow: Ready to Assign category (whose activity is the month's income) is skipped; other internal categories, such as Uncategorized, are listed and counted when they have activity. |
-| `ynab_list_accounts` | Accounts with balances. `includeClosedAccounts` to see closed ones. |
+| `ynab_list_accounts` | Accounts with balances, note, direct-import status (`direct_import_linked`, `direct_import_in_error`) and `last_reconciled_at`. `includeClosedAccounts` to see closed ones. |
 | `ynab_list_categories` | Categories grouped by category group, with goal info. |
 | `ynab_list_payees` | Payees, for resolving payee IDs. |
 | `ynab_list_months` | Every plan month since the plan began, with raw income, budgeted, activity, Ready to Assign, age-of-money and note fields. For recent income versus spending, use `ynab_cash_flow`. |
@@ -397,6 +397,8 @@ than money movement.
 | `ynab_create_transaction` | Creates a transaction. Needs `date`, `amount`, an account (`accountId` or `accountName`) and a payee (`payeeId` or `payeeName`); category optional as `categoryId` or `categoryName`, or `subtransactions` to split it. |
 | `ynab_update_transaction` | Updates any subset of an existing transaction's fields, or splits an unsplit one with `subtransactions`. |
 | `ynab_delete_transaction` | Deletes a transaction. Not undoable. |
+| `ynab_update_payee` | Renames a payee. |
+| `ynab_reconcile_account` | Reconciles an account against a statement balance. Dry run by default; on a mismatch it changes nothing unless `createAdjustment` is set. The adjustment is categorized to Ready to Assign on a budget account and left uncategorized on a tracking account. |
 | `ynab_manage_scheduled_transaction` | Creates, updates or deletes a scheduled transaction with `action`. Create needs `date`, `amount` and an account (`accountId` or `accountName`), with optional `frequency` (default `never`), payee, category, `memo` and `flagColor`; update needs `scheduledTransactionId` and changes only the fields given; delete needs `scheduledTransactionId` and is not undoable. YNAB only accepts a date in the future, at most 5 years ahead, and does not support split scheduled transactions here. |
 | `ynab_bulk_approve_transactions` | Approves an array of transaction IDs in one API call, or un-approves them with `approved: false`. Deprecated: use `ynab_bulk_update_transactions` with `approved`; it will be removed in the following release. |
 | `ynab_bulk_update_transactions` | Updates amount, memo, category, payee, cleared, approved or flag on up to 500 transactions in one API call, reporting per-transaction results. Changing the category of a split is rejected per item. |
@@ -439,6 +441,14 @@ than double-counted. When that happens the response sets `partial: true` and
 carries a `recovery` line with the original amount to restore. `ynab_auto_assign`
 behaves the same way: on failure it reports which categories were already funded
 and which were left alone.
+
+`ynab_reconcile_account` with `createAdjustment` creates the adjustment first,
+then marks transactions reconciled. If the second step fails the response sets
+`partial: true` and names the adjustment; running the same call again finds no
+difference and only finishes the reconciliation. If creating the adjustment
+fails, it re-reads the account and marks nothing reconciled. If the balance now
+matches the statement the adjustment was likely created; otherwise the outcome is
+reported as unknown, so check YNAB or run a dry run before retrying.
 
 Tools never throw at the protocol level. Failures come back as an MCP error
 result (`isError: true`) with `{ "success": false, "error": "..." }` in the
