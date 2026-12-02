@@ -48,15 +48,46 @@ describe('CreateCategoryTool', () => {
     expect(response).toMatchObject({ success: true, category: { name: 'Shopping', category_group_name: 'Wants' }, createdGroup: null });
   });
 
-  it('creates a category in a group given loosely by name', async () => {
-    const response = await run({ categoryGroupName: 'want' });
+  it('creates a category in a hidden group given by id', async () => {
+    const response = await run({ categoryGroupId: 'g-archive' });
+    expect(mockApi.categories.createCategory).toHaveBeenCalledWith('plan-1', { category: { name: 'Shopping', category_group_id: 'g-archive' } });
+    expect(response.success).toBe(true);
+  });
+
+  it('creates a category in a group given by exact name, ignoring case', async () => {
+    const response = await run({ categoryGroupName: 'wants' });
     expect(response.category.category_group_id).toBe('g-wants');
+  });
+
+  it('writes nothing for a near-miss group name and returns the closest names', async () => {
+    const response = await run({ categoryGroupName: 'want' });
+    expect(response.success).toBe(false);
+    expect(response.error).toContain('Closest: Wants');
+    expect(mockApi.categories.createCategory).not.toHaveBeenCalled();
+    expect(mockApi.categories.createCategoryGroup).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing for a group name that differs only by leading punctuation', async () => {
+    const response = await run({ categoryGroupName: '#Wants' });
+    expect(response.success).toBe(false);
+    expect(response.error).toContain('No category group named "#Wants"');
+    expect(mockApi.categories.createCategory).not.toHaveBeenCalled();
+    expect(mockApi.categories.createCategoryGroup).not.toHaveBeenCalled();
   });
 
   it('creates the group when createGroupIfMissing is set and no group has that name', async () => {
     const response = await run({ categoryGroupName: 'Debt', createGroupIfMissing: true });
     expect(mockApi.categories.createCategoryGroup).toHaveBeenCalledWith('plan-1', { category_group: { name: 'Debt' } });
+    expect(mockApi.categories.createCategory).toHaveBeenCalledWith('plan-1', { category: { name: 'Shopping', category_group_id: 'new-group' } });
     expect(response).toMatchObject({ success: true, createdGroup: { id: 'new-group', name: 'Debt' } });
+  });
+
+  it('reuses a group whose name has spaced leading emoji instead of creating one', async () => {
+    mockApi.categories.getCategories.mockResolvedValue({ data: { category_groups: [...groups, group('g-sav', '🏠 💰 Savings')] } });
+    const response = await run({ categoryGroupName: 'Savings', createGroupIfMissing: true });
+    expect(response.success).toBe(true);
+    expect(mockApi.categories.createCategoryGroup).not.toHaveBeenCalled();
+    expect(mockApi.categories.createCategory).toHaveBeenCalledWith('plan-1', { category: { name: 'Shopping', category_group_id: 'g-sav' } });
   });
 
   it('does not let a near match stand in for a group it was told to create', async () => {
@@ -66,7 +97,7 @@ describe('CreateCategoryTool', () => {
 
   it.each([
     ['an invalid id', { categoryGroupId: 'missing' }, 'No category group with id'],
-    ['a hidden group name', { categoryGroupName: 'Archive' }, 'is hidden'],
+    ['a hidden group name', { categoryGroupName: 'Archive' }, 'is hidden; use its id (from ynab_list_categories with includeHidden: true) to use it anyway'],
     ['a reserved group name', { categoryGroupName: 'Credit Card Payments' }, 'credit card accounts'],
     ['an internal group id', { categoryGroupId: 'g-internal' }, 'internal to YNAB'],
   ])('never creates a group for %s', async (_label, input, error) => {
@@ -80,13 +111,13 @@ describe('CreateCategoryTool', () => {
   it('never creates a group for an ambiguous name', async () => {
     mockApi.categories.getCategories.mockResolvedValue({ data: { category_groups: [...groups, group('g-wants2', 'wants')] } });
     const response = await run({ categoryGroupName: 'Wants', createGroupIfMissing: true });
-    expect(response.error).toContain('matches several');
+    expect(response.error).toContain('matches several category groups: Wants, wants.');
     expect(mockApi.categories.createCategoryGroup).not.toHaveBeenCalled();
   });
 
   it('reports a missing group without createGroupIfMissing', async () => {
     const response = await run({ categoryGroupName: 'Zzz' });
-    expect(response).toMatchObject({ success: false, error: 'No category group matching "Zzz"' });
+    expect(response).toMatchObject({ success: false, error: 'No category group named "Zzz" (names must match exactly).' });
   });
 
   it('refuses a name already used in the group', async () => {
@@ -97,6 +128,7 @@ describe('CreateCategoryTool', () => {
 
   it.each([
     ['a blank name', { name: '  ' }],
+    ['a name with no letter or number', { name: '###' }],
     ['an over-long group name', { categoryGroupId: undefined, categoryGroupName: 'x'.repeat(51), createGroupIfMissing: true }],
     ['an invalid date', { categoryGroupId: 'g-wants', goalTargetDate: '2027-02-30' }],
     ['a negative target', { categoryGroupId: 'g-wants', goalTarget: -5 }],

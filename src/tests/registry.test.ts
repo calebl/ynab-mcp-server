@@ -201,12 +201,31 @@ describe("tool registration", () => {
     expect(result.error?.issues.some((issue) => issue.message === message)).toBe(true);
   });
 
-  it("leaves the category structure tools out in read-only mode", () => {
-    const registered = new Map<string, unknown>();
-    registerAll({ registerTool: (name) => { registered.set(name, true); } }, {} as ynab.API, { readOnly: true });
+  const categoryReadTools = ["ynab_list_categories", "ynab_list_months"];
+
+  function registerWithEnv(value: string | undefined) {
+    const registered = new Map<string, Record<string, any>>();
+    registerAll(
+      { registerTool: (name, config) => { registered.set(name, config); } },
+      {} as ynab.API,
+      { readOnly: isReadOnly(value) },
+    );
+    return registered;
+  }
+
+  it.each([undefined, "", "true"])("leaves the category write tools out when YNAB_READ_ONLY is %j", (value) => {
+    const registered = registerWithEnv(value);
     expect(registered.has("ynab_create_category")).toBe(false);
     expect(registered.has("ynab_update_category")).toBe(false);
-    expect(registered.has("ynab_list_categories")).toBe(true);
+    for (const name of categoryReadTools) expect(registered.has(name), name).toBe(true);
+  });
+
+  it("registers the category write tools when YNAB_READ_ONLY is false", () => {
+    const registered = registerWithEnv("false");
+    for (const name of ["ynab_create_category", "ynab_update_category"]) {
+      expect(registered.get(name)?.annotations.readOnlyHint, name).toBe(false);
+    }
+    for (const name of categoryReadTools) expect(registered.has(name), name).toBe(true);
   });
 
   it("passes null optional inputs to tools as omissions", async () => {

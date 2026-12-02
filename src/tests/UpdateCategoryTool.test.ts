@@ -72,6 +72,12 @@ describe('UpdateCategoryTool', () => {
     expect(mockApi.categories.updateCategory).toHaveBeenCalledWith('plan-1', 'c-ef', { category: { goal_target: 1000000, goal_target_date: '2027-01-01' } });
   });
 
+  it('refuses a new name with no letter or number', async () => {
+    const response = await run({ categoryId: 'c-ef', name: '###' });
+    expect(response).toMatchObject({ success: false, error: 'name must contain a letter or number' });
+    expect(mockApi.categories.updateCategory).not.toHaveBeenCalled();
+  });
+
   it('refuses a call with nothing to change', async () => {
     const response = await run({ categoryId: 'c-ef' });
     expect(response.error).toContain('Nothing to change');
@@ -90,9 +96,97 @@ describe('UpdateCategoryTool', () => {
     expect(response.error).toContain('already has a category named');
   });
 
+  it('refuses a move into a group that already holds a category with the same name', async () => {
+    mockApi.categories.getCategories.mockResolvedValue({
+      data: { category_groups: [...groups, group('g-other', 'Other', [['c-dup', 'entertainment']])] },
+    });
+    const response = await run({ categoryId: 'c-ent', categoryGroupName: 'Other' });
+    expect(response.success).toBe(false);
+    expect(response.error).toContain('already has a category named');
+    expect(mockApi.categories.updateCategory).not.toHaveBeenCalled();
+  });
+
   it('never creates a group when the move target is missing', async () => {
     const response = await run({ categoryId: 'c-ef', categoryGroupName: 'Nowhere' });
-    expect(response).toMatchObject({ success: false, error: 'No category group matching "Nowhere"' });
+    expect(response).toMatchObject({ success: false, error: 'No category group named "Nowhere" (names must match exactly).' });
     expect(mockApi.categories.updateCategory).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing for a near-miss category name and returns the closest names', async () => {
+    const response = await run({ categoryName: 'Entertain', note: 'x' });
+    expect(response.success).toBe(false);
+    expect(response.error).toContain('Closest: 🍿 Entertainment');
+    expect(mockApi.categories.updateCategory).not.toHaveBeenCalled();
+  });
+
+  it('does not rename a different category for a loose name', async () => {
+    mockApi.categories.getCategories.mockResolvedValue({ data: { category_groups: [group('g-bills', 'Bills', [['c-car-ins', 'Car Insurance']])] } });
+    const response = await run({ categoryName: 'Car', name: 'Vehicle' });
+    expect(response.success).toBe(false);
+    expect(response.error).toContain('Closest: Car Insurance');
+    expect(mockApi.categories.updateCategory).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing for a near-miss move target and returns the closest group names', async () => {
+    const response = await run({ categoryId: 'c-ef', categoryGroupName: 'Want' });
+    expect(response.error).toContain('Closest: Wants');
+    expect(mockApi.categories.updateCategory).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing for a category name that differs only by leading punctuation', async () => {
+    mockApi.categories.getCategories.mockResolvedValue({ data: { category_groups: [group('g-bills', 'Bills', [['c-rent', 'Rent']])] } });
+    const response = await run({ categoryName: '#Rent', note: 'x' });
+    expect(response.success).toBe(false);
+    expect(response.error).toContain('No category named "#Rent"');
+    expect(mockApi.categories.updateCategory).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing for a move target that differs only by leading punctuation', async () => {
+    const response = await run({ categoryId: 'c-ef', categoryGroupName: '#Wants' });
+    expect(response.success).toBe(false);
+    expect(response.error).toContain('No category group named "#Wants"');
+    expect(mockApi.categories.updateCategory).not.toHaveBeenCalled();
+  });
+
+  it('lets an edit through that repeats the current name when the group holds a same-key twin', async () => {
+    mockApi.categories.getCategories.mockResolvedValue({ data: { category_groups: [group('g-bills', 'Bills', [['c-rent', 'Rent'], ['c-rent2', '🏠 Rent']])] } });
+    const response = await run({ categoryId: 'c-rent', name: 'Rent', note: 'due on the 1st' });
+    expect(response.success).toBe(true);
+    expect(mockApi.categories.updateCategory).toHaveBeenCalledWith('plan-1', 'c-rent', { category: { name: 'Rent', note: 'due on the 1st' } });
+  });
+
+  it('lets a note-only edit through when the group holds two names with the same exact key', async () => {
+    mockApi.categories.getCategories.mockResolvedValue({ data: { category_groups: [group('g-bills', 'Bills', [['c-rent', 'Rent'], ['c-rent2', '🏠 Rent']])] } });
+    const response = await run({ categoryId: 'c-rent2', note: 'due on the 1st' });
+    expect(response.success).toBe(true);
+    expect(mockApi.categories.updateCategory).toHaveBeenCalledWith('plan-1', 'c-rent2', { category: { note: 'due on the 1st' } });
+    const target = await run({ categoryId: 'c-rent', goalTarget: 1500 });
+    expect(target.success).toBe(true);
+  });
+
+  describe('restricted categories and groups', () => {
+    beforeEach(() => {
+      mockApi.categories.getCategories.mockResolvedValue({
+        data: {
+          category_groups: [
+            group('g-internal', 'Internal Master Category', [['c-rta', 'Inflow: Ready to Assign', { internal: true }]], { internal: true }),
+            group('g-cards', 'Credit Card Payments', [['c-visa', 'Visa']]),
+            group('g-savings', 'Savings', [['c-ef', 'Emergency fund']]),
+          ],
+        },
+      });
+    });
+
+    it.each([
+      ['an internal category', { categoryId: 'c-rta', note: 'x' }, 'is internal to YNAB'],
+      ['a Credit Card Payments category', { categoryName: 'Visa', note: 'x' }, 'managed by YNAB for credit card accounts'],
+      ['a move into the internal group', { categoryId: 'c-ef', categoryGroupId: 'g-internal' }, 'is internal to YNAB'],
+      ['a move into Credit Card Payments', { categoryId: 'c-ef', categoryGroupName: 'Credit Card Payments' }, 'managed by YNAB for credit card accounts'],
+    ])('refuses %s without writing', async (_label, input, error) => {
+      const response = await run(input);
+      expect(response.success).toBe(false);
+      expect(response.error).toContain(error);
+      expect(mockApi.categories.updateCategory).not.toHaveBeenCalled();
+    });
   });
 });
