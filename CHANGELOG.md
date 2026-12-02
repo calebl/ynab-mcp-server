@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - `ynab_list_accounts` returns each account's `note`, `last_reconciled_at`, `direct_import_linked` and `direct_import_in_error`.
+- `ynab_list_categories` accepts `month` and `includeHidden`, and returns more goal fields (`goal_target_date`, `goal_under_funded`, `goal_cadence`, `goal_needs_whole_amount`) plus `category_group_id`, `category_group_name`, `hidden`, `deleted`, and `note`.
 
 ## [0.11.0] - 2026-11-27
 
