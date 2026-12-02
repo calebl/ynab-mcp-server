@@ -10,10 +10,12 @@ import * as UpdateTransactionTool from "./tools/UpdateTransactionTool.js";
 import * as BulkApproveTransactionsTool from "./tools/BulkApproveTransactionsTool.js";
 import * as BulkUpdateTransactionsTool from "./tools/BulkUpdateTransactionsTool.js";
 import * as ListPayeesTool from "./tools/ListPayeesTool.js";
+import * as UpdatePayeeTool from "./tools/UpdatePayeeTool.js";
 import * as GetTransactionsTool from "./tools/GetTransactionsTool.js";
 import * as DeleteTransactionTool from "./tools/DeleteTransactionTool.js";
 import * as ListCategoriesTool from "./tools/ListCategoriesTool.js";
 import * as ListAccountsTool from "./tools/ListAccountsTool.js";
+import * as ReconcileAccountTool from "./tools/ReconcileAccountTool.js";
 import * as ListScheduledTransactionsTool from "./tools/ListScheduledTransactionsTool.js";
 import * as ManageScheduledTransactionTool from "./tools/ManageScheduledTransactionTool.js";
 import * as ImportTransactionsTool from "./tools/ImportTransactionsTool.js";
@@ -78,10 +80,12 @@ export const tools: ToolEntry[] = [
   { title: "Bulk Approve Transactions", module: BulkApproveTransactionsTool, writes: true, idempotent: true },
   { title: "Bulk Update Transactions", module: BulkUpdateTransactionsTool, writes: true, idempotent: true },
   { title: "List Payees", module: ListPayeesTool, writes: false },
+  { title: "Update Payee", module: UpdatePayeeTool, writes: true, idempotent: true },
   { title: "Get Transactions", module: GetTransactionsTool, writes: false },
   { title: "Delete Transaction", module: DeleteTransactionTool, writes: true, destructive: true },
   { title: "List Categories", module: ListCategoriesTool, writes: false },
   { title: "List Accounts", module: ListAccountsTool, writes: false },
+  { title: "Reconcile Account", module: ReconcileAccountTool, writes: true },
   { title: "List Scheduled Transactions", module: ListScheduledTransactionsTool, writes: false },
   { title: "Manage Scheduled Transaction", module: ManageScheduledTransactionTool, writes: true, destructive: true },
   { title: "Import Transactions", module: ImportTransactionsTool, writes: true },

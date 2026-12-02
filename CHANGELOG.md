@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `ynab_update_payee` renames a payee.
+- `ynab_reconcile_account` reconciles an account against a statement balance, dry run by default, with an opt-in balance adjustment on a mismatch. The adjustment is categorized to Ready to Assign on a budget account and left uncategorized on a tracking account.
+
+### Changed
+- `ynab_list_accounts` returns each account's `note`, `last_reconciled_at`, `direct_import_linked` and `direct_import_in_error`.
+
 ## [0.11.0] - 2026-11-27
 
 ### Changed
