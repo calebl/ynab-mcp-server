@@ -10,10 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `ynab_update_payee` renames a payee.
 - `ynab_reconcile_account` reconciles an account against a statement balance, dry run by default, with an opt-in balance adjustment on a mismatch. The adjustment is categorized to Ready to Assign on a budget account and left uncategorized on a tracking account.
+- `ynab_plan_summary` accepts `goalSummary: true` to add a `goal_summary` block for the month's categories with a goal: `goal_count`, `total_under_funded`, `average_percentage_complete` (categories without a percentage are left out of the average) and `by_goal_type` with a `count` and `under_funded` per goal type. Snoozed goals are skipped.
 
 ### Changed
 - `ynab_list_accounts` returns each account's `note`, `last_reconciled_at`, `direct_import_linked` and `direct_import_in_error`.
 - `ynab_list_categories` accepts `month` and `includeHidden`, and returns more goal fields (`goal_target_date`, `goal_under_funded`, `goal_cadence`, `goal_needs_whole_amount`) plus `category_group_id`, `category_group_name`, `hidden`, `deleted`, and `note`.
+- `ynab_plan_summary` leaves snoozed goals out of `underfunded`, as the auto-budget service does.
 
 ## [0.11.0] - 2026-11-27
 

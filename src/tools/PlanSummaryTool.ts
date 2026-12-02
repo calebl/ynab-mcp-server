@@ -5,12 +5,13 @@ import { getErrorMessage } from "./errorUtils.js";
 import { getDecimalDigits, toDollars } from "./money.js";
 
 export const name = "ynab_plan_summary";
-export const description = "Get a summary of the plan for a specific month highlighting overspent categories that need attention and categories with a positive balance that are doing well. Set budgetVsActuals to also compare assigned with actual spending that month: budgeted, activity, balance, variance (budgeted plus activity; below zero means more was spent than assigned) and percent used for every visible category, with subtotals per category group and overall totals, which leave out Credit Card Payments.";
+export const description = "Get a summary of the plan for a specific month highlighting overspent categories that need attention and categories with a positive balance that are doing well. Set budgetVsActuals to also compare assigned with actual spending that month: budgeted, activity, balance, variance (budgeted plus activity; below zero means more was spent than assigned) and percent used for every visible category, with subtotals per category group and overall totals, which leave out Credit Card Payments. Set goalSummary to also get a goal_summary block for categories with a goal: goal_count, total_under_funded, average_percentage_complete (categories without a percentage are left out of the average) and a count and under_funded per goal type. Snoozed goals are skipped there and left out of underfunded.";
 export const inputSchema = {
   planId: z.string().optional().describe("The plan ID (optional, defaults to YNAB_PLAN_ID; budgetId is a deprecated alias)"),
   budgetId: z.string().optional().describe("Deprecated alias of planId (still accepted)"),
   month: z.string().regex(/^(current|\d{4}-\d{2}-\d{2})$/).default("current").describe("The plan month in ISO format (e.g. 2016-12-01). The string 'current' can also be used to specify the current calendar month (UTC)"),
   budgetVsActuals: z.boolean().optional().describe("Add a budget_vs_actuals block comparing assigned with actual spending per category for the month, with group subtotals (default: false)"),
+  goalSummary: z.boolean().optional().describe("Add a goal_summary block rolling up the month's category goals (default: false)"),
 };
 
 interface BudgetSummaryInput {
@@ -18,6 +19,7 @@ interface BudgetSummaryInput {
   budgetId?: string;
   month?: string;
   budgetVsActuals?: boolean;
+  goalSummary?: boolean;
 }
 
 
@@ -113,6 +115,34 @@ function budgetVsActuals(categories: ynab.Category[], decimalDigits: number) {
   };
 }
 
+/** Unmet goal amount in milliunits; YNAB can report null or a negative value. */
+const shortfall = (category: ynab.Category) => Math.max(0, category.goal_under_funded ?? 0);
+
+/** Rolls up the month's goals. Snoozed goals are skipped, as the auto-budget service skips them. */
+function goalSummary(categories: ynab.Category[], decimalDigits: number) {
+  const goals = categories.filter((category) => category.goal_type != null && !category.goal_snoozed_at);
+  const byType = new Map<string, { count: number; underFunded: number }>();
+  for (const category of goals) {
+    const type = byType.get(category.goal_type!) ?? { count: 0, underFunded: 0 };
+    type.count += 1;
+    type.underFunded += shortfall(category);
+    byType.set(category.goal_type!, type);
+  }
+  const percentages = goals
+    .map((category) => category.goal_percentage_complete)
+    .filter((percentage): percentage is number => percentage != null);
+  return {
+    goal_count: goals.length,
+    total_under_funded: toDollars(goals.reduce((sum, category) => sum + shortfall(category), 0), decimalDigits),
+    average_percentage_complete: percentages.length
+      ? Math.round((percentages.reduce((sum, percentage) => sum + percentage, 0) / percentages.length) * 10) / 10
+      : null,
+    by_goal_type: Object.fromEntries(
+      [...byType].map(([type, { count, underFunded }]) => [type, { count, under_funded: toDollars(underFunded, decimalDigits) }]),
+    ),
+  };
+}
+
 export async function execute(input: BudgetSummaryInput, api: ynab.API) {
   try {
     const budgetId = resolvePlanId(input);
@@ -146,9 +176,9 @@ export async function execute(input: BudgetSummaryInput, api: ynab.API) {
       .sort((a, b) => a.balance - b.balance)
       .map((category) => summarizeCategory(category, decimalDigits));
 
-    // Categories with a funding goal that hasn't been met this month.
+    // Categories with a funding goal that hasn't been met this month. Snoozed goals wait.
     const underfunded = categories
-      .filter((category) => (category.goal_under_funded ?? 0) > 0)
+      .filter((category) => !category.goal_snoozed_at && (category.goal_under_funded ?? 0) > 0)
       .sort((a, b) => (b.goal_under_funded ?? 0) - (a.goal_under_funded ?? 0))
       .map((category) => ({
         ...summarizeCategory(category, decimalDigits),
@@ -174,6 +204,7 @@ export async function execute(input: BudgetSummaryInput, api: ynab.API) {
         underfunded,
         positive_balance: positiveBalance,
         ...(input.budgetVsActuals === true && { budget_vs_actuals: budgetVsActuals(categories, decimalDigits) }),
+        ...(input.goalSummary === true && { goal_summary: goalSummary(categories, decimalDigits) }),
         accounts,
       }, null, 2) }]
     };
