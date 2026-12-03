@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Updated the locked `cross-spawn` from 7.0.6 to 7.1.2 in response to GHSA-ghv9-86vm-4v8m (command injection on Windows when spawning batch files). None of the server entry points exposed it. `cross-spawn` is only a transitive dependency of `@modelcontextprotocol/sdk`, which loads it only from its stdio client transport for spawning a server process; the stdio server (`src/index.ts`), the streamable-HTTP entry (`src/http.ts`) and the Worker bundle never load that transport. The npm package's dependency ranges and `dist/` are unchanged.
+
 ## [0.12.0] - 2026-12-03
 
 ### Added
