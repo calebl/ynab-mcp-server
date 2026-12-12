@@ -27,6 +27,7 @@ import * as SpendingByPayeeTool from "./tools/SpendingByPayeeTool.js";
 import * as CashFlowTool from "./tools/CashFlowTool.js";
 import * as BalanceForecastTool from "./tools/BalanceForecastTool.js";
 import * as DetectRecurringTool from "./tools/DetectRecurringTool.js";
+import * as YearInReviewTool from "./tools/YearInReviewTool.js";
 import * as SuggestCategoriesTool from "./tools/SuggestCategoriesTool.js";
 import * as ApplyCategorySuggestionsTool from "./tools/ApplyCategorySuggestionsTool.js";
 import * as CreateCategoryTool from "./tools/CreateCategoryTool.js";
@@ -107,6 +108,7 @@ export const tools: ToolEntry[] = [
   { title: "Cash Flow", module: CashFlowTool, writes: false },
   { title: "Balance Forecast", module: BalanceForecastTool, writes: false },
   { title: "Detect Recurring", module: DetectRecurringTool, writes: false },
+  { title: "Year In Review", module: YearInReviewTool, writes: false },
   { title: "Suggest Categories", module: SuggestCategoriesTool, writes: false, requiresAiCategorization: true },
   { title: "Apply Category Suggestions", module: ApplyCategorySuggestionsTool, writes: true, idempotent: true },
 ];
