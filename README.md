@@ -109,24 +109,31 @@ or your phone, see [Remote: Cloudflare Worker](#remote-cloudflare-worker).
 
 ## Why this one
 
+YNAB now runs its own hosted
+[MCP server](https://support.ynab.com/en_us/mcp-S1wvNaXAMe) for Claude,
+ChatGPT and Gemini, where you sign in with your YNAB account. If you use one
+of those apps and want the quickest setup, start there. This server is for
+when you want:
+
+- **Open source and under your control.** MIT licensed, and it runs on your
+  own machine with `npx`, or as your own Cloudflare Worker. Your YNAB token
+  stays in your environment (or a Worker secret) and goes only to YNAB's API,
+  never to the model.
+- **Reports built in.** Spending by category or payee with monthly trends,
+  cash flow, a balance forecast from your scheduled transactions, and
+  detection of subscriptions and bills, on top of plans, accounts, categories
+  and transactions. YNAB's own server does not list reports like these.
+- **Any MCP client.** Claude Desktop, Claude Code, Cursor, VS Code or any
+  other client that runs MCP servers, locally or, through your Worker,
+  remotely. Not tied to one AI vendor.
 - **Read-only by default.** The tools that change your plan are not even
   offered to the assistant until you set `YNAB_READ_ONLY=false`, and every tool
   tells the client whether it reads, writes, or can't be undone.
-- **Your token stays private.** It lives in an environment variable on your
-  machine (or a Worker secret) and is never sent to the model.
-- **29 tools, reports included.** Plan summaries with budget vs actuals,
-  spending by category or payee with monthly trends, cash flow, a balance
-  forecast from your scheduled transactions, and detection of subscriptions
-  and bills, as well as transactions, splits, reconciling and moving money.
 - **Speaks money and names.** Amounts go in and out as plain currency, never
   YNAB's milliunits, and adding a transaction or a category takes names like
   "Ally Checking" or "Groceries", not just IDs.
-- **Runs where you need it.** Locally with `npx`, as a self-hosted HTTP server,
-  or as your own Cloudflare Worker with sign-in, so it works from claude.ai and
-  the Claude mobile app with your computer off.
 - **Actively maintained.** A release every week or two since October 2026; see
-  the [changelog](./CHANGELOG.md). MIT licensed and not tied to any one AI
-  vendor.
+  the [changelog](./CHANGELOG.md).
 
 ## Tools
 
