@@ -3,7 +3,7 @@
     "ynab": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "ynab-mcp-server"]
+      "args": ["-y", "ynab-mcp-server@latest"]
     }
   }
 }
