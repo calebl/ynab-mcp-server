@@ -501,6 +501,23 @@ describe('YearInReviewTool', () => {
     expect(response.top_payees.find((p: any) => p.name === 'Transfer : Mortgage').recurring).toBe(true);
   });
 
+  it('never calls a one-off transfer to a mortgage or brokerage account a purchase', async () => {
+    given([
+      txn('2026-03-02', -5_000_000, 'Transfer : Brokerage', null, { transfer_account_id: 'brokerage' }),
+      txn('2026-05-20', -3_000_000, 'Transfer : Mortgage', 'cat-mortgage', { transfer_account_id: 'mortgage' }),
+      txn('2026-07-04', -1_200_000, 'Laptop Store', 'cat-shopping'),
+    ]);
+
+    const response = await review({ year: 2026 });
+
+    // Both transfers still count as money sent to tracking accounts, just not as the biggest purchase.
+    expect(response.headline.sent_to_tracking_accounts).toBe(8000);
+    expect(response.headline.biggest_one_off).toEqual({ payee: 'Laptop Store', category: 'Shopping', amount: 1200, date: '2026-07-04' });
+    const texts = response.facts.map((f: any) => f.text);
+    expect(texts).toContain('Your biggest one-off purchase was $1,200 at Laptop Store on Jul 4 (Shopping).');
+    expect(texts.join(' ')).not.toMatch(/purchase was \$[\d,]+ at Transfer/);
+  });
+
   it('counts visits and no-spend days', async () => {
     const coffees = Array.from({ length: 100 }, (_, i) => {
       const date = new Date('2026-01-01T00:00:00Z');
@@ -518,24 +535,33 @@ describe('YearInReviewTool', () => {
     expect(texts).toContain('246 of 346 days had no spending at all.');
   });
 
-  it('keeps amounts out of the share card', async () => {
+  it('keeps amounts and payee names out of the share card', async () => {
     given([
       txn('2026-01-15', 3_000_000, 'Employer', 'cat-rta'),
-      txn('2026-01-16', -1_000_000, 'Fresh Market', 'cat-groceries'),
+      // Five visits to one payee, which might be a person or a clinic.
+      ...['2026-01-16', '2026-01-18', '2026-01-20', '2026-01-22', '2026-01-24'].map((date) => txn(date, -200_000, 'Jane Doe LCSW', 'cat-groceries')),
       txn('2026-01-17', -500_000, 'Maple Street Apartments', 'cat-rent'),
     ]);
 
-    const { share_card } = await review({ year: 2026 });
+    const { share_card, facts, headline } = await review({ year: 2026 });
 
     expect(share_card.lines).toEqual([
       'My 2026 budget year so far',
       'Kept 50% of what came in',
       'Biggest spending: Groceries 67% · Rent 33%',
-      // 346 days, two with spending.
-      '344 no-spend days',
+      '5 visits to my most-visited place',
+      // 346 days, six with spending.
+      '340 no-spend days',
       'Age of money: 20 → 31 days',
     ]);
-    expect(share_card.lines.join(' ')).not.toMatch(/\$|1,500|3,000|1,000/);
+    const card = share_card.lines.join(' ');
+    expect(card).not.toMatch(/\$|1,500|3,000|1,000/);
+    expect(card).not.toMatch(/Jane|LCSW|Maple|Employer/);
+    // Category names do go on the card, so it comes with a line to check them.
+    expect(share_card.check_before_sharing).toBe('Check the category names before you post this: some people put amounts or private words in them.');
+    // The payee stays in the private parts of the reply.
+    expect(headline.most_visited_payee.name).toBe('Jane Doe LCSW');
+    expect(facts.find((f: any) => f.id === 'most_visited').text).toMatch(/^You paid Jane Doe LCSW 5 times/);
   });
 
   it('works in a plan with three decimal places, and formats any currency', async () => {

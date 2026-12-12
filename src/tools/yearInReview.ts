@@ -372,8 +372,9 @@ export function buildYearInReview(input: ReviewInput) {
   }));
   const mostVisited = [...payees].sort((a, b) => b.visits.size - a.visits.size || net(b) - net(a))[0];
 
+  // A purchase, so not a transfer: one to a mortgage or brokerage (tracking) account is money moved, not bought.
   const oneOffs = inPeriod
-    .filter((line) => !isIncome(line) && line.amountMilliunits < 0 && !(line.hasPayee && recurringKeys.has(payeeKey(line.payeeName))))
+    .filter((line) => !isIncome(line) && line.amountMilliunits < 0 && !line.transferAccountId && !(line.hasPayee && recurringKeys.has(payeeKey(line.payeeName))))
     .sort((a, b) => a.amountMilliunits - b.amountMilliunits);
   const biggestOneOff = oneOffs[0];
 
@@ -569,7 +570,8 @@ export function buildYearInReview(input: ReviewInput) {
   if (savingsRate !== null) lines.push(savingsRate >= 0 ? `Kept ${Math.round(savingsRate)}% of what came in` : `Spent ${Math.round(-savingsRate)}% more than came in`);
   const shares = topCategories.filter((category) => (category.share_pct ?? 0) >= 1).slice(0, 3);
   if (shares.length > 0) lines.push(`Biggest spending: ${shares.map((category) => `${category.name} ${Math.round(category.share_pct!)}%`).join(" · ")}`);
-  if (mostVisited && mostVisited.visits.size >= 5) lines.push(`${mostVisited.visits.size} visits to ${mostVisited.name}`);
+  // No payee names: the most visited one is often a person or a clinic. They stay in the facts.
+  if (mostVisited && mostVisited.visits.size >= 5) lines.push(`${mostVisited.visits.size} visits to my most-visited place`);
   if (inPeriod.length > 0 && noSpendDays > 0) lines.push(`${plural(noSpendDays, "no-spend day")}`);
   if (ageOfMoney && ages.length >= 2) {
     lines.push(ageOfMoney.change_days === 0 ? `Age of money: ${ageOfMoney.end} days` : `Age of money: ${ageOfMoney.start} → ${ageOfMoney.end} days`);
@@ -611,7 +613,8 @@ export function buildYearInReview(input: ReviewInput) {
     },
     facts,
     share_card: {
-      note: "Shares and counts only, no amounts, so it can be posted without showing what you earn or spend. Check the names before sharing.",
+      note: "Shares and counts only, no amounts and no payee names, so it can be posted without showing what you earn or spend.",
+      check_before_sharing: "Check the category names before you post this: some people put amounts or private words in them.",
       lines,
     },
     top_categories: topCategories,

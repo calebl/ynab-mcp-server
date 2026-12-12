@@ -19,17 +19,19 @@ asked on 2026-12-12, so 2026 is reviewed up to that day. The arguments were `{"y
 
 ## The share card
 
-The reply carries a card made only of shares and counts, so it can be posted without showing amounts:
+The reply carries a card made only of shares and counts, with no amounts and no payee names, so it can be posted without showing what was earned or spent:
 
 ```text
 My 2026 budget year so far
 Kept 39% of what came in
 Biggest spending: Rent 53% · Groceries 19% · Dining Out 7%
-103 visits to Corner Coffee
+103 visits to my most-visited place
 86 no-spend days
 Age of money: 24 days
 10 recurring charges found, 1 stopped
 ```
+
+Category names do appear on it, so the card comes with one line to show beside it: *Check the category names before you post this: some people put amounts or private words in them.*
 
 ## Headline
 
@@ -189,12 +191,13 @@ every month, which is why it "held".
     }
   ],
   "share_card": {
-    "note": "Shares and counts only, no amounts, so it can be posted without showing what you earn or spend. Check the names before sharing.",
+    "note": "Shares and counts only, no amounts and no payee names, so it can be posted without showing what you earn or spend.",
+    "check_before_sharing": "Check the category names before you post this: some people put amounts or private words in them.",
     "lines": [
       "My 2026 budget year so far",
       "Kept 39% of what came in",
       "Biggest spending: Rent 53% · Groceries 19% · Dining Out 7%",
-      "103 visits to Corner Coffee",
+      "103 visits to my most-visited place",
       "86 no-spend days",
       "Age of money: 24 days",
       "10 recurring charges found, 1 stopped"
