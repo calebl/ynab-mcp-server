@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - Updated the locked `cross-spawn` from 7.0.6 to 7.1.2 in response to GHSA-ghv9-86vm-4v8m (command injection on Windows when spawning batch files). None of the server entry points exposed it. `cross-spawn` is only a transitive dependency of `@modelcontextprotocol/sdk`, which loads it only from its stdio client transport for spawning a server process; the stdio server (`src/index.ts`), the streamable-HTTP entry (`src/http.ts`) and the Worker bundle never load that transport. The npm package's dependency ranges and `dist/` are unchanged.
 
+### Added
+- A **Deploy to Cloudflare** button for the remote Worker, with a five-step guide in [docs/deploy-to-cloudflare.md](./docs/deploy-to-cloudflare.md). `wrangler.toml` is the button's config (GitHub sign-in, `OAUTH_KV` created on deploy, write tools off, grants only to claude.ai and loopback clients), and `.dev.vars.example` lists the four secrets it asks for. A local `wrangler.jsonc` from the manual route still takes precedence.
+- The Worker's home page shows its GitHub callback and `/mcp` connector addresses and, until setup is finished, which settings are still missing, by name only.
+
+### Changed
+- With GitHub sign-in, the Worker now fails closed while `YNAB_API_TOKEN`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` or `ALLOWED_GITHUB_LOGIN` is unset or blank: every request but the home page gets a 500, including `/mcp`, token refreshes and client registration, so no grant can be issued, refreshed or used. Before, only the sign-in pages checked them, and `YNAB_API_TOKEN` not at all. `ALLOWED_GITHUB_LOGIN` must look like a GitHub username (letters, digits, hyphens and underscores); surrounding whitespace and a leading `@` are ignored, and a value with spaces, an `@` inside, or `<` `>`, such as an email or a `<placeholder>`, counts as unset.
+- `/mcp` now also checks that the caller's token was granted to the login `ALLOWED_GITHUB_LOGIN` names now (ignoring case), so changing that setting cuts off tokens issued to the previous account.
+
 ## [0.12.0] - 2026-12-03
 
 ### Added

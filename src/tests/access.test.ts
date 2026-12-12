@@ -289,14 +289,26 @@ describe("worker.fetch", () => {
   });
 
   describe("when Cloudflare Access isn't configured", () => {
+    const withoutAccess = {
+      CF_ACCESS_TEAM_DOMAIN: undefined,
+      CF_ACCESS_AUD: undefined,
+      CF_ACCESS_ALLOWED_EMAIL: undefined,
+      OAUTH_KV: {} as KVNamespace,
+    };
+
     it("falls back to the built-in OAuth", async () => {
       const response = await call("/mcp", await token(), {
-        CF_ACCESS_TEAM_DOMAIN: undefined,
-        CF_ACCESS_AUD: undefined,
-        CF_ACCESS_ALLOWED_EMAIL: undefined,
-        OAUTH_KV: {} as KVNamespace,
+        ...withoutAccess,
+        GITHUB_CLIENT_ID: "gh-client",
+        GITHUB_CLIENT_SECRET: "gh-secret",
+        ALLOWED_GITHUB_LOGIN: "owner",
       });
       expect(response.headers.get("www-authenticate")).toContain("Bearer");
+    });
+
+    it("refuses with a 500, even with a valid Access token, until GitHub sign-in is set up", async () => {
+      const response = await call("/mcp", await token(), withoutAccess);
+      expect(response.status).toBe(500);
     });
   });
 });
