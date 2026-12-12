@@ -70,11 +70,18 @@ then deploy. Until every secret is set, the server refuses every sign-in.
 
 In claude.ai, open **Customize → Connectors → Add custom connector**. (On a
 Team or Enterprise plan, an owner adds it under **Organization settings →
-Connectors**.) Name it `YNAB`, paste the connector address from your Worker's
-page (it ends in `/mcp`), and add it. Leave any OAuth client fields empty: the
-server registers Claude by itself. Then press **Connect**. Your server shows
-an approval page: check that the address on it is claude.ai, press
-**Approve**, and sign in with GitHub.
+Connectors → Add → Custom**, and you then find it under **Customize →
+Connectors**.) Name it `YNAB` and paste the connector address from your
+Worker's page (it ends in `/mcp`).
+
+The dialog differs between accounts. If it asks how people sign in, choose
+**Sign in now**. If it asks about the **OAuth client**, choose **Register
+automatically**. If it shows OAuth client ID and secret fields instead (under
+**Advanced settings**), leave them empty. Either way, the server registers
+Claude by itself.
+
+Add it, then press **Connect**. Your server shows an approval page: check that
+the address on it is claude.ai, press **Approve**, and sign in with GitHub.
 
 That's it. The connector now works everywhere you use Claude, including the
 mobile app. Try "How much did I spend on groceries last month?"
@@ -97,10 +104,38 @@ mobile app. Try "How much did I spend on groceries last month?"
   push. Every push to your copy redeploys your Worker.
 - **Add the extras.** Calendar reminders, the auto-budget service, category
   suggestions, a default plan, and Cloudflare Access instead of GitHub sign-in
-  are all in [DEPLOY.md](../DEPLOY.md). To switch to Cloudflare Access, also
-  delete the `ALLOWED_REDIRECT_URIS` line from `wrangler.toml`: with Access,
-  the Access application decides where sign-in may go, and the Worker answers
-  every request with a 500 while both are set.
+  are all in [DEPLOY.md](../DEPLOY.md). That page is written for a deploy by
+  hand. Your copy is rebuilt from its own `wrangler.toml` on every push, so
+  follow it with two changes, or the next push undoes your extras:
+  - **Secrets go in the dashboard.** Wherever DEPLOY.md runs
+    `npx wrangler secret put NAME`, add `NAME` in the Cloudflare dashboard
+    instead, as in step 4, type **Secret**. Deploys never remove secrets.
+  - **Everything else goes in `wrangler.toml`.** Wherever DEPLOY.md edits
+    `wrangler.jsonc`, make the same change in your copy's `wrangler.toml`,
+    written as TOML, and commit it. Don't create a `wrangler.jsonc`: git
+    ignores it, so your copy's builds never see it. A variable, schedule or
+    database added only in the dashboard is also replaced at the next push.
+
+  For example, the reminders and the auto-budget service need the hourly
+  schedule below, and the auto-budget service also needs its database, with
+  the `database_id` that `npx wrangler d1 create ynab-autobudget` prints.
+  Settings such as `AUTOBUDGET_MODE = "shadow"` go under `[vars]`.
+
+  ```toml
+  [triggers]
+  crons = ["0 * * * *"]
+
+  [[d1_databases]]
+  binding = "AUTOBUDGET_DB"
+  database_name = "ynab-autobudget"
+  database_id = "<id from wrangler d1 create>"
+  migrations_dir = "migrations"
+  ```
+
+  To switch to Cloudflare Access, also delete the `ALLOWED_REDIRECT_URIS` line
+  from `wrangler.toml`: with Access, the Access application decides where
+  sign-in may go, and the Worker answers every request with a 500 while both
+  are set.
 
 ## If something goes wrong
 
