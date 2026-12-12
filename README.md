@@ -65,29 +65,26 @@ claude mcp add ynab -s user -e YNAB_API_TOKEN=your-token -- npx -y ynab-mcp-serv
 **Cursor**: put the same `mcpServers` block as Claude Desktop in
 `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project).
 
-**VS Code**: add this to `.vscode/mcp.json`. VS Code asks for the token once
-and stores it securely, so it never sits in the file:
+**VS Code** (Copilot): put the same `mcpServers` block in
+`~/.copilot/mcp-config.json`, or in `.mcp.json` at the root of a workspace.
+To keep the token out of the file, set `YNAB_API_TOKEN` in the environment
+VS Code runs in and refer to it:
 
 ```json
 {
-  "inputs": [
-    {
-      "type": "promptString",
-      "id": "ynab-token",
-      "description": "YNAB Personal Access Token",
-      "password": true
-    }
-  ],
-  "servers": {
+  "mcpServers": {
     "ynab": {
       "type": "stdio",
       "command": "npx",
       "args": ["-y", "ynab-mcp-server"],
-      "env": { "YNAB_API_TOKEN": "${input:ynab-token}" }
+      "env": { "YNAB_API_TOKEN": "${YNAB_API_TOKEN}" }
     }
   }
 }
 ```
+
+The older `.vscode/mcp.json` file, with a top-level `servers` key, still
+works but VS Code now marks it deprecated.
 
 **Any other client** that runs local (stdio) MCP servers: the command is
 `npx -y ynab-mcp-server`, with `YNAB_API_TOKEN` in its environment.
@@ -109,7 +106,9 @@ or your phone, see [Remote: Cloudflare Worker](#remote-cloudflare-worker).
 
 ## Why this one
 
-YNAB now runs its own hosted
+This is a community project, **not YNAB's official MCP server**, and it is
+not affiliated with or endorsed by YNAB ([notice](#not-affiliated-with-ynab)).
+YNAB runs its own hosted
 [MCP server](https://support.ynab.com/en_us/mcp-S1wvNaXAMe) for Claude,
 ChatGPT and Gemini, where you sign in with your YNAB account. If you use one
 of those apps and want the quickest setup, start there. This server is for
@@ -425,9 +424,10 @@ gateway, start the HTTP entry point instead of the stdio one.
 > that authenticates callers. For a hosted endpoint with sign-in built in,
 > use the Worker below.
 
-On this machine only:
+On this machine only, in a clone of this repository:
 
 ```sh
+npm install
 npm run build
 YNAB_API_TOKEN=your-token npm run start:http
 ```
@@ -584,6 +584,8 @@ read-only is worth considering for a connector you will mostly use on a phone.
 ## Development
 
 ```bash
+npm install            # install dependencies (run this first)
+npm run build          # compile to dist/
 npm run watch          # rebuild on change
 npm test               # vitest (watch mode)
 npm run test:run       # vitest, single run
@@ -660,3 +662,12 @@ See [LICENSE](./LICENSE).
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/chart?repos=calebl/ynab-mcp-server&type=date&legend=top-left)](https://www.star-history.com/?repos=calebl%2Fynab-mcp-server&type=date&legend=top-left)
+
+## Not affiliated with YNAB
+
+We are not affiliated, associated, or in any way officially connected with
+YNAB or any of its subsidiaries or affiliates. The official YNAB website can
+be found at [https://www.ynab.com](https://www.ynab.com).
+
+The names YNAB and You Need A Budget, as well as related names, tradenames,
+marks, trademarks, emblems, and images are registered trademarks of YNAB.
