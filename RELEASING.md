@@ -1,0 +1,73 @@
+# Releasing
+
+A release goes out in three places, in this order:
+
+1. **npm** — the `ynab-mcp-server` package, staged by `.github/workflows/publish.yml` and approved by the maintainer.
+2. **Claude Desktop extension** — `ynab-mcp-server-<version>.mcpb`, attached to the GitHub release by `.github/workflows/mcpb.yml`.
+3. **MCP Registry** — the entry `io.github.calebl/ynab-mcp-server` at <https://registry.modelcontextprotocol.io>, published by hand with `.github/workflows/publish-mcp-registry.yml` once the npm version is live.
+
+## 1. Prepare the release pull request
+
+Bump the version to the same value in every place that carries it:
+
+- `package.json` (`version`) and `package-lock.json` (`npm version <new> --no-git-tag-version` does both)
+- `src/index.ts` and `src/worker/mcp.ts` (the server's reported version) and `src/tests/worker.test.ts`
+- `server.json`: the top-level `version` **and** `packages[0].version`
+- `mcpb/manifest.json`: `version`
+
+Update `CHANGELOG.md`. `src/tests/releaseMetadata.test.ts` fails if `server.json` or the extension manifest is left at an older version than `package.json`, and `npm run pack:mcpb` refuses to build in that case.
+
+Merge to `main`.
+
+## 2. Publish the GitHub release
+
+Create a GitHub release tagged with the bare version (`0.13.0`, no `v` prefix). Publishing the release starts two workflows:
+
+- **Publish** stages the package on npm. It is not public yet: run `npm stage list`, review it, and `npm stage approve` with 2FA.
+- **Claude Desktop extension** builds the `.mcpb` bundle from the tag and uploads it to the release as `ynab-mcp-server-<version>.mcpb`. Anyone can then download it and open it in Claude Desktop to install the server, entering their YNAB token in the extension's settings.
+
+To build or attach the bundle by hand instead:
+
+```bash
+npm ci
+npm run pack:mcpb                       # -> build/ynab-mcp-server-<version>.mcpb, prints its sha256
+gh release upload <tag> build/ynab-mcp-server-<version>.mcpb --clobber
+```
+
+The bundle contains `dist/`, the production `node_modules`, `package.json`, `README.md`, `LICENSE` and the manifest. Its source manifest is `mcpb/manifest.json`; the build fills in the tool list from `src/registry.ts`. Put a square `mcpb/icon.png` (512×512 works well) in place to give the extension an icon. To try a bundle, open it in Claude Desktop (Settings → Extensions, or double-click the file).
+
+## 3. Publish to the MCP Registry
+
+The registry checks that the npm package at that version has `"mcpName": "io.github.calebl/ynab-mcp-server"` in its `package.json`, so this step comes after `npm stage approve`. (It is also why `mcpName` must ship in an npm release before the first registry publish: 0.12.0 and earlier don't have it.)
+
+**With GitHub Actions (recommended).** Actions → *Publish to MCP Registry* → *Run workflow*, with the release tag. The workflow:
+
+1. checks that the tag, `package.json`, `server.json` and the live npm package agree, and stops if npm doesn't serve that version yet;
+2. by default adds the release's `.mcpb` file to the entry, with its SHA-256, so registry-aware clients can offer a one-click install (untick *include_mcpb* to list only the npm package);
+3. logs in with GitHub OIDC, which proves ownership of the `io.github.calebl/` namespace without a secret, and runs `mcp-publisher publish`.
+
+It installs the latest `mcp-publisher`; set `MCP_PUBLISHER_VERSION` in the workflow to a release tag to pin it.
+
+**From your machine.**
+
+```bash
+# brew install mcp-publisher, or download a binary from
+# https://github.com/modelcontextprotocol/registry/releases
+mcp-publisher login github     # device-code sign-in as calebl
+mcp-publisher publish          # reads ./server.json
+```
+
+Check the result:
+
+```bash
+curl -s "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.calebl/ynab-mcp-server" | jq
+```
+
+To check `server.json` without publishing, the registry has a validation endpoint (CI runs it on every pull request):
+
+```bash
+curl -s -X POST https://registry.modelcontextprotocol.io/v0.1/validate \
+  -H 'content-type: application/json' --data-binary @server.json
+```
+
+To change what the registry shows, such as the description or the settings, change `server.json` and publish it with the next release.

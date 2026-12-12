@@ -1,0 +1,84 @@
+name: Publish to MCP Registry
+
+# Run by hand, after the npm release for the same version is live. It is not
+# triggered by a release because npm publishing is staged and needs approval
+# (see publish.yml and RELEASING.md); the registry checks the published npm
+# package's mcpName, so it would reject an entry for a version npm doesn't have yet.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (for example 0.13.0)
+        required: true
+        type: string
+      include_mcpb:
+        description: Also list the release's .mcpb bundle (Claude Desktop one-click install)
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  # Pin a specific release (e.g. v1.8.5) to make this reproducible.
+  MCP_PUBLISHER_VERSION: latest
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC login for the io.github.calebl namespace
+    steps:
+      - name: Checkout the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+
+      - name: Check versions and the live npm package
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          name=$(node -p "require('./package.json').name")
+          mcp_name=$(node -p "require('./package.json').mcpName")
+          test "$version" = "${TAG#v}" || { echo "package.json version $version does not match tag $TAG"; exit 1; }
+          test "$(jq -r .version server.json)" = "$version" || { echo "server.json version does not match package.json"; exit 1; }
+          test "$(jq -r .name server.json)" = "$mcp_name" || { echo "server.json name does not match package.json mcpName"; exit 1; }
+          live=$(npm view "$name@$version" mcpName 2>/dev/null || true)
+          test "$live" = "$mcp_name" || { echo "npm does not serve $name@$version with mcpName $mcp_name yet (got '$live'). Approve the staged npm release first."; exit 1; }
+
+      - name: Add the release's .mcpb bundle
+        if: inputs.include_mcpb
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          file="ynab-mcp-server-$version.mcpb"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$RUNNER_TEMP"
+          sha=$(sha256sum "$RUNNER_TEMP/$file" | cut -d' ' -f1)
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$file"
+          jq --arg url "$url" --arg sha "$sha" \
+            '.packages += [{registryType: "mcpb", identifier: $url, fileSha256: $sha, transport: {type: "stdio"}}]' \
+            server.json > server.tmp && mv server.tmp server.json
+          cat server.json
+
+      - name: Install mcp-publisher
+        run: |
+          os=$(uname -s | tr '[:upper:]' '[:lower:]')
+          arch=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+          if [ "$MCP_PUBLISHER_VERSION" = latest ]; then
+            base="https://github.com/modelcontextprotocol/registry/releases/latest/download"
+          else
+            base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          fi
+          curl -fsSL "$base/mcp-publisher_${os}_${arch}.tar.gz" | tar xz mcp-publisher
+
+      - name: Log in to the MCP Registry
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish
+        run: ./mcp-publisher publish
