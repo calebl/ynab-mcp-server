@@ -1,96 +1,410 @@
-# ynab-mcp-server
+# YNAB MCP Server
 
-A Model Context Protocol (MCP) server for interacting with your YNAB plans at https://ynab.com
+**Ask Claude, or any AI assistant that speaks [MCP](https://modelcontextprotocol.io), about your [YNAB](https://ynab.com) budget in plain English, and let it make changes only when you say so.**
 
-In order to have an AI interact with this tool, you will need to get your Personal Access Token
-from YNAB: https://api.ynab.com/#personal-access-tokens. When adding this MCP server to any
-client, you will need to provide your personal access token as YNAB_API_TOKEN. **This token
-is never directly sent to the LLM.** It is stored privately in an environment variable for
-use with the YNAB api.
+[![npm version](https://img.shields.io/npm/v/ynab-mcp-server)](https://www.npmjs.com/package/ynab-mcp-server)
+[![npm downloads](https://img.shields.io/npm/dm/ynab-mcp-server)](https://www.npmjs.com/package/ynab-mcp-server)
+[![License: MIT](https://img.shields.io/github/license/calebl/ynab-mcp-server)](./LICENSE)
+[![Tests](https://github.com/calebl/ynab-mcp-server/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/calebl/ynab-mcp-server/actions/workflows/test.yml)
+[![GitHub stars](https://img.shields.io/github/stars/calebl/ynab-mcp-server?style=flat)](https://github.com/calebl/ynab-mcp-server/stargazers)
 
-A [Model Context Protocol](https://modelcontextprotocol.io) server that lets an AI
-assistant read and modify a [YNAB](https://ynab.com) plan.
+<!--
+  DEMO: a short GIF or screenshot of a real question and answer goes here,
+  for example docs/demo.gif, shown with:
+  <p align="center"><img src="docs/demo.gif" alt="Asking Claude about a YNAB budget" width="720"></p>
+  It needs a real YNAB account, so it is left for the maintainer to record.
+-->
 
-The server talks to the YNAB API through the official
-[`ynab` SDK](https://github.com/ynab/ynab-sdk-js). Your Personal Access Token
-lives in an environment variable and is never sent to the model.
+## What you can ask
 
-It runs two ways from one codebase:
+- "Which categories am I overspent in this month, and what's left in Ready to Assign?"
+- "How much did I spend on dining out each month this year, and is it going up?"
+- "What subscriptions and bills am I paying, and what do they cost me a year?"
+- "Will my checking account dip below $500 in the next 30 days?"
+- "Show me this week's uncategorized transactions."
+- With changes turned on: "Move $50 from Groceries to Dining Out" or "Add a $12.40 coffee at Blue Bottle on my Chase card."
 
-- **Local (stdio)** — a child process of Claude Code or Claude Desktop on your
-  own machine. Simplest, but only works on that machine while it is running.
-- **Remote (Cloudflare Worker)** — deployed behind a sign-in of your choice,
-  Cloudflare Access or GitHub, and added to any MCP client that supports remote
-  servers, such as claude.ai as a custom connector, so it works from the web
-  and your phone with your computer switched off. See [DEPLOY.md](./DEPLOY.md).
+A sample exchange (the figures are made up):
 
-Both entry points register the shared tools from `src/registry.ts`. The Worker
-can also run an optional scheduled auto-budget service that records what it
-would categorize, approve and assign without changing your plan and delivers
-spending alerts; see
-[Auto-budget service](./DEPLOY.md#auto-budget-service-optional).
+> **You:** What subscriptions am I paying for, and what do they cost me a year?
+>
+> **Claude:** *(calls `ynab_detect_recurring`)* I found 6 recurring charges in the last 12 months, about $1,130 a year in all. The largest are your gym at $45 a month ($540 a year), car insurance at $96 every quarter ($384 a year) and a music service at $11.99 a month. Cloud storage at $2.99 a month looks like it stopped in August. Only the car insurance has a matching scheduled transaction in YNAB.
 
-Other providers:
+## Quick start
 
-<a href="https://glama.ai/mcp/servers/@calebl/ynab-mcp-server">
-  <img width="380" height="200" src="https://glama.ai/mcp/servers/@calebl/ynab-mcp-server/badge" alt="YNAB Server MCP server" />
-</a>
+You need [Node.js](https://nodejs.org) 22 or 24+ and a YNAB
+[Personal Access Token](https://api.ynab.com/#personal-access-tokens)
+(YNAB → Account Settings → Developer Settings → New Token). Nothing to clone or build.
 
-[![LightNow](https://lightnow.ai/badge/io.github.calebl/ynab-mcp-server)](https://lightnow.ai/servers/io.github.calebl/ynab-mcp-server)
-
-
-## Setup
-
-Get a Personal Access Token from <https://api.ynab.com/#personal-access-tokens>, then:
+**Claude Code**, in one line:
 
 ```bash
-npm install
-npm run build
+claude mcp add ynab -s user -e YNAB_API_TOKEN=your-token -- npx -y ynab-mcp-server
 ```
 
-Environment variables:
-
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `YNAB_API_TOKEN` | yes | Personal Access Token used for every API call |
-| `YNAB_PLAN_ID` | no | Default plan, so tools can omit `planId`. Find it with `ynab_list_plans`. |
-| `TYPESAFE_API_KEY` | no | Operator-owned TypeSafe credential. Required, but not sufficient, to enable category suggestions. |
-| `YNAB_AI_CATEGORIZATION` | no | Set to `"true"` together with `TYPESAFE_API_KEY` to expose the opt-in suggestion tool. |
-| `YNAB_AI_TYPICAL_PAYEES` | no | Set to `"true"` to send each category's most frequent payee names from the last 12 months with each model request. Off by default because it discloses aggregated payee history to TypeSafe. |
-| `YNAB_READ_ONLY` | no | Read-only by default: tools that write to YNAB are registered only when this is `"false"` (case-insensitive; surrounding whitespace is ignored). Unset, empty or any other value leaves them out, in the stdio server, the HTTP server and the Worker. |
-| `YNAB_MCP_HOST`, `PORT` | no | HTTP server only. Address and port to listen on; default `127.0.0.1` and `3000`. |
-| `YNAB_MCP_ALLOWED_ORIGINS` | no | HTTP server only. Comma-separated browser origins allowed to call `/mcp` (e.g. `https://app.example.com`). Each entry is reduced to scheme, host and port, so a trailing slash is ignored. Empty by default, which refuses every request that carries an `Origin` header. |
-| `YNAB_MCP_ALLOWED_HOSTS` | no | HTTP server only. Comma-separated extra `Host` hostnames accepted while listening on a loopback address, for a reverse proxy on the same machine that forwards the client's `Host` (e.g. `mcp.example.com`). |
-| `ALLOWED_GITHUB_LOGIN` | no | Worker only. The single GitHub login allowed through [GitHub sign-in](./DEPLOY.md#github-sign-in). Required for GitHub sign-in. |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | no | Worker only. The GitHub OAuth app's credentials. Required for GitHub sign-in. |
-| `ALLOWED_REDIRECT_URIS` | no | Worker only. Exact OAuth callback URIs that GitHub sign-in may deliver grants to. See [Restricting redirects](./DEPLOY.md#restricting-redirects-optional). Must be unset with Cloudflare Access. |
-| `CF_ACCESS_TEAM_DOMAIN` | no | Worker only. Your Cloudflare Access team domain (`<team>.cloudflareaccess.com`). Setting any `CF_ACCESS_*` value replaces GitHub sign-in with [Cloudflare Access](./DEPLOY.md#cloudflare-access), which needs all three. |
-| `CF_ACCESS_AUD` | no | Worker only. The Access application's Audience (AUD) tag. |
-| `CF_ACCESS_ALLOWED_EMAIL` | no | Worker only. The single email allowed through Access. Any other identity, including a service token, is refused. |
-
-### Local: Claude Desktop / Claude Code
+**Claude Desktop**: open Settings → Developer → Edit Config
+(`claude_desktop_config.json`), add this, and restart Claude:
 
 ```json
 {
   "mcpServers": {
     "ynab": {
-      "command": "node",
-      "args": ["/absolute/path/to/ynab-mcp-server/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "ynab-mcp-server"],
       "env": {
-        "YNAB_API_TOKEN": "your-token",
-        "YNAB_PLAN_ID": "your-plan-id"
+        "YNAB_API_TOKEN": "your-token"
       }
     }
   }
 }
 ```
 
-The server is read-only by default. To enable tools that write to YNAB, add
-this entry to `env` explicitly:
+<details>
+<summary><b>Cursor, VS Code and other MCP clients</b></summary>
+
+**Cursor**: put the same `mcpServers` block as Claude Desktop in
+`~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project).
+
+**VS Code**: add this to `.vscode/mcp.json`. VS Code asks for the token once
+and stores it securely, so it never sits in the file:
 
 ```json
-"YNAB_READ_ONLY": "false"
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "ynab-token",
+      "description": "YNAB Personal Access Token",
+      "password": true
+    }
+  ],
+  "servers": {
+    "ynab": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "ynab-mcp-server"],
+      "env": { "YNAB_API_TOKEN": "${input:ynab-token}" }
+    }
+  }
+}
 ```
+
+**Any other client** that runs local (stdio) MCP servers: the command is
+`npx -y ynab-mcp-server`, with `YNAB_API_TOKEN` in its environment.
+
+</details>
+
+Then ask your assistant *"What are my YNAB plans?"* to check it is connected.
+
+**Optional settings**, in the same `env` block:
+
+- `"YNAB_PLAN_ID": "your-plan-id"` sets a default plan. Without it the
+  assistant finds your plans with `ynab_list_plans` and passes a plan ID itself.
+- `"YNAB_READ_ONLY": "false"` turns on the 15 tools that change your plan
+  (create, edit and categorize transactions, move money, and so on). Leave it
+  out to stay read-only.
+
+Every setting is in [Configuration](#configuration). To use it from claude.ai
+or your phone, see [Remote: Cloudflare Worker](#remote-cloudflare-worker).
+
+## Why this one
+
+- **Read-only by default.** The tools that change your plan are not even
+  offered to the assistant until you set `YNAB_READ_ONLY=false`, and every tool
+  tells the client whether it reads, writes, or can't be undone.
+- **Your token stays private.** It lives in an environment variable on your
+  machine (or a Worker secret) and is never sent to the model.
+- **29 tools, reports included.** Plan summaries with budget vs actuals,
+  spending by category or payee with monthly trends, cash flow, a balance
+  forecast from your scheduled transactions, and detection of subscriptions
+  and bills, as well as transactions, splits, reconciling and moving money.
+- **Speaks money and names.** Amounts go in and out as plain currency, never
+  YNAB's milliunits, and adding a transaction or a category takes names like
+  "Ally Checking" or "Groceries", not just IDs.
+- **Runs where you need it.** Locally with `npx`, as a self-hosted HTTP server,
+  or as your own Cloudflare Worker with sign-in, so it works from claude.ai and
+  the Claude mobile app with your computer off.
+- **Actively maintained.** A release every week or two since October 2026; see
+  the [changelog](./CHANGELOG.md). MIT licensed and not tied to any one AI
+  vendor.
+
+## Tools
+
+| Group | Tools |
+| --- | --- |
+| **Reading** (8) | `ynab_list_plans`, `ynab_plan_summary`, `ynab_list_accounts`, `ynab_list_categories`, `ynab_list_payees`, `ynab_list_months`, `ynab_list_scheduled_transactions`, `ynab_get_transactions` |
+| **Reports** (5) | `ynab_spending_by_category`, `ynab_spending_by_payee`, `ynab_cash_flow`, `ynab_balance_forecast`, `ynab_detect_recurring` |
+| **Changes** (15, only with `YNAB_READ_ONLY=false`) | `ynab_create_transaction`, `ynab_update_transaction`, `ynab_delete_transaction`, `ynab_bulk_update_transactions`, `ynab_bulk_approve_transactions` (deprecated), `ynab_update_payee`, `ynab_reconcile_account`, `ynab_manage_scheduled_transaction`, `ynab_import_transactions`, `ynab_update_category_budget`, `ynab_move_money`, `ynab_auto_assign`, `ynab_create_category`, `ynab_update_category`, `ynab_apply_category_suggestions` |
+| **AI category suggestions** (1, opt-in) | `ynab_suggest_categories`, see [Category suggestions](#category-suggestions-optional) |
+
+Plan-scoped tools take an optional `planId` that falls back to
+`YNAB_PLAN_ID`. Optional tool inputs may be `null`; the server treats `null`
+the same as omitting that input. All monetary values — in both directions — are
+plain currency amounts, never YNAB's milliunits. Reported amounts use the
+plan currency's precision (three decimals for currencies such as the Kuwaiti
+dinar) and fall back to two decimals if its settings cannot be read; conversion
+happens in `src/tools/money.ts`.
+
+<details>
+<summary><b>Full tool reference</b>: every input and behaviour</summary>
+
+### Reading
+
+| Tool | What it does |
+| --- | --- |
+| `ynab_list_plans` | Every plan on the account, with `id`, `name` and the metadata YNAB returns: `last_modified_on`, `first_month`, `last_month`, `date_format` and `currency_format`. Run this first to find a plan ID. |
+| `ynab_plan_summary` | A month at a glance: income, budgeted, activity, Ready to Assign, plus categories split into `overspent`, `underfunded` (goal not yet met) and `positive_balance`. Hidden and deleted categories are excluded. `budgetVsActuals: true` adds a `budget_vs_actuals` block: `budgeted`, `activity`, `balance`, `variance` (budgeted plus activity) and `percent_used` (null when nothing was assigned) per category, subtotalled per category group and in `totals`. Credit Card Payments is listed as its own group but left out of `totals`, since its activity is card spending moving in minus payments going out. YNAB's internal Inflow: Ready to Assign category (whose activity is the month's income) is skipped; other internal categories, such as Uncategorized, are listed and counted when they have activity. `goalSummary: true` adds a `goal_summary` block for categories with a goal: `goal_count`, `total_under_funded`, `average_percentage_complete` (categories without a percentage are left out of the average) and `by_goal_type` with a `count` and `under_funded` per goal type. Snoozed goals are skipped there and left out of `underfunded`, as the auto-budget service skips them. |
+| `ynab_list_accounts` | Accounts with balances, note, direct-import status (`direct_import_linked`, `direct_import_in_error`) and `last_reconciled_at`. `includeClosedAccounts` to see closed ones. |
+| `ynab_list_categories` | Categories grouped by category group, with goal info (type, target, target date, percentage complete, underfunded, cadence). `month` for that month's numbers, `includeHidden` for hidden ones. |
+| `ynab_list_payees` | Payees, for resolving payee IDs. |
+| `ynab_list_months` | Every plan month since the plan began, with raw income, budgeted, activity, Ready to Assign, age-of-money and note fields. For recent income versus spending, use `ynab_cash_flow`. |
+| `ynab_list_scheduled_transactions` | The scheduled transactions set up in YNAB, optionally limited to one `accountId`. Pass `scheduledTransactionId` to fetch just that one; `accountId` is then ignored. For recurring charges found in transaction history, see `ynab_detect_recurring`; for a projected balance, `ynab_balance_forecast`. |
+| `ynab_get_transactions` | Transactions optionally filtered to `sinceDate`–`untilDate`, a plan `month` (`YYYY-MM-01` or `current`; not combinable with `accountId`/`categoryId`/`payeeId`), by `type` (`all`/`uncategorized`/`unapproved`), and by at most one of `accountId`, `categoryId` or `payeeId` (the first in that order wins). To search, add `payeeContains`, `memoContains` (case-insensitive), `minAmount`/`maxAmount` (ignoring sign) or `direction` (`outflow`/`inflow`/`any`); any search option or `untilDate` adds a `totals` block (`count`, `inflow`, `outflow`, `net`) over every match, including transfers between accounts, and `totalsOnly: true` returns only that. Without `categoryId` or `payeeId`, splits are matched leg by leg and the totals count only the matching legs; with them, rows are matched as YNAB returns them, so a split's parent row in the payee listing counts at its full amount. Imported rows also carry `import_payee_name` (YNAB's cleaned-up payee) and `import_payee_name_original` (the bank's raw text). Rows include `account_id`, `payee_id`, `category_id` and `import_id`. Pass `transactionId` to get just that one transaction; every other filter is ignored and a missing or deleted transaction is an error. Rows come back newest first; `limit` defaults to 100, keeps the most recent rows, and does not affect the totals. |
+| `ynab_suggest_categories` | Opt-in, read-only category previews for unapproved, uncategorized ordinary outflows. Deleted and categorized rows are dropped in default mode; approved, reconciled, balance-adjustment, transfer, split, and inflow rows are skipped as applicable. |
+
+### Reporting
+
+In the spending reports, splits are counted through their subtransactions and
+transfers between your own accounts are excluded, so they report spending rather
+than money movement.
+
+| Tool | What it does |
+| --- | --- |
+| `ynab_spending_by_category` | Total spend per category over a date range, biggest first, with share of total. Defaults to the last 30 days. With `monthly: true`, each category also gets spend per calendar month, its mean over the full months, and its last full month's change against the earlier full months, over the last `months` months (default 6, at most 24) or from `sinceDate`, which overrides `months`; `untilDate` then defaults to today. Totals are gross outflows, so refunds aren't netted. |
+| `ynab_spending_by_payee` | The same, grouped by merchant, including `monthly`. |
+| `ynab_cash_flow` | Income vs spending per month with the running net, from YNAB's own monthly totals. Defaults to the last 6 months. |
+| `ynab_balance_forecast` | The combined balance of your accounts over the next `days` (default 30, max 365, from today in UTC), projected from scheduled transactions only: starting balance, the scheduled events, the end-of-day running balance, the lowest point and the ending balance. `accountIds` picks the accounts; the default is every open on-budget account. `limit` caps the events (default 100, `0` leaves them out); `event_count`, the running balance, low point and ending balance always cover every event. Transfers between two included accounts (credit card payments too) net to zero; a transfer to an account outside the forecast counts as money leaving, and one from such an account as money arriving. Splits are counted leg by leg. Occurrences whose date has passed but that YNAB hasn't entered yet count on the first day, marked `overdue` with their `scheduled_date` and summarised in `overdue_schedules`. A twice-a-month schedule's second date is approximated as 15 days after the first when YNAB doesn't give it, and marked `approximate`. |
+| `ynab_detect_recurring` | Recurring outflows such as subscriptions and bills: a payee's charges of a similar amount at a regular interval (weekly to yearly), with typical amount, yearly cost at the latest amount, next expected date, whether it seems to have stopped, and whether a scheduled transaction has the same payee name. Loan and mortgage payments are transfers, so they are not included, and refunds are not netted. A heuristic; defaults to the last 365 days. |
+
+### Writing
+
+| Tool | What it does |
+| --- | --- |
+| `ynab_create_transaction` | Creates a transaction. Needs `date`, `amount`, an account (`accountId` or `accountName`) and a payee (`payeeId` or `payeeName`); category optional as `categoryId` or `categoryName`, or `subtransactions` to split it. |
+| `ynab_update_transaction` | Updates any subset of an existing transaction's fields, or splits an unsplit one with `subtransactions`. |
+| `ynab_delete_transaction` | Deletes a transaction. Not undoable. |
+| `ynab_update_payee` | Renames a payee. |
+| `ynab_reconcile_account` | Reconciles an account against a statement balance. Dry run by default; on a mismatch it changes nothing unless `createAdjustment` is set. The adjustment is categorized to Ready to Assign on a budget account and left uncategorized on a tracking account. |
+| `ynab_manage_scheduled_transaction` | Creates, updates or deletes a scheduled transaction with `action`. Create needs `date`, `amount` and an account (`accountId` or `accountName`), with optional `frequency` (default `never`), payee, category, `memo` and `flagColor`; update needs `scheduledTransactionId` and changes only the fields given; delete needs `scheduledTransactionId` and is not undoable. YNAB only accepts a date in the future, at most 5 years ahead, and does not support split scheduled transactions here. |
+| `ynab_bulk_approve_transactions` | Approves an array of transaction IDs in one API call, or un-approves them with `approved: false`. Deprecated: use `ynab_bulk_update_transactions` with `approved`; it will be removed in the following release. |
+| `ynab_bulk_update_transactions` | Updates amount, memo, category, payee, cleared, approved or flag on up to 500 transactions in one API call, reporting per-transaction results. Changing the category of a split is rejected per item. |
+| `ynab_apply_category_suggestions` | Applies up to 25 explicit category suggestions with refetch and stale-data checks, dry-run support, and a pre-write undo manifest. Never auto-applies or approves transactions. |
+| `ynab_update_category_budget` | Sets the total budgeted amount for one category in a month. Not an increment; use `ynab_move_money` to move money between categories. |
+| `ynab_create_category` | Creates a category in a group given as `categoryGroupId` or `categoryGroupName`, with an optional `note`, `goalTarget` and `goalTargetDate`. Group names match exactly (case, spacing and a leading emoji ignored); a miss writes nothing and returns the closest names. `createGroupIfMissing: true` creates the group when no group has that name. Refuses a name already used in the group, and never uses a hidden, internal or ambiguous group found by name. |
+| `ynab_update_category` | Renames a category, moves it to another existing group, or changes its note or target. Finds it by `categoryId` or `categoryName` (exact match; a miss changes nothing and returns the closest names), hidden categories included; only the fields passed change, and `note: ""` clears the note. |
+| `ynab_import_transactions` | Triggers an import from linked institutions, the same as hitting Import in the YNAB app. |
+| `ynab_move_money` | Moves budgeted money between two categories in a month, for covering overspending. |
+| `ynab_auto_assign` | Spreads Ready to Assign over categories with unmet monthly goals, largest shortfall first. `dryRun` to preview, `maxTotal` to cap it. |
+
+YNAB's API cannot hide, delete or reorder categories or groups, so those still happen in the YNAB app.
+
+#### Names instead of IDs
+
+`ynab_create_transaction` and `ynab_manage_scheduled_transaction` accept
+`accountName` and `categoryName` and match them loosely against the plan, so
+"ally checking" finds *Ally Checking*. Closed accounts and hidden categories are
+never matched. If a name is ambiguous or unrecognised the call fails and names
+the near misses rather than guessing, and successful calls echo back
+`matchedAccount` / `matchedCategory` so a wrong guess is visible.
+
+#### Split transactions
+
+`ynab_create_transaction` and `ynab_update_transaction` split a transaction
+across categories when given `subtransactions`: two or more entries of
+`{ amount, category_name, payee_name, memo }`, the same shape
+`ynab_get_transactions` returns for a split. Amounts are in dollars and must add
+up to the transaction amount exactly (on update, the new `amount` if given,
+otherwise the current one); categories go on the splits, not on the parent.
+Split category names are matched like `categoryName` and echoed back as
+`matchedSplitCategories`.
+
+YNAB cannot change the splits of a transaction that is already split, so
+`ynab_update_transaction` refuses rather than silently dropping the change.
+Delete and recreate the transaction to re-split it.
+
+#### Writes that can half-succeed
+
+YNAB has no endpoint for moving money between categories, so `ynab_move_money`
+rewrites both categories' budgeted amounts in two calls. It takes from the
+source first, so a failure in between leaves the money in Ready to Assign rather
+than double-counted. When that happens the response sets `partial: true` and
+carries a `recovery` line with the original amount to restore. `ynab_auto_assign`
+behaves the same way: on failure it reports which categories were already funded
+and which were left alone.
+
+`ynab_reconcile_account` with `createAdjustment` creates the adjustment first,
+then marks transactions reconciled. If the second step fails the response sets
+`partial: true` and names the adjustment; running the same call again finds no
+difference and only finishes the reconciliation. If creating the adjustment
+fails, it re-reads the account and marks nothing reconciled. If the balance now
+matches the statement the adjustment was likely created; otherwise the outcome is
+reported as unknown, so check YNAB or run a dry run before retrying.
+
+Tools never throw at the protocol level. Failures come back as an MCP error
+result (`isError: true`) with `{ "success": false, "error": "..." }` in the
+text content, so a failed write is never mistaken for a successful one.
+
+#### Tool annotations
+
+Every tool advertises MCP annotations (`readOnlyHint`, `destructiveHint`,
+`idempotentHint`, `openWorldHint`) alongside its schema. Tools that change
+neither YNAB nor the Worker's service state are `readOnlyHint: true`; among the
+YNAB writing tools, only `ynab_delete_transaction` and
+`ynab_manage_scheduled_transaction` (whose `delete` action cannot be undone) set
+`destructiveHint: true`.
+A client may use these hints to decide which calls need a confirmation prompt.
+
+#### `cleared` and `flagColor`
+
+`ynab_create_transaction`, `ynab_update_transaction` and
+`ynab_bulk_update_transactions` accept `cleared` as
+one of `cleared`, `uncleared`, or `reconciled`. They and
+`ynab_manage_scheduled_transaction` accept `flagColor` as one of `red`,
+`orange`, `yellow`, `green`, `blue`, `purple`, or `""` to clear an existing
+flag.
+
+</details>
+
+### Category suggestions (optional)
+
+An opt-in, read-only preview that proposes categories for uncategorized
+transactions from your plan's own history first, and only then from a
+third-party model. Off by default; applying a suggestion is always a separate,
+explicit step.
+
+<details>
+<summary>How it works, what it sends, and how to turn it on</summary>
+
+`ynab_apply_category_suggestions` is a separate write tool that is available
+without enabling the TypeSafe preview. Provide up to 25 explicit
+`transaction_id`, `category_id`, and `expected_content_fingerprint` rows. The
+tool refetches each transaction and rejects stale or ineligible changes; a retry
+whose category is already applied is a no-op. It supports validation-only dry
+runs and returns a pre-write undo manifest, but does not perform the undo. It
+never auto-applies suggestions, calls TypeSafe, or approves transactions.
+
+`ynab_suggest_categories` is off by default. To expose it, set both an
+operator-owned `TYPESAFE_API_KEY` and `YNAB_AI_CATEGORIZATION=true`, then restart
+the server. The API key is read from the environment (or a Worker secret), never
+from a tool argument. Omit `transactionIds`, pass `null`, or pass an empty
+array to fetch unapproved transactions and retain only uncategorized rows;
+provide IDs to inspect only those transactions. In default mode, the tool
+checks every retained row for deterministic eligibility and then applies
+`limit` to the first eligible outflows in YNAB's returned order. Skipped rows
+do not consume the limit.
+
+The tool is a dry-run preview: it never writes to YNAB, approves a transaction,
+or changes the behavior of `ynab_update_transaction`. It first handles exact
+facts in code—dropping deleted rows and handling approved or reconciled rows,
+YNAB balance adjustments, transfers, splits, inflows, existing categories, and
+hidden/internal categories. In default mode, `transactions` contains only the
+eligible rows inspected, `transaction_count` is that row count, and
+`eligible_transaction_count` reports all eligible rows available before the
+limit. The top-level `skipped` object reports `total_count` and a `count` plus
+`transaction_ids` for each reason: `skipped_approved`, `skipped_reconciled`,
+`skipped_balance_adjustment`, `skipped_transfer`, `skipped_split`,
+`skipped_inflow`, and `skipped_already_categorized`. With explicit
+`transactionIds`, every non-deleted fetched row remains an individual result,
+including rows carrying a `skipped_*` status; deleted rows are omitted.
+Payee history uses the latest 12 months, capped at 50 qualifying rows. When the
+payee has no qualifying rows with the same payee ID, history falls back to rows
+from payees with a similar name: after Unicode NFC normalization, lowercasing,
+and removing everything except letters and numbers, one name begins the other
+and the shorter is at least six characters, so a truncated bank payee such as
+"Better Bl" draws on "Better Blend" history. Each history summary reports
+`match` (`payee`, `similar_payee_name`, or `null`) and
+`matched_payee_names`.
+
+Each eligible row is then routed in this order, and `source` names the step
+that answered:
+
+1. **Exact-payee history (`history_rule`).** When at least one qualifying row
+   has the same payee ID and every such row uses the same still-eligible
+   category, that category is `suggested`. When those rows disagree, the row is
+   `needs_review` and proposes the most recently used category, with the
+   others as `top_alternatives` carrying their `history_count`. No model call is
+   made for either case.
+2. **Personal prior (`personal_prior`).** A naive-Bayes classifier is trained
+   for each request on the plan's own categorized ordinary outflows from the
+   same 12-month history, using payee and bank-import name tokens, the account,
+   and a coarse amount bucket. It is used when history contains categorized
+   rows across at least two categories; a single-category prior cannot rank
+   alternatives. Name tokens never seen in training are ignored rather than
+   scored. When its top category reaches probability 0.9, the row is
+   `suggested` without a model call. The probability is reported under
+   `personal_prior.ranking`, never as `model_confidence`. Below 0.9 the prior
+   only ranks: its top three appear on the model's row for comparison.
+3. **Model (`jev`).** Every remaining row goes to TypeSafe's pinned
+   `jev-1.13.0` System One model in batches of ten. A model answer is a ranked
+   shortlist, never a suggestion: every answer that names a category is
+   `needs_review`, while an explicit model abstention is `left_uncategorized`.
+   The pinned model's stored review threshold is therefore 0; thresholds stay
+   model-specific because confidence scales differ between models.
+
+Similar-name history is never a rule; when a row reaches the model, it is
+included as suggestive evidence. The history summary's `reference_category_id` is the category a
+proposal is compared with: the most recently used one for exact-payee history,
+and the plurality for similar-name history. A similar-name disagreement is
+reported as `conflict` but does not change the status, because a prefix match
+does not establish merchant identity. Every inspected eligible row includes a
+status, source, content fingerprint, proposed category, model confidence and
+winning probability (model rows only), up to three alternatives, the history
+summary, and the personal-prior ranking where one was computed. The response's
+`thresholds` object reports the values in force, and `personal_prior` reports
+how many rows trained the prior and whether it was available for routing.
+Applying a suggestion remains a separate, explicit human decision using
+`ynab_apply_category_suggestions` (or the general `ynab_update_transaction`
+tool).
+
+Why this order: households file payees their own way, such as restaurants
+under a groceries category or clinics under a savings category. A
+general-purpose model cannot know that, but the plan's own history encodes it.
+On real household history, history rules and the personal prior were much more
+accurate than a model on the same rows. The model's high-confidence answers
+were wrong far more often than on synthetic fixtures, which is why they are
+review-only. To evaluate your own plan, or a local model, see
+[Evaluating categorization and local decision models](./docs/local-decision-model.md).
+
+Enabling this feature sends the transaction's display payee, imported/original
+payee, memo, amount, date, and account name/type/on-budget status, plus visible
+category group and category names, to **TypeSafe as a third-party processor**.
+For model-bound rows with similar-name matches, it also sends the matched payee
+names and per-category key, group, name, and count. When
+`YNAB_AI_TYPICAL_PAYEES=true`, each model request also lists up to eight of each
+category's most frequent payee names from the last 12 months
+(`typical_payees`), and the response sets
+`typical_payees_sent: true`. This makes the model noticeably more accurate on a
+household's own filing habits, but it discloses aggregated payee history, so it
+is off by default. It does not send YNAB UUIDs, balances, goals,
+approval/cleared state, or raw transaction history. Rows answered by history or
+the personal prior are never sent. TypeSafe's published
+Jev 1.13 price at the time of this release is **$0.042 per million input tokens;
+output tokens are free**. The tool returns preflight estimates, actual token
+usage, and projected cost on each run
+and refuses requests over its per-call token/cost ceilings. Pricing and
+provider limits can change; check <https://docs.typesafe.ai/models>.
+
+The prototype is intentionally narrow and not default-on. Its original
+98.3% exact-label, 98.9% top-three, and 60/60 expected-abstention results came
+from 40 synthetic, single-evaluator fixtures, not a production accuracy claim.
+Real household history is much harder, as described above.
+
+</details>
+
+## Other ways to run it
+
+The Quick start runs the server on your own machine as a child process of your
+MCP client (stdio). It only works on that machine while it is running. Two
+other entry points ship in the same package and repository:
+
+- **Self-hosted streamable HTTP**, for a container or your own reverse proxy
+  or MCP gateway.
+- **Remote Cloudflare Worker**, behind a sign-in of your choice, so it works
+  from claude.ai, the Claude mobile app or any MCP client that supports remote
+  servers, with your computer switched off. The Worker can also run an optional
+  scheduled [auto-budget service](./DEPLOY.md#auto-budget-service-optional)
+  that records what it would categorize, approve and assign without changing
+  your plan, and delivers spending alerts.
 
 ### Self-hosted: streamable HTTP
 
@@ -219,6 +533,30 @@ account:
 Any MCP client that supports remote servers with OAuth can connect, for
 example Claude, ChatGPT connectors, Claude Code, or the MCP Inspector.
 
+## Configuration
+
+Only `YNAB_API_TOKEN` is required. Rows marked *HTTP server only* or
+*Worker only* matter only for those ways of running it; Worker-specific
+settings are in [DEPLOY.md](./DEPLOY.md).
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `YNAB_API_TOKEN` | yes | Personal Access Token used for every API call |
+| `YNAB_PLAN_ID` | no | Default plan, so tools can omit `planId`. Find it with `ynab_list_plans`. |
+| `TYPESAFE_API_KEY` | no | Operator-owned TypeSafe credential. Required, but not sufficient, to enable category suggestions. |
+| `YNAB_AI_CATEGORIZATION` | no | Set to `"true"` together with `TYPESAFE_API_KEY` to expose the opt-in suggestion tool. |
+| `YNAB_AI_TYPICAL_PAYEES` | no | Set to `"true"` to send each category's most frequent payee names from the last 12 months with each model request. Off by default because it discloses aggregated payee history to TypeSafe. |
+| `YNAB_READ_ONLY` | no | Read-only by default: tools that write to YNAB are registered only when this is `"false"` (case-insensitive; surrounding whitespace is ignored). Unset, empty or any other value leaves them out, in the stdio server, the HTTP server and the Worker. |
+| `YNAB_MCP_HOST`, `PORT` | no | HTTP server only. Address and port to listen on; default `127.0.0.1` and `3000`. |
+| `YNAB_MCP_ALLOWED_ORIGINS` | no | HTTP server only. Comma-separated browser origins allowed to call `/mcp` (e.g. `https://app.example.com`). Each entry is reduced to scheme, host and port, so a trailing slash is ignored. Empty by default, which refuses every request that carries an `Origin` header. |
+| `YNAB_MCP_ALLOWED_HOSTS` | no | HTTP server only. Comma-separated extra `Host` hostnames accepted while listening on a loopback address, for a reverse proxy on the same machine that forwards the client's `Host` (e.g. `mcp.example.com`). |
+| `ALLOWED_GITHUB_LOGIN` | no | Worker only. The single GitHub login allowed through [GitHub sign-in](./DEPLOY.md#github-sign-in). Required for GitHub sign-in. |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | no | Worker only. The GitHub OAuth app's credentials. Required for GitHub sign-in. |
+| `ALLOWED_REDIRECT_URIS` | no | Worker only. Exact OAuth callback URIs that GitHub sign-in may deliver grants to. See [Restricting redirects](./DEPLOY.md#restricting-redirects-optional). Must be unset with Cloudflare Access. |
+| `CF_ACCESS_TEAM_DOMAIN` | no | Worker only. Your Cloudflare Access team domain (`<team>.cloudflareaccess.com`). Setting any `CF_ACCESS_*` value replaces GitHub sign-in with [Cloudflare Access](./DEPLOY.md#cloudflare-access), which needs all three. |
+| `CF_ACCESS_AUD` | no | Worker only. The Access application's Audience (AUD) tag. |
+| `CF_ACCESS_ALLOWED_EMAIL` | no | Worker only. The single email allowed through Access. Any other identity, including a service token, is refused. |
+
 ## Why not YNAB OAuth?
 
 YNAB OAuth is deliberately not supported. Its token exchange requires a client
@@ -236,247 +574,6 @@ The server is read-only unless you opt in: every YNAB write tool is left out
 of the tool list until you set `YNAB_READ_ONLY` to `"false"`. Keeping it
 read-only is worth considering for a connector you will mostly use on a phone.
 
-## Tools
-
-Plan-scoped tools take an optional `planId` that falls back to
-`YNAB_PLAN_ID`. Optional tool inputs may be `null`; the server treats `null`
-the same as omitting that input. All monetary values — in both directions — are
-plain currency amounts, never YNAB's milliunits. Reported amounts use the
-plan currency's precision (three decimals for currencies such as the Kuwaiti
-dinar) and fall back to two decimals if its settings cannot be read; conversion
-happens in `src/tools/money.ts`.
-
-### Reading
-
-| Tool | What it does |
-| --- | --- |
-| `ynab_list_plans` | Every plan on the account, with `id`, `name` and the metadata YNAB returns: `last_modified_on`, `first_month`, `last_month`, `date_format` and `currency_format`. Run this first to find a plan ID. |
-| `ynab_plan_summary` | A month at a glance: income, budgeted, activity, Ready to Assign, plus categories split into `overspent`, `underfunded` (goal not yet met) and `positive_balance`. Hidden and deleted categories are excluded. `budgetVsActuals: true` adds a `budget_vs_actuals` block: `budgeted`, `activity`, `balance`, `variance` (budgeted plus activity) and `percent_used` (null when nothing was assigned) per category, subtotalled per category group and in `totals`. Credit Card Payments is listed as its own group but left out of `totals`, since its activity is card spending moving in minus payments going out. YNAB's internal Inflow: Ready to Assign category (whose activity is the month's income) is skipped; other internal categories, such as Uncategorized, are listed and counted when they have activity. `goalSummary: true` adds a `goal_summary` block for categories with a goal: `goal_count`, `total_under_funded`, `average_percentage_complete` (categories without a percentage are left out of the average) and `by_goal_type` with a `count` and `under_funded` per goal type. Snoozed goals are skipped there and left out of `underfunded`, as the auto-budget service skips them. |
-| `ynab_list_accounts` | Accounts with balances, note, direct-import status (`direct_import_linked`, `direct_import_in_error`) and `last_reconciled_at`. `includeClosedAccounts` to see closed ones. |
-| `ynab_list_categories` | Categories grouped by category group, with goal info (type, target, target date, percentage complete, underfunded, cadence). `month` for that month's numbers, `includeHidden` for hidden ones. |
-| `ynab_list_payees` | Payees, for resolving payee IDs. |
-| `ynab_list_months` | Every plan month since the plan began, with raw income, budgeted, activity, Ready to Assign, age-of-money and note fields. For recent income versus spending, use `ynab_cash_flow`. |
-| `ynab_list_scheduled_transactions` | The scheduled transactions set up in YNAB, optionally limited to one `accountId`. Pass `scheduledTransactionId` to fetch just that one; `accountId` is then ignored. For recurring charges found in transaction history, see `ynab_detect_recurring`; for a projected balance, `ynab_balance_forecast`. |
-| `ynab_get_transactions` | Transactions optionally filtered to `sinceDate`–`untilDate`, a plan `month` (`YYYY-MM-01` or `current`; not combinable with `accountId`/`categoryId`/`payeeId`), by `type` (`all`/`uncategorized`/`unapproved`), and by at most one of `accountId`, `categoryId` or `payeeId` (the first in that order wins). To search, add `payeeContains`, `memoContains` (case-insensitive), `minAmount`/`maxAmount` (ignoring sign) or `direction` (`outflow`/`inflow`/`any`); any search option or `untilDate` adds a `totals` block (`count`, `inflow`, `outflow`, `net`) over every match, including transfers between accounts, and `totalsOnly: true` returns only that. Without `categoryId` or `payeeId`, splits are matched leg by leg and the totals count only the matching legs; with them, rows are matched as YNAB returns them, so a split's parent row in the payee listing counts at its full amount. Imported rows also carry `import_payee_name` (YNAB's cleaned-up payee) and `import_payee_name_original` (the bank's raw text). Rows include `account_id`, `payee_id`, `category_id` and `import_id`. Pass `transactionId` to get just that one transaction; every other filter is ignored and a missing or deleted transaction is an error. Rows come back newest first; `limit` defaults to 100, keeps the most recent rows, and does not affect the totals. |
-| `ynab_suggest_categories` | Opt-in, read-only category previews for unapproved, uncategorized ordinary outflows. Deleted and categorized rows are dropped in default mode; approved, reconciled, balance-adjustment, transfer, split, and inflow rows are skipped as applicable. |
-
-### Category suggestions (optional)
-
-`ynab_apply_category_suggestions` is a separate write tool that is available
-without enabling the TypeSafe preview. Provide up to 25 explicit
-`transaction_id`, `category_id`, and `expected_content_fingerprint` rows. The
-tool refetches each transaction and rejects stale or ineligible changes; a retry
-whose category is already applied is a no-op. It supports validation-only dry
-runs and returns a pre-write undo manifest, but does not perform the undo. It
-never auto-applies suggestions, calls TypeSafe, or approves transactions.
-
-`ynab_suggest_categories` is off by default. To expose it, set both an
-operator-owned `TYPESAFE_API_KEY` and `YNAB_AI_CATEGORIZATION=true`, then restart
-the server. The API key is read from the environment (or a Worker secret), never
-from a tool argument. Omit `transactionIds`, pass `null`, or pass an empty
-array to fetch unapproved transactions and retain only uncategorized rows;
-provide IDs to inspect only those transactions. In default mode, the tool
-checks every retained row for deterministic eligibility and then applies
-`limit` to the first eligible outflows in YNAB's returned order. Skipped rows
-do not consume the limit.
-
-The tool is a dry-run preview: it never writes to YNAB, approves a transaction,
-or changes the behavior of `ynab_update_transaction`. It first handles exact
-facts in code—dropping deleted rows and handling approved or reconciled rows,
-YNAB balance adjustments, transfers, splits, inflows, existing categories, and
-hidden/internal categories. In default mode, `transactions` contains only the
-eligible rows inspected, `transaction_count` is that row count, and
-`eligible_transaction_count` reports all eligible rows available before the
-limit. The top-level `skipped` object reports `total_count` and a `count` plus
-`transaction_ids` for each reason: `skipped_approved`, `skipped_reconciled`,
-`skipped_balance_adjustment`, `skipped_transfer`, `skipped_split`,
-`skipped_inflow`, and `skipped_already_categorized`. With explicit
-`transactionIds`, every non-deleted fetched row remains an individual result,
-including rows carrying a `skipped_*` status; deleted rows are omitted.
-Payee history uses the latest 12 months, capped at 50 qualifying rows. When the
-payee has no qualifying rows with the same payee ID, history falls back to rows
-from payees with a similar name: after Unicode NFC normalization, lowercasing,
-and removing everything except letters and numbers, one name begins the other
-and the shorter is at least six characters, so a truncated bank payee such as
-"Better Bl" draws on "Better Blend" history. Each history summary reports
-`match` (`payee`, `similar_payee_name`, or `null`) and
-`matched_payee_names`.
-
-Each eligible row is then routed in this order, and `source` names the step
-that answered:
-
-1. **Exact-payee history (`history_rule`).** When at least one qualifying row
-   has the same payee ID and every such row uses the same still-eligible
-   category, that category is `suggested`. When those rows disagree, the row is
-   `needs_review` and proposes the most recently used category, with the
-   others as `top_alternatives` carrying their `history_count`. No model call is
-   made for either case.
-2. **Personal prior (`personal_prior`).** A naive-Bayes classifier is trained
-   for each request on the plan's own categorized ordinary outflows from the
-   same 12-month history, using payee and bank-import name tokens, the account,
-   and a coarse amount bucket. It is used when history contains categorized
-   rows across at least two categories; a single-category prior cannot rank
-   alternatives. Name tokens never seen in training are ignored rather than
-   scored. When its top category reaches probability 0.9, the row is
-   `suggested` without a model call. The probability is reported under
-   `personal_prior.ranking`, never as `model_confidence`. Below 0.9 the prior
-   only ranks: its top three appear on the model's row for comparison.
-3. **Model (`jev`).** Every remaining row goes to TypeSafe's pinned
-   `jev-1.13.0` System One model in batches of ten. A model answer is a ranked
-   shortlist, never a suggestion: every answer that names a category is
-   `needs_review`, while an explicit model abstention is `left_uncategorized`.
-   The pinned model's stored review threshold is therefore 0; thresholds stay
-   model-specific because confidence scales differ between models.
-
-Similar-name history is never a rule; when a row reaches the model, it is
-included as suggestive evidence. The history summary's `reference_category_id` is the category a
-proposal is compared with: the most recently used one for exact-payee history,
-and the plurality for similar-name history. A similar-name disagreement is
-reported as `conflict` but does not change the status, because a prefix match
-does not establish merchant identity. Every inspected eligible row includes a
-status, source, content fingerprint, proposed category, model confidence and
-winning probability (model rows only), up to three alternatives, the history
-summary, and the personal-prior ranking where one was computed. The response's
-`thresholds` object reports the values in force, and `personal_prior` reports
-how many rows trained the prior and whether it was available for routing.
-Applying a suggestion remains a separate, explicit human decision using
-`ynab_apply_category_suggestions` (or the general `ynab_update_transaction`
-tool).
-
-Why this order: households file payees their own way, such as restaurants
-under a groceries category or clinics under a savings category. A
-general-purpose model cannot know that, but the plan's own history encodes it.
-On real household history, history rules and the personal prior were much more
-accurate than a model on the same rows. The model's high-confidence answers
-were wrong far more often than on synthetic fixtures, which is why they are
-review-only. To evaluate your own plan, or a local model, see
-[Evaluating categorization and local decision models](./docs/local-decision-model.md).
-
-Enabling this feature sends the transaction's display payee, imported/original
-payee, memo, amount, date, and account name/type/on-budget status, plus visible
-category group and category names, to **TypeSafe as a third-party processor**.
-For model-bound rows with similar-name matches, it also sends the matched payee
-names and per-category key, group, name, and count. When
-`YNAB_AI_TYPICAL_PAYEES=true`, each model request also lists up to eight of each
-category's most frequent payee names from the last 12 months
-(`typical_payees`), and the response sets
-`typical_payees_sent: true`. This makes the model noticeably more accurate on a
-household's own filing habits, but it discloses aggregated payee history, so it
-is off by default. It does not send YNAB UUIDs, balances, goals,
-approval/cleared state, or raw transaction history. Rows answered by history or
-the personal prior are never sent. TypeSafe's published
-Jev 1.13 price at the time of this release is **$0.042 per million input tokens;
-output tokens are free**. The tool returns preflight estimates, actual token
-usage, and projected cost on each run
-and refuses requests over its per-call token/cost ceilings. Pricing and
-provider limits can change; check <https://docs.typesafe.ai/models>.
-
-The prototype is intentionally narrow and not default-on. Its original
-98.3% exact-label, 98.9% top-three, and 60/60 expected-abstention results came
-from 40 synthetic, single-evaluator fixtures, not a production accuracy claim.
-Real household history is much harder, as described above.
-
-### Reporting
-
-In the spending reports, splits are counted through their subtransactions and
-transfers between your own accounts are excluded, so they report spending rather
-than money movement.
-
-| Tool | What it does |
-| --- | --- |
-| `ynab_spending_by_category` | Total spend per category over a date range, biggest first, with share of total. Defaults to the last 30 days. With `monthly: true`, each category also gets spend per calendar month, its mean over the full months, and its last full month's change against the earlier full months, over the last `months` months (default 6, at most 24) or from `sinceDate`, which overrides `months`; `untilDate` then defaults to today. Totals are gross outflows, so refunds aren't netted. |
-| `ynab_spending_by_payee` | The same, grouped by merchant, including `monthly`. |
-| `ynab_cash_flow` | Income vs spending per month with the running net, from YNAB's own monthly totals. Defaults to the last 6 months. |
-| `ynab_balance_forecast` | The combined balance of your accounts over the next `days` (default 30, max 365, from today in UTC), projected from scheduled transactions only: starting balance, the scheduled events, the end-of-day running balance, the lowest point and the ending balance. `accountIds` picks the accounts; the default is every open on-budget account. `limit` caps the events (default 100, `0` leaves them out); `event_count`, the running balance, low point and ending balance always cover every event. Transfers between two included accounts (credit card payments too) net to zero; a transfer to an account outside the forecast counts as money leaving, and one from such an account as money arriving. Splits are counted leg by leg. Occurrences whose date has passed but that YNAB hasn't entered yet count on the first day, marked `overdue` with their `scheduled_date` and summarised in `overdue_schedules`. A twice-a-month schedule's second date is approximated as 15 days after the first when YNAB doesn't give it, and marked `approximate`. |
-| `ynab_detect_recurring` | Recurring outflows such as subscriptions and bills: a payee's charges of a similar amount at a regular interval (weekly to yearly), with typical amount, yearly cost at the latest amount, next expected date, whether it seems to have stopped, and whether a scheduled transaction has the same payee name. Loan and mortgage payments are transfers, so they are not included, and refunds are not netted. A heuristic; defaults to the last 365 days. |
-
-### Writing
-
-| Tool | What it does |
-| --- | --- |
-| `ynab_create_transaction` | Creates a transaction. Needs `date`, `amount`, an account (`accountId` or `accountName`) and a payee (`payeeId` or `payeeName`); category optional as `categoryId` or `categoryName`, or `subtransactions` to split it. |
-| `ynab_update_transaction` | Updates any subset of an existing transaction's fields, or splits an unsplit one with `subtransactions`. |
-| `ynab_delete_transaction` | Deletes a transaction. Not undoable. |
-| `ynab_update_payee` | Renames a payee. |
-| `ynab_reconcile_account` | Reconciles an account against a statement balance. Dry run by default; on a mismatch it changes nothing unless `createAdjustment` is set. The adjustment is categorized to Ready to Assign on a budget account and left uncategorized on a tracking account. |
-| `ynab_manage_scheduled_transaction` | Creates, updates or deletes a scheduled transaction with `action`. Create needs `date`, `amount` and an account (`accountId` or `accountName`), with optional `frequency` (default `never`), payee, category, `memo` and `flagColor`; update needs `scheduledTransactionId` and changes only the fields given; delete needs `scheduledTransactionId` and is not undoable. YNAB only accepts a date in the future, at most 5 years ahead, and does not support split scheduled transactions here. |
-| `ynab_bulk_approve_transactions` | Approves an array of transaction IDs in one API call, or un-approves them with `approved: false`. Deprecated: use `ynab_bulk_update_transactions` with `approved`; it will be removed in the following release. |
-| `ynab_bulk_update_transactions` | Updates amount, memo, category, payee, cleared, approved or flag on up to 500 transactions in one API call, reporting per-transaction results. Changing the category of a split is rejected per item. |
-| `ynab_apply_category_suggestions` | Applies up to 25 explicit category suggestions with refetch and stale-data checks, dry-run support, and a pre-write undo manifest. Never auto-applies or approves transactions. |
-| `ynab_update_category_budget` | Sets the total budgeted amount for one category in a month. Not an increment; use `ynab_move_money` to move money between categories. |
-| `ynab_create_category` | Creates a category in a group given as `categoryGroupId` or `categoryGroupName`, with an optional `note`, `goalTarget` and `goalTargetDate`. Group names match exactly (case, spacing and a leading emoji ignored); a miss writes nothing and returns the closest names. `createGroupIfMissing: true` creates the group when no group has that name. Refuses a name already used in the group, and never uses a hidden, internal or ambiguous group found by name. |
-| `ynab_update_category` | Renames a category, moves it to another existing group, or changes its note or target. Finds it by `categoryId` or `categoryName` (exact match; a miss changes nothing and returns the closest names), hidden categories included; only the fields passed change, and `note: ""` clears the note. |
-| `ynab_import_transactions` | Triggers an import from linked institutions, the same as hitting Import in the YNAB app. |
-| `ynab_move_money` | Moves budgeted money between two categories in a month, for covering overspending. |
-| `ynab_auto_assign` | Spreads Ready to Assign over categories with unmet monthly goals, largest shortfall first. `dryRun` to preview, `maxTotal` to cap it. |
-
-YNAB's API cannot hide, delete or reorder categories or groups, so those still happen in the YNAB app.
-
-#### Names instead of IDs
-
-`ynab_create_transaction` and `ynab_manage_scheduled_transaction` accept
-`accountName` and `categoryName` and match them loosely against the plan, so
-"ally checking" finds *Ally Checking*. Closed accounts and hidden categories are
-never matched. If a name is ambiguous or unrecognised the call fails and names
-the near misses rather than guessing, and successful calls echo back
-`matchedAccount` / `matchedCategory` so a wrong guess is visible.
-
-#### Split transactions
-
-`ynab_create_transaction` and `ynab_update_transaction` split a transaction
-across categories when given `subtransactions`: two or more entries of
-`{ amount, category_name, payee_name, memo }`, the same shape
-`ynab_get_transactions` returns for a split. Amounts are in dollars and must add
-up to the transaction amount exactly (on update, the new `amount` if given,
-otherwise the current one); categories go on the splits, not on the parent.
-Split category names are matched like `categoryName` and echoed back as
-`matchedSplitCategories`.
-
-YNAB cannot change the splits of a transaction that is already split, so
-`ynab_update_transaction` refuses rather than silently dropping the change.
-Delete and recreate the transaction to re-split it.
-
-#### Writes that can half-succeed
-
-YNAB has no endpoint for moving money between categories, so `ynab_move_money`
-rewrites both categories' budgeted amounts in two calls. It takes from the
-source first, so a failure in between leaves the money in Ready to Assign rather
-than double-counted. When that happens the response sets `partial: true` and
-carries a `recovery` line with the original amount to restore. `ynab_auto_assign`
-behaves the same way: on failure it reports which categories were already funded
-and which were left alone.
-
-`ynab_reconcile_account` with `createAdjustment` creates the adjustment first,
-then marks transactions reconciled. If the second step fails the response sets
-`partial: true` and names the adjustment; running the same call again finds no
-difference and only finishes the reconciliation. If creating the adjustment
-fails, it re-reads the account and marks nothing reconciled. If the balance now
-matches the statement the adjustment was likely created; otherwise the outcome is
-reported as unknown, so check YNAB or run a dry run before retrying.
-
-Tools never throw at the protocol level. Failures come back as an MCP error
-result (`isError: true`) with `{ "success": false, "error": "..." }` in the
-text content, so a failed write is never mistaken for a successful one.
-
-#### Tool annotations
-
-Every tool advertises MCP annotations (`readOnlyHint`, `destructiveHint`,
-`idempotentHint`, `openWorldHint`) alongside its schema. Tools that change
-neither YNAB nor the Worker's service state are `readOnlyHint: true`; among the
-YNAB writing tools, only `ynab_delete_transaction` and
-`ynab_manage_scheduled_transaction` (whose `delete` action cannot be undone) set
-`destructiveHint: true`.
-A client may use these hints to decide which calls need a confirmation prompt.
-
-#### `cleared` and `flagColor`
-
-`ynab_create_transaction`, `ynab_update_transaction` and
-`ynab_bulk_update_transactions` accept `cleared` as
-one of `cleared`, `uncleared`, or `reconciled`. They and
-`ynab_manage_scheduled_transaction` accept `flagColor` as one of `red`,
-`orange`, `yellow`, `green`, `blue`, `purple`, or `""` to clear an existing
-flag.
-
 ## Development
 
 ```bash
@@ -490,7 +587,15 @@ npm run dev:worker     # run the Worker locally with wrangler
 npm run deploy         # deploy the Worker to Cloudflare
 ```
 
+The server talks to the YNAB API through the official
+[`ynab` SDK](https://github.com/ynab/ynab-sdk-js). Every entry point (stdio,
+HTTP and the Worker) registers the same tools from `src/registry.ts`.
+
 `dist/` is a build artifact and is not tracked in git; `npm run build` regenerates it.
+
+To try your checkout in an MCP client, build it and point the client at the
+built file instead of `npx`: `"command": "node"` with
+`"args": ["/absolute/path/to/ynab-mcp-server/dist/index.js"]`.
 
 ### Releasing
 
@@ -500,7 +605,8 @@ Bump the version in `package.json` and update `CHANGELOG.md`, then merge to `mai
 
 Each tool is a self-contained module in `src/tools/` exporting `name`,
 `description`, `inputSchema` (a Zod shape) and `execute(input, api)`. See
-`CLAUDE.md` for the full template, then add the module to the `tools` array in
+the [ynab-tool-development skill](./.agents/skills/ynab-tool-development/SKILL.md)
+for the full template, then add the module to the `tools` array in
 `src/registry.ts` and write a test in `src/tests/`. Registering it there serves
 it from both the stdio server and the Worker; mark `writes: true` if the tool
 changes data, which is what `YNAB_READ_ONLY` filters on.
@@ -525,6 +631,14 @@ issue first so we can agree on the scope.
 Every pull request runs the test suite on Node.js 22, 24 and 26 and receives an
 automated code review. Both checks must pass and review conversations must be
 resolved before the pull request can be merged.
+
+## Listed on
+
+<a href="https://glama.ai/mcp/servers/@calebl/ynab-mcp-server">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/@calebl/ynab-mcp-server/badge" alt="YNAB Server MCP server" />
+</a>
+
+[![LightNow](https://lightnow.ai/badge/io.github.calebl/ynab-mcp-server)](https://lightnow.ai/servers/io.github.calebl/ynab-mcp-server)
 
 ## Compatibility
 
