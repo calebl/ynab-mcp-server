@@ -22,8 +22,10 @@ permissions:
   contents: read
 
 env:
-  # Pin a specific release (e.g. v1.8.5) to make this reproducible.
-  MCP_PUBLISHER_VERSION: latest
+  # A pinned mcp-publisher release. Its download is checked against the registry's
+  # Sigstore signature before it runs. To upgrade, set another release tag here on
+  # purpose; don't switch back to the mutable releases/latest URL.
+  MCP_PUBLISHER_VERSION: v1.8.26
 
 jobs:
   publish:
@@ -66,16 +68,25 @@ jobs:
             server.json > server.tmp && mv server.tmp server.json
           cat server.json
 
-      - name: Install mcp-publisher
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Download and verify mcp-publisher
+        working-directory: ${{ runner.temp }}
         run: |
+          set -euo pipefail
           os=$(uname -s | tr '[:upper:]' '[:lower:]')
           arch=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-          if [ "$MCP_PUBLISHER_VERSION" = latest ]; then
-            base="https://github.com/modelcontextprotocol/registry/releases/latest/download"
-          else
-            base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
-          fi
-          curl -fsSL "$base/mcp-publisher_${os}_${arch}.tar.gz" | tar xz mcp-publisher
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          curl --fail --location --silent --show-error --output "$archive" "$base/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" -C "$GITHUB_WORKSPACE" mcp-publisher
 
       - name: Log in to the MCP Registry
         run: ./mcp-publisher login github-oidc

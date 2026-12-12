@@ -46,7 +46,7 @@ The registry checks that the npm package at that version has `"mcpName": "io.git
 2. by default adds the release's `.mcpb` file to the entry, with its SHA-256, so registry-aware clients can offer a one-click install (untick *include_mcpb* to list only the npm package);
 3. logs in with GitHub OIDC, which proves ownership of the `io.github.calebl/` namespace without a secret, and runs `mcp-publisher publish`.
 
-It installs the latest `mcp-publisher`; set `MCP_PUBLISHER_VERSION` in the workflow to a release tag to pin it.
+It installs the `mcp-publisher` release pinned by `MCP_PUBLISHER_VERSION` in the workflow (now `v1.8.26`) and checks the download's Sigstore signature with cosign before running it, so only a file built by the registry's own release workflow for that tag runs with the job's OIDC token. To upgrade, change that tag on purpose; the workflow doesn't follow "latest".
 
 **From your machine.**
 
