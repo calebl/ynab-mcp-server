@@ -198,7 +198,7 @@ export const prompts: PromptDefinition[] = [
         [
           "Then answer in under 200 words:",
           "- First line: the month's income, how much I spent and how much I assigned, from \"income\" and budget_vs_actuals.totals in the plan summary (activity is negative for spending: show it as a positive amount spent), and whether I spent more or less than I assigned.",
-          "- My top 5 spending categories with amounts, from ynab_spending_by_category, each marked within or over budget using its balance in the plan summary.",
+          "- My top 5 spending categories with amounts: the first 5 that ynab_spending_by_category lists, in its order, bills and rent included. Mark each within or over budget using its balance in the plan summary.",
           "- My top 5 payees with amounts, from ynab_spending_by_payee.",
           "- Overspent categories: each one in the plan summary's \"overspent\" list, with how far below zero its balance is. If the list is empty, say nothing went over.",
           "- End with one or two short observations worth acting on.",
@@ -222,8 +222,8 @@ export const prompts: PromptDefinition[] = [
           "Then answer in under 150 words:",
           "- If the \"overspent\" list is empty, say so in one line, then name up to 3 categories from budget_vs_actuals whose percent_used is 90 or more, as ones close to running out. Stop there.",
           "- Otherwise list each overspent category, worst first: its name and how far below zero its balance is.",
-          "- Then suggest how to cover the total. If ready_to_assign is above zero, use that first. After that, suggest moves from categories in \"positive_balance\" with money left over, written as \"Move 40 from Dining Out to Groceries\". Leave out \"Inflow: Ready to Assign\", credit card payment categories, and categories that look like savings or bills still due.",
-          "- Say these are suggestions only. Don't move any money: if I want a move made, I'll ask.",
+          "- Then suggest how to cover them, each move written as: Move <amount> from <source> to <overspent category>. If ready_to_assign is above zero, cover from Ready to Assign first, as far as it goes. Only then suggest moves from categories in \"positive_balance\" with money left over, leaving out \"Inflow: Ready to Assign\", credit card payment categories, and categories that look like savings or bills still due.",
+          "- End with one line saying these are only suggestions and nothing has been moved.",
         ].join("\n"),
       );
     },
@@ -241,13 +241,13 @@ export const prompts: PromptDefinition[] = [
           ["ynab_list_scheduled_transactions", {}],
         ]),
         [
-          "Then answer in under 250 words:",
-          "- First line: how many recurring charges are still active (possibly_lapsed is false) and what they cost per year in total (annual_cost_active).",
-          "- A table of the active ones, highest annual_cost first: payee, cadence, latest_amount, annual_cost, next_expected_date.",
-          "- Price rises: any where latest_amount is higher than typical_amount.",
-          "- Not scheduled in YNAB: active ones with already_scheduled false, so they won't show in a forecast.",
-          "- Possibly stopped: ones with possibly_lapsed true, with their last_date.",
-          "- End with the 3 biggest yearly costs as questions, like \"Still using StreamFlix? 192 a year.\"",
+          "Then answer in under 250 words. First set aside the rows with possibly_lapsed true: they appear only under \"Possibly stopped\", never in the count, total or table.",
+          "- First line: how many recurring charges are active, counting only rows with possibly_lapsed false (\"count\" includes stopped ones), and what they cost per year in total (annual_cost_active).",
+          "- A table of the active rows only, highest annual_cost first: payee, cadence, latest_amount, annual_cost, next_expected_date.",
+          "- Price rises: rows whose latest_amount is more than 5% above typical_amount, or \"none\".",
+          "- Not scheduled in YNAB: active rows with already_scheduled false, so they won't show in a forecast.",
+          "- Possibly stopped: rows with possibly_lapsed true, with their last_date.",
+          "- End with up to 3 short questions about the most expensive active charges that look optional, such as streaming, apps, news or memberships (not rent, utilities, phone, insurance or loans), each as: Still using <payee_name>? <annual_cost> a year.",
           "- Say in one line that these are found from transaction history and may include charges that aren't subscriptions.",
         ].join("\n"),
       );
@@ -292,16 +292,17 @@ export const prompts: PromptDefinition[] = [
     title: "Spending trends",
     description: "Which spending categories are rising or falling, month by month.",
     argsSchema: { months: monthsArg, plan: planArg },
-    text(args) {
+    text(args, today) {
       const months = args.months?.trim() ? Number(args.months) : 6;
+      const lastFull = monthLabel(monthStart(today, -1));
       return compose(
         `Show me how my spending has changed over the last ${months} months.`,
         "Steps:\n" + steps(args.plan, [
           ["ynab_spending_by_category", { monthly: true, months, limit: 15 }],
         ]),
         [
-          "Then answer in under 150 words. Use change_pct (the last full month against the average of the earlier full months) and average_monthly:",
-          "- Rising: categories with change_pct of 20 or more, biggest rise first, each with its average_monthly and its last full month's amount from monthly_totals.",
+          `Then answer in under 150 words. The last full month is ${lastFull}: its amount is the second-to-last number in monthly_totals (the last one is the current month so far). change_pct compares ${lastFull} with the average of the earlier full months.`,
+          `- Rising: categories with change_pct of 20 or more, biggest rise first, each with its ${lastFull} amount, its average_monthly and its change_pct.`,
           "- Falling: categories with change_pct of -20 or less, the same way.",
           "- My 3 biggest categories by average_monthly.",
           "- If nothing moved by 20% either way, say spending was steady.",
