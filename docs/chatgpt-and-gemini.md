@@ -42,7 +42,7 @@ connect.
   flow, a balance forecast from your scheduled transactions, detection of
   subscriptions and bills, and a year in review (through `npx`, from release
   0.13.0). YNAB's tool list for its own server
-  ([api.ynab.com](https://api.ynab.com/), read 13 December 2026) can list and
+  ([api.ynab.com](https://api.ynab.com/#mcp-tools), read 13 December 2026) can list and
   edit scheduled transactions and gives monthly and per-payee totals, but has
   no balance forecast and no detection of recurring charges.
 - **Open source.** MIT licensed. You can read every line it runs, and change it.

@@ -207,9 +207,9 @@ when you want:
   cash flow, a balance forecast from your scheduled transactions, detection
   of subscriptions and bills, and a year in review, on top of plans,
   accounts, categories and transactions, plus five ready-made check-ups.
-  YNAB's own server gives monthly and per-payee totals, but its tool list
-  (read 13 December 2026) has no balance forecast and no detection of
-  recurring charges.
+  YNAB's own server gives monthly and per-payee totals, but
+  [its tool list](https://api.ynab.com/#mcp-tools) (read 13 December 2026)
+  has no balance forecast and no detection of recurring charges.
 - **Any MCP client.** Claude Desktop, Claude Code, Cursor, VS Code or any
   other client that runs MCP servers, locally or, through your Worker,
   remotely. Not tied to one AI vendor.
