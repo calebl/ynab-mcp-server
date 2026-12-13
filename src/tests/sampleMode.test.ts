@@ -80,6 +80,25 @@ describe("sample plan", () => {
       expect(month.to_be_budgeted).toBeGreaterThanOrEqual(0);
     }
   });
+
+  it("adds up the way YNAB does: the accounts hold Ready to Assign plus every category's balance", () => {
+    // Any day of the year, the month's last day and a January included.
+    for (const day of [today, new Date(Date.UTC(2026, 11, 31)), new Date(Date.UTC(2027, 0, 1)), new Date(Date.UTC(2027, 5, 15))]) {
+      const plan = buildSamplePlan(day);
+      const current = plan.months[plan.months.length - 1];
+      const inAccounts = plan.accounts.reduce((sum, account) => sum + (account.balance as number), 0);
+      const inCategories = current.categories.reduce((sum, category) => sum + category.balance, 0);
+      expect(current.categories.find((category) => category.id === "cat-rta")?.balance).toBe(current.to_be_budgeted);
+      expect(inAccounts, day.toISOString()).toBe(inCategories);
+      // The cash accounts hold at least what the categories hold, and every balance is whole cents.
+      const cash = plan.accounts.filter((account) => account.type !== "creditCard").reduce((sum, account) => sum + (account.balance as number), 0);
+      expect(cash).toBeGreaterThanOrEqual(inCategories);
+      for (const account of plan.accounts) {
+        expect(Math.abs((account.balance as number) % 10)).toBe(0);
+        expect(account.cleared_balance).toBe(account.balance);
+      }
+    }
+  });
 });
 
 describe("sample fetch", () => {

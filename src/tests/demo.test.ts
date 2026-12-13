@@ -214,6 +214,53 @@ describe("public demo Worker", () => {
     }
   });
 
+  it("shows the page to a browser that opens the connector address, and MCP's own answer to an MCP client", async () => {
+    const browserAccept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+    const browser = await demoWorker.fetch(new Request("https://demo.example.workers.dev/mcp", { headers: { accept: browserAccept } }), {});
+    expect(browser.status).toBe(200);
+    expect(browser.headers.get("content-type")).toContain("text/html");
+    expect(browser.headers.get("content-security-policy")).toContain("default-src 'none'");
+    expect(browser.headers.get("vary")).toBe("accept");
+    expect(await browser.text()).toContain("https://demo.example.workers.dev/mcp");
+    const head = await demoWorker.fetch(new Request("https://demo.example.workers.dev/mcp", { method: "HEAD", headers: { accept: browserAccept } }), {});
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe("");
+
+    // A client's GET for a server-sent event stream, or one with no Accept, gets
+    // MCP's answer as before: the SDK's 405, as the demo keeps no stream open.
+    for (const accept of ["text/event-stream", "application/json, text/event-stream", "text/html, text/event-stream", "*/*", undefined]) {
+      const answer = await demoWorker.fetch(new Request("https://demo.example.workers.dev/mcp", { headers: accept ? { accept } : {} }), {});
+      expect(answer.status, accept).toBe(405);
+      expect(answer.headers.get("content-type"), accept).toContain("application/json");
+      expect((await answer.json()).error.message, accept).toBe("Method not allowed.");
+    }
+
+    // A POST is always MCP, whatever it accepts.
+    const posted = await demoWorker.fetch(post(initialize, { accept: `${browserAccept}, application/json, text/event-stream` }), {});
+    expect((await readResult(posted)).result.serverInfo.name).toBe("ynab-mcp-server-demo");
+  });
+
+  it("says on the page what the project is, how to add the demo, and what it can and can't do", () => {
+    const html = demoHomePage("https://demo.example.workers.dev/mcp", new Date(Date.UTC(2026, 11, 20)));
+    expect(html).toContain(`<a href="${REPOSITORY_URL}">${REPOSITORY_URL}</a>`);
+    expect(html).toMatch(/open-source MCP server/);
+    expect(html).toMatch(/a star there helps other people find it/);
+    expect(html).toContain("Customize → Connectors");
+    expect(html).toContain("Add custom connector");
+    expect(html).not.toContain("Settings → Connectors");
+    expect(html).toContain("No sign-in");
+    expect(html).toContain('<span class="address">https://demo.example.workers.dev/mcp</span>');
+    expect(html).toContain("Give me my 2026 year in review");
+    expect(html).toContain("Forecast my cash flow");
+    expect(html).toContain("Claude asks before it uses each tool");
+    expect(html).toContain("can't change anything");
+    expect(html).toContain("a free account can have one custom connector");
+    expect(html).not.toMatch(/<script|<img|<iframe|<link|https?:\/\/(?!demo\.example|github\.com\/calebl|www\.ynab\.com)/);
+    // In January the suggested year is the one just ended, as the tool's default.
+    expect(demoHomePage("https://x.example/mcp", new Date(Date.UTC(2027, 0, 10)))).toContain("Give me my 2026 year in review");
+    expect(demoHomePage("https://x.example/mcp", new Date(Date.UTC(2027, 1, 10)))).toContain("Give me my 2027 year in review");
+  });
+
   it("escapes the address it shows", () => {
     expect(demoHomePage('https://x.example/"><b>/mcp')).not.toContain('"><b>');
   });

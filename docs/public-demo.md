@@ -54,18 +54,27 @@ client to `http://localhost:8787/mcp`.
 
 ## Add it to claude.ai
 
-**Settings → Connectors → Add custom connector**. Give it a name such as
-`YNAB demo (sample data)`, paste the `/mcp` address, and add it. There is no
-sign-in: if the dialog shows client ID and secret fields, leave them empty.
-Then turn the connector on in a chat and ask, for example, "Review my month"
-or "Which subscriptions am I paying for?".
+Open **Customize → Connectors**, then choose **Add custom connector** (under
+**+ Add**). Paste the `/mcp` address as the URL, pick **No sign-in** if the
+dialog asks for a sign-in method, and add it. Claude fills in a name; you can
+change it to `YNAB demo (sample data)`. Then turn the connector on in a chat
+and ask, for example, "Review my month", "Give me my 2026 year in review",
+"Forecast my cash flow" or "Which subscriptions am I paying for?". Claude
+asks before it uses each tool; the demo can only read the made-up plan.
+
+Any claude.ai plan can add it, but a free account can have only one custom
+connector, and on Team and Enterprise plans only an Owner can add one.
+Opened in a browser, the `/mcp` address shows the demo's page rather than an
+MCP error.
 
 ## Cost and limits
 
 The demo uses nothing that Cloudflare bills on the free plan: no KV, D1,
 Durable Objects, cron or logs, only Worker requests and a rate-limit binding.
 Cloudflare's free plan allows 100,000 requests a day, reset at midnight UTC;
-past that, Cloudflare answers with an error (1027) until the reset. A
+past that, the Worker stops running until the reset. Cloudflare documents
+error 1027 for this, and a setting per route; it doesn't say what a
+`workers.dev` address does, so expect 1027 there too (likely, not checked). A
 conversation takes about 7 to 10 requests: connecting (three), listing the
 tools and the check-ups (two), fetching a check-up (one), then one for each
 tool the assistant calls. The allowance is counted per Cloudflare account, so
@@ -96,7 +105,9 @@ own: a flood on the demo then can't take your server down for the day.
   the largest answer, under 5 ms). The first requests a new instance serves
   still compile code and build the day's sample plan, about 13 to 40 ms under
   Node, and can go over; if Cloudflare refuses one, it answers with error
-  1102 for that request only.
+  1102 for that request only. After deploying, and on launch day, check the
+  Worker's **Metrics** in the Cloudflare dashboard: errors such as "Exceeded
+  CPU Time Limits", and the CPU time chart.
 
 ## Take it down
 

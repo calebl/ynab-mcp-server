@@ -168,6 +168,17 @@ async function serveMcp(request: Request): Promise<Response> {
   }
 }
 
+/**
+ * A browser opening the connector address (say, from a link in a post) asks
+ * for a page, and gets the home page instead of MCP's JSON "Method not
+ * allowed". An MCP client's GET asks for text/event-stream, and still gets
+ * MCP's own answer.
+ */
+export function isBrowserPageRequest(request: Request): boolean {
+  const accept = (request.headers.get("accept") ?? "").toLowerCase();
+  return accept.includes("text/html") && !accept.includes("text/event-stream");
+}
+
 export const demoWorker = {
   async fetch(request: Request, env: DemoEnv): Promise<Response> {
     if (env.DEMO_RATE_LIMITER) {
@@ -177,12 +188,15 @@ export const demoWorker = {
     }
 
     const url = new URL(request.url);
-    if (url.pathname === "/mcp") return serveMcp(request);
-    if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
+    const read = request.method === "GET" || request.method === "HEAD";
+    if (url.pathname === "/mcp" && !(read && isBrowserPageRequest(request))) return serveMcp(request);
+    if ((url.pathname === "/" || url.pathname === "/mcp") && read) {
       return new Response(request.method === "HEAD" ? null : demoHomePage(`${url.origin}/mcp`), {
         headers: {
           "content-type": "text/html; charset=utf-8",
           "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+          // The answer at /mcp depends on Accept (page for a browser, MCP for a client).
+          vary: "accept",
           ...SECURITY_HEADERS,
         },
       });

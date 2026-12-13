@@ -63,7 +63,8 @@ export interface SamplePlan {
 
 const ACCOUNTS = {
   checking: { id: "acct-sample-checking", name: "Checking", type: "checking", balance: 1_840_270 },
-  savings: { id: "acct-sample-savings", name: "Savings", type: "savings", balance: 1_200_000 },
+  // Savings holds the rest of what the plan has assigned: see `accounts` in buildSamplePlan.
+  savings: { id: "acct-sample-savings", name: "Savings", type: "savings", balance: 0 },
   visa: { id: "acct-sample-visa", name: "Visa", type: "creditCard", balance: -612_480 },
 } satisfies Record<string, AccountSeed>;
 
@@ -408,6 +409,14 @@ export function buildSamplePlan(today: Date = sampleToday()): SamplePlan {
     schedule("savings", "monthly", nextOnDay(2), checking, -200, "Transfer : Savings", null, { transfer_account_id: savings.id, payee_id: transferPayeeId(savings) }),
   ];
 
+  // The accounts hold what the plan holds, as in YNAB: the on-budget
+  // accounts, net of the card's balance, add up to Ready to Assign plus every
+  // category's balance this month. Checking and the card are set; Savings
+  // holds the rest, so the money the categories (and the year in review)
+  // say was kept is really there.
+  const held = months[months.length - 1].categories.reduce((sum, category) => sum + category.balance, 0);
+  const balanceOf = (account: AccountSeed) =>
+    account.id === savings.id ? held - checking.balance - visa.balance : account.balance;
   const accounts = Object.values(ACCOUNTS).map((account) => ({
     id: account.id,
     name: account.name,
@@ -415,8 +424,8 @@ export function buildSamplePlan(today: Date = sampleToday()): SamplePlan {
     on_budget: true,
     closed: false,
     note: null,
-    balance: account.balance,
-    cleared_balance: account.balance,
+    balance: balanceOf(account),
+    cleared_balance: balanceOf(account),
     uncleared_balance: 0,
     transfer_payee_id: transferPayeeId(account),
     direct_import_linked: false,
