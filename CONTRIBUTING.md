@@ -34,7 +34,8 @@ before you connect. The server is read-only unless you set
 `YNAB_READ_ONLY=false`; use a throwaway plan when you try write tools.
 
 Never commit a YNAB token, and never paste one into an issue, a pull request
-or a log. `.dev.vars` and `wrangler.jsonc` are gitignored for that reason.
+or a log. Keep local Worker secrets in `.dev.vars`; it is gitignored, as is a
+local `wrangler.jsonc`.
 
 ## Test and typecheck
 
@@ -48,7 +49,7 @@ checks. Tests live in `src/tests/` and mock the YNAB SDK, so they need no
 token and no network. The typecheck covers `src/` but not `src/tests/`,
 which vitest runs without checking types.
 
-Every pull request runs the tests and the typecheck on Node.js 22, 24 and 26,
+Every pull request into `main` runs the tests and the typecheck on Node.js 22, 24 and 26,
 builds the Claude Desktop extension, and gets an automated code review. The
 test jobs and the review must pass, and review conversations must be
 resolved, before a pull request can be merged.
@@ -80,11 +81,14 @@ first. In short:
   pull request which existing tools you considered and why they didn't fit.
 - Register it in `src/registry.ts`, with `writes: true` if it changes
   anything in YNAB. `YNAB_READ_ONLY` filters on that flag.
-- Take and return plain currency amounts, converting with `src/tools/money.ts`,
-  never YNAB's milliunits.
+- Take and return plain currency amounts, never YNAB's milliunits. Convert
+  with `src/tools/money.ts`, passing the plan's digits from
+  `await getDecimalDigits(api, planId)` to `toDollars`, `roundAmount` and
+  `formatAmount`: they default to two decimals, and some currencies use three.
 - Mocked tests can't catch everything the real API does. Before you ask for
-  review on a write tool, run it once against a real plan, in a throwaway
-  category group, and say so in the pull request.
+  review on a write tool, run it once against the real YNAB API, on a plan
+  you can throw away rather than your own budget, and say so in the pull
+  request.
 
 ## Coding agents
 
