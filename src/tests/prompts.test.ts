@@ -231,6 +231,9 @@ describe("check-up prompts", () => {
         const result = await client.callTool({ name: call.name, arguments: call.args });
         const text = (result.content as Array<{ text: string }>)[0].text;
         expect(result.isError, `${name}: ${call.name} ${text}`).toBeFalsy();
+        // Some tools report a failure while running as { success: false }
+        // without setting isError, so check the reply itself too.
+        expect(JSON.parse(text), `${name}: ${call.name} ${text}`).not.toMatchObject({ success: false });
       }
     }
     vi.unstubAllEnvs();
