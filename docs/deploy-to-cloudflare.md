@@ -86,6 +86,10 @@ the address on it is claude.ai, press **Approve**, and sign in with GitHub.
 That's it. The connector now works everywhere you use Claude, including the
 mobile app. Try "How much did I spend on groceries last month?"
 
+A connection lasts 30 days from when you sign in, and using the
+connector doesn't extend it. After that, Claude can't reach your server until
+you connect the connector again, approve, and sign in with GitHub, as above.
+
 ## Later
 
 - **Let it make changes.** The server starts read-only. To let your assistant
@@ -96,7 +100,9 @@ mobile app. Try "How much did I spend on groceries last month?"
 - **Use another MCP client.** Sign-in sends access only to claude.ai and local
   clients. To add another remote client, such as ChatGPT, add its callback URL
   to `ALLOWED_REDIRECT_URIS` in `wrangler.toml` the same way. See
-  [Restricting redirects](../DEPLOY.md#restricting-redirects-optional).
+  [Restricting redirects](../DEPLOY.md#restricting-redirects-optional), and
+  for ChatGPT and Gemini step by step,
+  [Use YNAB with ChatGPT or Gemini](./chatgpt-and-gemini.md).
 - **Get updates.** Your copy doesn't follow this repository by itself. To
   update, clone your copy, run
   `git pull --no-rebase --allow-unrelated-histories https://github.com/calebl/ynab-mcp-server main`
@@ -150,6 +156,8 @@ mobile app. Try "How much did I spend on groceries last month?"
   other than `ALLOWED_GITHUB_LOGIN`.
 - **"Client not allowed".** The client isn't claude.ai or a local client. See
   "Use another MCP client" above.
+- **The connector stopped working about a month after you connected.** A
+  sign-in lasts 30 days. Connect again, as in step 5.
 
 ## Not affiliated with YNAB
 

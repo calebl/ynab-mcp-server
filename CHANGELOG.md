@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- [Use YNAB with ChatGPT or Gemini](./docs/chatgpt-and-gemini.md): when to pick YNAB's own hosted server and when this one, how to run this one locally from Antigravity, Gemini CLI, Codex or the ChatGPT desktop app, and how to connect ChatGPT or Gemini on the web to your own Cloudflare Worker. Linked from the README's Quick start and the deploy guide.
+
+### Changed
+- The README demo is re-recorded from the current server, so its cash-flow answer shows the average over full months only, with the running month marked and left out of it.
+- The Claude Code plugin's README, the README and RELEASING.md now say that Claude Code doesn't update plugins from this marketplace by itself (auto-update is off by default for marketplaces outside Anthropic's own), and how to update or turn auto-update on.
+- The deploy guide says that a connection lasts 30 days from sign-in, and that you then connect again.
+
+### Fixed
+- With GitHub sign-in, pressing **Deny** on the Worker's approval page now sends `iss` back with the `access_denied` error, as on a successful sign-in, so clients that check it on every authorization response (RFC 9207), such as ChatGPT, accept it.
+
 ## [0.13.0] - 2026-12-13
 
 ### Added

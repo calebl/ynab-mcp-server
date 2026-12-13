@@ -117,6 +117,11 @@ Every setting is in [Configuration](#configuration). To use it from claude.ai
 or your phone, see [Remote: Cloudflare Worker](#remote-cloudflare-worker),
 which has a one-click Deploy to Cloudflare button.
 
+**ChatGPT or Gemini?** See [Use YNAB with ChatGPT or Gemini](./docs/chatgpt-and-gemini.md):
+Antigravity, Gemini CLI, Codex and the ChatGPT desktop app run it locally; ChatGPT and Gemini on the web use your own Cloudflare copy.
+
+If this server helps you, a star on GitHub helps others find it.
+
 ### Claude Code plugin
 
 The repository is also a Claude Code plugin marketplace. The plugin holds no
@@ -139,7 +144,12 @@ server doesn't start until the token is set. Optional settings such as
 starts in. `/plugin uninstall ynab-mcp-server@ynab-mcp-server` removes the
 plugin and its stored token.
 
-If this server helps you, a star on GitHub helps others find it.
+Claude Code doesn't update plugins from this marketplace by itself: auto-update
+is off by default for marketplaces outside Anthropic's own. To update, run
+`/plugin`, open **Marketplaces**, select `ynab-mcp-server` and choose
+**Update marketplace**, or turn auto-update on in the same menu. From a shell,
+run `claude plugin marketplace update ynab-mcp-server`, then
+`claude plugin update ynab-mcp-server@ynab-mcp-server`.
 
 ## Why this one
 

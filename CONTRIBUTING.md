@@ -61,8 +61,8 @@ resolved, before a pull request can be merged.
 - **Tests that fail without the change.** For a bug, add the case that
   shows it. For a new option, cover each branch of it.
 - **A line in [CHANGELOG.md](./CHANGELOG.md)** under `## [Unreleased]`, in
-  the matching `Added`, `Changed`, `Deprecated`, `Fixed` or `Security` section, written for
-  someone who uses the server.
+  the matching `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` or
+  `Security` section, written for someone who uses the server.
 - **Docs that match.** If a tool's inputs or output change, update its row in
   the README's tool tables too.
 - **[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)**

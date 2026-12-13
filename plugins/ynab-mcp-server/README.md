@@ -7,7 +7,7 @@ charges, cash flow and forecasts. It is read-only unless you opt in.
 
 The plugin holds no code. It starts the published npm package with `npx`,
 pinned to an exact version (`npx -y ynab-mcp-server@0.12.0`). Each release
-moves the pin and the plugin's version, and Claude Code then offers the update.
+moves the pin and the plugin's version; see [Update](#update) to get it.
 The server talks only to the YNAB API (`api.ynab.com`), with your token; `npx`
 fetches the package from the npm registry the first time it runs.
 
@@ -34,6 +34,22 @@ Optional settings such as `YNAB_PLAN_ID` (a default plan) and
 `YNAB_READ_ONLY=false` (turns on the tools that change your plan) are read from
 the environment Claude Code starts in; see
 [Configuration](https://github.com/calebl/ynab-mcp-server#configuration).
+
+## Update
+
+Claude Code doesn't update this plugin by itself. Auto-update is off by default
+for marketplaces outside Anthropic's own, so you stay on the version you
+installed until you update. Either:
+
+- Inside Claude Code, run `/plugin`, open the **Marketplaces** tab, select
+  `ynab-mcp-server`, and choose **Update marketplace**. That refreshes the
+  listing and updates the plugin. Run `/reload-plugins`, or start a new
+  session, to load it.
+- From a shell, run `claude plugin marketplace update ynab-mcp-server`, then
+  `claude plugin update ynab-mcp-server@ynab-mcp-server`.
+
+To get each release automatically, select the marketplace in the same
+**Marketplaces** tab and turn auto-update on.
 
 Not affiliated with or endorsed by YNAB. YNAB and You Need A Budget are
 registered trademarks of YNAB.
