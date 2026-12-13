@@ -153,6 +153,13 @@ and its answer matched what the tool returned.
 | Qwen3 1.7B, `qwen3:1.7b` | wrong | wrong | wrong |
 | Llama 3.2 3B, `llama3.2:3b` | wrong | not asked | not asked |
 
+The checking column was run before the server took account names. Once
+`ynab_balance_forecast` accepted a name such as `"checking"`, the same
+question, asked three more times, got checking's real low point ($450.27 on
+22 December in the sample budget) from Qwen3 4B every time, and once from
+Qwen3 1.7B. The models still judged the number oddly: Qwen3 4B called a $450
+low "not low", and once gave the wrong payday.
+
 **Use Qwen3 4B Instruct 2507, and check its answers.** It got 3 of its 7
 answers right, the most of any model tried, and beat the larger Qwen2.5 7B
 (1 of 3). It was the only one to get the spending question right. Its
@@ -160,14 +167,18 @@ mistakes:
 
 - **Questions about one account.** Asked whether *checking* would run low, it
   either asked the forecast for an account called `checking` (the server
-  wants an ID and refused it), or ran the forecast over all accounts together
-  and reported that total as the checking balance. In the sample budget,
-  checking alone drops to about $450 before payday; the model said it would
-  stay above $1,700. Ask about all accounts, or list your accounts first and
-  name the one you mean.
+  then wanted an ID and refused it), or ran the forecast over all accounts
+  together and reported that total as the checking balance. In the sample
+  budget, checking alone drops to about $450 before payday; the model said it
+  would stay above $1,700. The forecast now takes the account's name, which
+  fixed this in every run since. In two of those runs it sent the name as
+  plain text rather than a list and had to try again; the server now takes
+  that too. Still check that the answer names the account you meant.
 - **Placeholder values.** Sometimes it sent the literal text `YNAB_PLAN_ID` as
   the plan, and the server answered "Plan not found". Setting `YNAB_PLAN_ID`
-  in step 5 did not prevent this.
+  in step 5 did not prevent this. The server now reads that text as your
+  default plan when `YNAB_PLAN_ID` is set, and otherwise says to pick a plan
+  from `ynab_list_plans`.
 - **Its own arithmetic.** Totals the server computes are exact; sums the model
   works out itself can be wrong. In one answer it added up phone and
   subscriptions as $1,352.88 a year; the real figure was $1,337.52. The same
