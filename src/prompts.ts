@@ -278,7 +278,7 @@ export const prompts: PromptDefinition[] = [
         "Steps, in this order:\n" + steps(args.plan, [
           ...lookups,
           ["ynab_balance_forecast", forecast],
-          ["ynab_cash_flow", { months: 3 }],
+          ["ynab_cash_flow", { months: 4 }],
         ]),
         [
           "Then answer in under 150 words:",
@@ -286,7 +286,7 @@ export const prompts: PromptDefinition[] = [
           "- The starting_balance today and the ending_balance on until_date.",
           "- Up to 5 of the biggest outflows in \"events\" on or before the low point's date, with dates and amounts.",
           "- Any overdue_schedules, if the forecast lists them.",
-          "- One line from ynab_cash_flow: average_monthly_net over the last 3 months, as a monthly surplus or shortfall.",
+          "- One line from ynab_cash_flow: average_monthly_net, the average of the last full months (average_months says how many), as a monthly surplus or shortfall.",
           "- Remind me in one line that the forecast only counts transactions scheduled in YNAB.",
         ].join("\n"),
       );

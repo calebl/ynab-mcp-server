@@ -163,7 +163,7 @@ describe("check-up prompts", () => {
     expect(named).toMatch(/1\. Call ynab_list_accounts with \{\}\. Take the id of the open account whose name best matches "checking"/);
     expect(toolCalls(named).slice(1)).toEqual([
       { name: "ynab_balance_forecast", args: { days: 45, limit: 100 } },
-      { name: "ynab_cash_flow", args: { months: 3 } },
+      { name: "ynab_cash_flow", args: { months: 4 } },
     ]);
 
     const id = "8c2b4b4e-1f0a-4c55-9b7e-5a8d3f1e2a10";
