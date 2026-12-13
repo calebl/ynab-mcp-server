@@ -139,6 +139,8 @@ server doesn't start until the token is set. Optional settings such as
 starts in. `/plugin uninstall ynab-mcp-server@ynab-mcp-server` removes the
 plugin and its stored token.
 
+If this server helps you, a star on GitHub helps others find it.
+
 ## Why this one
 
 This is a community project, **not YNAB's official MCP server**, and it is
@@ -691,7 +693,9 @@ Useful references:
 ## Contributing
 
 Pull requests are welcome. For a new tool or a larger change, please open an
-issue first so we can agree on the scope.
+issue first so we can agree on the scope. [CONTRIBUTING.md](./CONTRIBUTING.md)
+has the details, and security problems are reported privately as
+[SECURITY.md](./SECURITY.md) says.
 
 1. Fork the repository and create a branch from `main`.
 2. Make your change and add or update tests in `src/tests/`. New tools follow

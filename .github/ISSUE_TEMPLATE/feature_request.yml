@@ -1,0 +1,31 @@
+name: Feature request
+description: A new option, report or tool.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. For anything larger than a small option, we like to agree on the scope here before a pull request. See [CONTRIBUTING.md](https://github.com/calebl/ynab-mcp-server/blob/main/CONTRIBUTING.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to do
+      description: The question you want to ask your assistant, or the change you want it to make in YNAB, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you suggest
+      description: How it could work. A few strong tools beat many overlapping ones, so an option on an existing tool is often the better fit.
+  - type: textarea
+    id: existing
+    attributes:
+      label: Tools you tried
+      description: Which existing tools come close, and why they don't do it. The tool tables are in the [README](https://github.com/calebl/ynab-mcp-server#tools).
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to open a pull request for this.

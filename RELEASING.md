@@ -22,7 +22,11 @@ Merge to `main`.
 
 ## 2. Publish the GitHub release
 
-Create a GitHub release tagged with the bare version (`0.13.0`, no `v` prefix). Publishing the release starts two workflows:
+Create a GitHub release tagged with the bare version (`0.13.0`, no `v` prefix). For the notes, copy the version's `CHANGELOG.md` section and end with this line:
+
+> If this server helps you, a star on GitHub helps others find it.
+
+Publishing the release starts two workflows:
 
 - **Publish** stages the package on npm. It is not public yet: run `npm stage list`, review it, and `npm stage approve` with 2FA.
 - **Claude Desktop extension** builds the `.mcpb` bundle from the tag and uploads it to the release as `ynab-mcp-server-<version>.mcpb`. Anyone can then download it and open it in Claude Desktop to install the server, entering their YNAB token in the extension's settings.

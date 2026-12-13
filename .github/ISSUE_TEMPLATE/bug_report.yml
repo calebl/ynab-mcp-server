@@ -1,0 +1,60 @@
+name: Bug report
+description: Something the server does wrong, or a tool that fails.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. **Never paste your YNAB token** here, not even an expired one: replace it with `your-token`.
+        A security problem goes to a [private report](https://github.com/calebl/ynab-mcp-server/security/advisories/new) instead, as [SECURITY.md](https://github.com/calebl/ynab-mcp-server/blob/main/SECURITY.md) says.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: >-
+        What you asked or ran, and what you got. The tool name and its input help most,
+        e.g. `ynab_get_transactions` with `{"month": "2026-11-01"}`.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Server version
+      description: >-
+        The version in your `npx` command, or `npm view ynab-mcp-server version` if it
+        uses `@latest`, the extension's version, or the commit you built.
+      placeholder: "0.12.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How you run it
+      options:
+        - stdio, with npx
+        - stdio, from a local build
+        - Claude Desktop extension
+        - Claude Code plugin
+        - HTTP server
+        - Cloudflare Worker
+        - Docker
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: MCP client and model
+      placeholder: "Claude Desktop, Claude Code, Cursor, a local model..."
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message or logs
+      description: Remove your token, account names, payees and amounts you'd rather not share.
+      render: text
