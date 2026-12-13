@@ -42,7 +42,7 @@ and dates move forward each time it is rebuilt.
 ```bash
 npm ci
 npm run build
-node scripts/demo/record.mjs --no-render   # print the demo in the terminal only
+node scripts/demo/record.mjs --no-render   # print the demo and rewrite transcript.json, no GIF or stills
 node scripts/demo/record.mjs               # also write the GIF, stills and transcript here
 ```
 

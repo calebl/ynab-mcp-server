@@ -125,12 +125,12 @@ const accountArg = z.string().max(200)
   .describe("Account name or id, e.g. Checking (optional; defaults to all open budget accounts)");
 
 const daysArg = z.string()
-  .refine(isDayCount, "Use a whole number of days from 1 to 365.")
+  .refine((value) => value.trim() === "" || isDayCount(value), "Use a whole number of days from 1 to 365.")
   .optional()
   .describe("How many days ahead to look, 1 to 365 (optional; defaults to 30)");
 
 const monthsArg = z.string()
-  .refine(isMonthCount, "Use a whole number of months from 3 to 24.")
+  .refine((value) => value.trim() === "" || isMonthCount(value), "Use a whole number of months from 3 to 24.")
   .optional()
   .describe("How many months to compare, 3 to 24 (optional; defaults to 6)");
 

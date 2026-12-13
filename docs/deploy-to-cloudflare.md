@@ -116,6 +116,8 @@ you connect the connector again, approve, and sign in with GitHub, as above.
   - **Secrets go in the dashboard.** Wherever DEPLOY.md runs
     `npx wrangler secret put NAME`, add `NAME` in the Cloudflare dashboard
     instead, as in step 4, type **Secret**. Deploys never remove secrets.
+    `ALLOWED_REDIRECT_URIS` is the exception: it is already a variable in
+    `wrangler.toml`, so change it there, not as a secret.
   - **Everything else goes in `wrangler.toml`.** Wherever DEPLOY.md edits
     `wrangler.jsonc`, make the same change in your copy's `wrangler.toml`,
     written as TOML, and commit it. Don't create a `wrangler.jsonc`: git

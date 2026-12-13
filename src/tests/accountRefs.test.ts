@@ -96,3 +96,24 @@ describe('resolveAccountFilter', () => {
     expect(looksLikeAccountId('checking')).toBe(false);
   });
 });
+
+describe('resolveAccountRef exact names', () => {
+  it('takes an exact name, ignoring case, before any looser match', () => {
+    const accounts = [
+      { id: 'a', name: 'Savings', closed: false, deleted: false },
+      { id: 'b', name: '💰 Savings', closed: false, deleted: false },
+      { id: 'c', name: 'Сбербанк', closed: false, deleted: false },
+    ];
+    expect(resolveAccountRef('Savings', accounts).account.id).toBe('a');
+    expect(resolveAccountRef('💰 savings', accounts).account.id).toBe('b');
+    expect(resolveAccountRef('Сбербанк', accounts).account.id).toBe('c');
+  });
+
+  it('still prefers an open account when an exact name is shared with a closed one', () => {
+    const accounts = [
+      { id: 'a', name: 'Checking', closed: true, deleted: false },
+      { id: 'b', name: 'checking', closed: false, deleted: false },
+    ];
+    expect(resolveAccountRef('CHECKING', accounts).account.id).toBe('b');
+  });
+});

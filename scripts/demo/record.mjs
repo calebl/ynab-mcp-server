@@ -3,7 +3,7 @@
 //
 //   npm run build
 //   node scripts/demo/record.mjs            # print the demo, then render GIF + PNGs
-//   node scripts/demo/record.mjs --no-render  # print only
+//   node scripts/demo/record.mjs --no-render  # print and write transcript.json, no GIF or stills
 //   node scripts/demo/record.mjs --out <dir> --mp4  # render elsewhere, with an MP4 too
 //
 // It starts the built server (dist/index.js) over stdio with the MCP SDK's

@@ -16,7 +16,7 @@ Bump the version to the same value in every place that carries it:
 - `server.json`: the top-level `version` **and** `packages[0].version`
 - `mcpb/manifest.json`: `version`
 
-Update `CHANGELOG.md`. `src/tests/releaseMetadata.test.ts` fails if `server.json` or the extension manifest is left at an older version than `package.json`, and `npm run pack:mcpb` refuses to build in that case.
+Update `CHANGELOG.md`. `src/tests/releaseMetadata.test.ts` fails unless both versions in `server.json` and the extension manifest's version match `package.json`, and `npm run pack:mcpb` refuses to build when the manifest's version differs.
 
 Merge to `main`.
 

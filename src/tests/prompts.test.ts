@@ -171,6 +171,14 @@ describe("check-up prompts", () => {
     expect(toolCalls(byId)[0]).toEqual({ name: "ynab_balance_forecast", args: { days: 30, limit: 100, accountIds: [id] } });
   });
 
+  it("treats a blank optional count as its default, as a form with empty fields sends it", async () => {
+    const { client } = await connect();
+    const forecast = await promptText(client, "cash-flow-check", { days: "" });
+    expect(forecast).toContain('next 30 days');
+    const trends = await promptText(client, "spending-trends", { months: " " });
+    expect(trends).toContain('last 6 months');
+  });
+
   it("covers the number of months asked for in the trends", async () => {
     const { client } = await connect();
     const text = await promptText(client, "spending-trends", { months: "12" });

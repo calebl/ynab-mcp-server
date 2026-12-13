@@ -68,6 +68,8 @@ const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: "inherit",
 // Production dependencies only. --ignore-scripts skips `prepare`, which would rebuild
 // from sources that are deliberately not in the bundle.
 run("npm", ["ci", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund"], stage);
+// .npmrc is only for that install. A local one can hold a registry token, so it never goes in the bundle.
+rmSync(join(stage, ".npmrc"), { force: true });
 
 const output = join(buildDir, `${pkg.name}-${pkg.version}.mcpb`);
 rmSync(output, { force: true });

@@ -62,6 +62,14 @@ export function resolveAccountRef<T extends AccountLike>(value: string, accounts
     throw new Error(`Unknown account id: ${query}. Accounts in this plan: ${describeAccounts(live)}. An account name works too.`);
   }
 
+  // An exact name, ignoring case, wins outright. The scorer below keeps only
+  // a-z and 0-9, so without this "Savings" would tie with "💰 Savings" and a
+  // name in another script, such as "Сбербанк", would match nothing.
+  const exact = live.filter((account) => account.name.trim().toLowerCase() === query.toLowerCase());
+  const exactOpen = exact.filter((account) => !account.closed);
+  const exactPick = exactOpen.length === 1 ? exactOpen[0] : exactOpen.length === 0 && exact.length === 1 ? exact[0] : undefined;
+  if (exactPick) return { input: value, account: exactPick, by: "name" };
+
   // Same scoring as the write tools' accountName (match.ts). Among the best
   // matches an open account beats a closed one, so a closed "Old Checking"
   // does not make "checking" ambiguous, but an exact closed name still beats
