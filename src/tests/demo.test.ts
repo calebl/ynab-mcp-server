@@ -240,6 +240,83 @@ describe("public demo Worker", () => {
     expect((await readResult(posted)).result.serverInfo.name).toBe("ynab-mcp-server-demo");
   });
 
+  it("answers MCP at the page address too, exactly as at /mcp, while a browser there still gets the page", async () => {
+    const at = (path: string, init: RequestInit = {}) => demoWorker.fetch(new Request(`https://demo.example.workers.dev${path}`, init), {});
+    const postAt = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+      at(path, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...headers },
+        body: typeof body === "string" ? body : JSON.stringify(body),
+      });
+
+    // Connecting, listing and calling tools: the same answers at / as at /mcp.
+    const init = await readResult(await postAt("/", initialize));
+    expect(init.result.serverInfo.name).toBe("ynab-mcp-server-demo");
+    expect(init).toEqual(await readResult(await postAt("/mcp", initialize)));
+    const list = { jsonrpc: "2.0", id: 2, method: "tools/list" };
+    const listed = await readResult(await postAt("/", list));
+    expect(listed.result.tools.length).toBeGreaterThan(10);
+    expect(listed).toEqual(await readResult(await postAt("/mcp", list)));
+    const review = { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "ynab_get_transactions", arguments: {} } };
+    const read = await readResult(await postAt("/", review));
+    expect(read.result.isError).toBeFalsy();
+    expect(lastText(read.result)).toBe(SAMPLE_NOTICE);
+
+    // Writes are refused there too, and run nothing.
+    const executes = tools.filter((tool) => tool.writes).map((tool) => vi.spyOn(tool.module, "execute"));
+    const write = await readResult(await postAt("/", { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "ynab_delete_transaction", arguments: { transactionId: "txn-1" } } }));
+    expect(write.result.isError).toBe(true);
+    expect(write.result.content[0].text).toContain("nothing was changed");
+    for (const execute of executes) expect(execute).not.toHaveBeenCalled();
+
+    // The same limits: no batches, no oversized bodies, the same rate limit.
+    expect((await postAt("/", [initialize, initialize])).status).toBe(400);
+    expect((await postAt("/", "x".repeat(MAX_REQUEST_BODY_SIZE + 1))).status).toBe(413);
+    const limit = vi.fn(async () => ({ success: false }));
+    const limited = await demoWorker.fetch(new Request("https://demo.example.workers.dev/", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "cf-connecting-ip": "203.0.113.9" },
+      body: JSON.stringify(initialize),
+    }), { DEMO_RATE_LIMITER: { limit } });
+    expect(limited.status).toBe(429);
+    expect(limit).toHaveBeenCalledWith({ key: "203.0.113.9" });
+
+    // A client's GET for an event stream, a DELETE, an OPTIONS preflight and any
+    // other method get /mcp's own answer, headers and all.
+    const requests: Array<RequestInit> = [
+      { headers: { accept: "text/event-stream" } },
+      { headers: { accept: "application/json, text/event-stream" } },
+      { headers: { accept: "text/html, text/event-stream" } },
+      { method: "HEAD", headers: { accept: "text/event-stream" } },
+      { method: "DELETE", headers: { "mcp-session-id": "abc" } },
+      { method: "OPTIONS", headers: { origin: "https://claude.ai", "access-control-request-method": "POST" } },
+      { method: "PUT", body: "{}" },
+    ];
+    for (const init of requests) {
+      const label = `${init.method ?? "GET"} ${JSON.stringify(init.headers ?? {})}`;
+      const root = await at("/", init);
+      const mcp = await at("/mcp", init);
+      expect(root.status, label).toBe(mcp.status);
+      expect([...root.headers], label).toEqual([...mcp.headers]);
+      expect(await root.text(), label).toBe(await mcp.text());
+      expect(root.headers.get("content-type") ?? "", label).not.toContain("text/html");
+    }
+
+    // A browser, a link preview or curl at / still gets the page.
+    const browserAccept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+    for (const init of [{ headers: { accept: browserAccept } }, { headers: { accept: "*/*" } }, {}, { method: "HEAD", headers: { accept: browserAccept } }] as RequestInit[]) {
+      const page = await at("/", init);
+      const label = `${init.method ?? "GET"} ${JSON.stringify(init.headers ?? {})}`;
+      expect(page.status, label).toBe(200);
+      expect(page.headers.get("content-type"), label).toContain("text/html");
+      expect(page.headers.get("vary"), label).toBe("accept");
+      if (init.method !== "HEAD") expect(await page.text(), label).toContain("https://demo.example.workers.dev/mcp");
+    }
+
+    // Other paths are still not found.
+    expect((await postAt("/other", initialize)).status).toBe(404);
+  });
+
   it("says on the page what the project is, how to add the demo, and what it can and can't do", () => {
     const html = demoHomePage("https://demo.example.workers.dev/mcp", new Date(Date.UTC(2026, 11, 20)));
     expect(html).toContain(`<a href="${REPOSITORY_URL}">${REPOSITORY_URL}</a>`);

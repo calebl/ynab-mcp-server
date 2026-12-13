@@ -47,10 +47,11 @@ npm run deploy:demo
 Wrangler prints the Worker's address, `https://ynab-mcp-demo.<your-subdomain>.workers.dev`.
 On a new account it first asks you to pick the `<your-subdomain>` part.
 Open that address in a browser to see the demo's page. The MCP address is the
-same with `/mcp` at the end.
+same with `/mcp` at the end, and MCP clients can also use the page's address
+itself: someone who pastes the link they clicked still connects.
 
 To try it on your own computer first: `npm run dev:demo`, then connect an MCP
-client to `http://localhost:8787/mcp`.
+client to `http://localhost:8787/mcp` (or `http://localhost:8787/`).
 
 ## Add it to claude.ai
 
@@ -65,7 +66,10 @@ asks before it uses each tool; the demo can only read the made-up plan.
 Any claude.ai plan can add it, but a free account can have only one custom
 connector, and on Team and Enterprise plans only an Owner can add one.
 Opened in a browser, the `/mcp` address shows the demo's page rather than an
-MCP error.
+MCP error. The page's own address works as the connector URL too: an MCP
+request there (a POST, a DELETE, or a GET asking for an event stream) gets the
+same answer as at `/mcp`, with the same limits, while a browser, a link
+preview or a plain `curl` still gets the page.
 
 ## Cost and limits
 

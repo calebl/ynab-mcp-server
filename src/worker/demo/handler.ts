@@ -179,6 +179,19 @@ export function isBrowserPageRequest(request: Request): boolean {
   return accept.includes("text/html") && !accept.includes("text/event-stream");
 }
 
+/**
+ * Whether a request at the page address (/) goes to MCP, as at /mcp. People
+ * paste the link they clicked, the page address, as the connector URL, so an
+ * MCP client's POST, DELETE or OPTIONS there, and its GET for an event stream,
+ * get exactly what /mcp gives. Any other GET or HEAD (a browser, a link
+ * preview, curl) still gets the page.
+ */
+export function isMcpRequestAtRoot(request: Request): boolean {
+  if (request.method !== "GET" && request.method !== "HEAD") return true;
+  const accept = (request.headers.get("accept") ?? "").toLowerCase();
+  return accept.includes("text/event-stream");
+}
+
 export const demoWorker = {
   async fetch(request: Request, env: DemoEnv): Promise<Response> {
     if (env.DEMO_RATE_LIMITER) {
@@ -190,17 +203,18 @@ export const demoWorker = {
     const url = new URL(request.url);
     const read = request.method === "GET" || request.method === "HEAD";
     if (url.pathname === "/mcp" && !(read && isBrowserPageRequest(request))) return serveMcp(request);
+    if (url.pathname === "/" && isMcpRequestAtRoot(request)) return serveMcp(request);
     if ((url.pathname === "/" || url.pathname === "/mcp") && read) {
       return new Response(request.method === "HEAD" ? null : demoHomePage(`${url.origin}/mcp`), {
         headers: {
           "content-type": "text/html; charset=utf-8",
           "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-          // The answer at /mcp depends on Accept (page for a browser, MCP for a client).
+          // The answer at / and /mcp depends on Accept (page for a browser, MCP for a client).
           vary: "accept",
           ...SECURITY_HEADERS,
         },
       });
     }
-    return new Response("Not found. The MCP endpoint is /mcp.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", ...SECURITY_HEADERS } });
+    return new Response("Not found. The MCP endpoint is /mcp (the page address, /, works too).", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", ...SECURITY_HEADERS } });
   },
 };
