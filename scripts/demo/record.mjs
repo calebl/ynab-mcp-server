@@ -7,10 +7,9 @@
 //   node scripts/demo/record.mjs --out <dir> --mp4  # render elsewhere, with an MP4 too
 //
 // It starts the built server (dist/index.js) over stdio with the MCP SDK's
-// client, exactly as an MCP client would, and asks it four questions. The
-// server is unchanged: a preload (mock-ynab.mjs) answers its YNAB API
-// requests from a made-up plan (sample-plan.mjs), so no YNAB account or
-// network is needed. The server runs in its default read-only mode.
+// client, exactly as an MCP client would, and asks it four questions. It runs
+// in sample mode (`--sample`), which answers from the made-up plan built into
+// the server (src/sample/), so no YNAB account, token or network is needed.
 //
 // Rendering uses Playwright's Chromium and ffmpeg. Each frame is the same
 // text the script prints to the terminal, drawn as a terminal window.
@@ -23,7 +22,6 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { SAMPLE_PLAN_ID } from "./sample-plan.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const root = resolve(here, "../..");
@@ -35,7 +33,7 @@ const outDir = resolve(outIndex >= 0 ? args[outIndex + 1] : join(root, "docs/dem
 const serverEntry = join(root, "dist/index.js");
 
 const BANNER = " SAMPLE DATA ";
-const BANNER_TEXT = " Made-up plan, served by a local mock of the YNAB API. Not a real budget.";
+const BANNER_TEXT = " Made-up plan, served by the server's sample mode. Not a real budget.";
 
 const SCENES = [
   {
@@ -200,9 +198,9 @@ async function runScenes() {
   }
   const transport = new StdioClientTransport({
     command: process.execPath,
-    args: ["--import", new URL("./mock-ynab.mjs", import.meta.url).href, serverEntry],
-    // Only what the server needs: no real token, and nothing from the caller's environment.
-    env: { PATH: process.env.PATH ?? "", YNAB_API_TOKEN: "sample-token-not-real", YNAB_PLAN_ID: SAMPLE_PLAN_ID },
+    args: [serverEntry, "--sample"],
+    // Nothing from the caller's environment: sample mode needs no token.
+    env: { PATH: process.env.PATH ?? "" },
     stderr: "pipe",
   });
   const client = new Client({ name: "ynab-mcp-server-demo", version: "1.0.0" });
@@ -229,7 +227,7 @@ function buildScreens({ server, toolCount, results }) {
     [[BANNER, "banner"], [BANNER_TEXT, "yellow"]],
     [],
     [["$ ", "dim"], ["node scripts/demo/record.mjs", "bold"]],
-    [["connected to ", "dim"], [`${server.name} ${server.version}`, "cyan"], [` over stdio · ${toolCount} tools (read-only mode)`, "dim"]],
+    [["connected to ", "dim"], [`${server.name} ${server.version}`, "cyan"], [` over stdio · ${toolCount} tools (sample data)`, "dim"]],
     [],
   ];
   return results.map((s) => {
@@ -351,7 +349,7 @@ for (const s of screens) {
 
 mkdirSync(outDir, { recursive: true });
 const transcript = {
-  note: "Sample data: a made-up plan served by scripts/demo/mock-ynab.mjs. Not a real budget. Regenerate with scripts/demo/record.mjs; dates move with the day it runs.",
+  note: "Sample data: a made-up plan served by the server's sample mode (--sample, src/sample/). Not a real budget. Regenerate with scripts/demo/record.mjs; dates move with the day it runs.",
   generated_on: new Date().toISOString().slice(0, 10),
   server: run.server,
   tool_count: run.toolCount,

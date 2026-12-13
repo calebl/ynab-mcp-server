@@ -4,8 +4,15 @@ import * as ynab from "ynab";
 
 import { createHttpServer, isLoopbackAddress } from "./httpServer.js";
 import { isReadOnly } from "./registry.js";
+import { isSampleMode } from "./sample/notice.js";
 
 const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
+
+// Sample mode is the stdio server's alone; don't let a request for it serve a real budget here.
+if (isSampleMode()) {
+  console.error("Sample mode (--sample or YNAB_SAMPLE_DATA) is only for the stdio server, ynab-mcp-server; refusing to start");
+  process.exit(1);
+}
 
 const token = process.env.YNAB_API_TOKEN;
 if (!token) {

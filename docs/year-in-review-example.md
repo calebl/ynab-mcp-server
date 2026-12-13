@@ -10,7 +10,7 @@ asked on 2026-12-12, so 2026 is reviewed up to that day. The arguments were `{"y
 
 - The server as of the change that added this tool, started over stdio by the MCP SDK's own client, in its default read-only mode.
 - Its requests to the YNAB API were answered offline by the sample-data demo's mock (`scripts/demo/mock-ynab.mjs` and
-  `scripts/demo/sample-plan.mjs`, in pull request #137): a made-up plan of about 400 days with a paycheck every other
+  `scripts/demo/sample-plan.mjs`, in pull request #137, since replaced by the server's sample mode in `src/sample/`): a made-up plan of about 400 days with a paycheck every other
   Friday, rent, bills, subscriptions (one of which stops), groceries, coffee and dining out.
 - That mock does not serve a month's categories (`GET /plans/{id}/months/{month}`), which the plan figures need. For
   this example a small wrapper served them, with made-up assignments: each category gets its typical month

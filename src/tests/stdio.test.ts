@@ -24,6 +24,8 @@ vi.mock("@modelcontextprotocol/sdk/server/stdio.js", () => ({
 async function loadStdioEntry() {
   registered.length = 0;
   registeredPrompts.length = 0;
+  // A sample-mode setting in the developer's shell would change what registers.
+  vi.stubEnv("YNAB_SAMPLE_DATA", undefined);
   vi.resetModules();
   vi.spyOn(console, "error").mockImplementation(() => {});
   await import("../index.js");

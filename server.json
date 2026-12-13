@@ -35,6 +35,13 @@
           "format": "string"
         },
         {
+          "name": "YNAB_SAMPLE_DATA",
+          "description": "Set to \"true\" to try the server on a made-up sample plan instead of YNAB: no token needed, any token set is ignored, and write tools refuse.",
+          "isRequired": false,
+          "format": "boolean",
+          "default": "false"
+        },
+        {
           "name": "YNAB_READ_ONLY",
           "description": "Read-only by default. Set to \"false\" to also register the tools that write to YNAB.",
           "isRequired": false,

@@ -28,6 +28,44 @@ A sample exchange (the figures are made up):
 >
 > **Claude:** *(calls `ynab_detect_recurring`)* I found 6 recurring charges in the last 12 months, about $1,130 a year in all. The largest are your gym at $45 a month ($540 a year), car insurance at $96 every quarter ($384 a year) and a music service at $11.99 a month. Cloud storage at $2.99 a month looks like it stopped in August. Only the car insurance has a matching scheduled transaction in YNAB.
 
+## Try it with sample data, no YNAB account
+
+No YNAB account or token? Add `--sample` and the server answers from a made-up
+plan built into the package: about 13 months of paychecks, bills,
+subscriptions and everyday spending, with dates that move with today. Nothing
+is sent to YNAB. The tools that would change data are listed so you can see
+them, but each one refuses, and every answer says the figures are made up.
+You need [Node.js](https://nodejs.org) 22 or 24+ and a version of this
+package newer than 0.13.0.
+
+**Claude Code**:
+
+```bash
+claude mcp add ynab-sample -s user -- npx -y ynab-mcp-server --sample
+```
+
+**Claude Desktop**: open Settings → Developer → Edit Config, add this (or
+just the `ynab-sample` entry, if you already have `mcpServers`), and restart Claude:
+
+```json
+{
+  "mcpServers": {
+    "ynab-sample": { "command": "npx", "args": ["-y", "ynab-mcp-server", "--sample"] }
+  }
+}
+```
+
+**Any other MCP client**: run `npx -y ynab-mcp-server --sample`, or set
+`YNAB_SAMPLE_DATA=true` in its environment.
+
+Then ask *"What am I paying for on repeat?"* or pick **Monthly review** from
+the / menu (Claude Code) or + menu (Claude Desktop).
+
+**Switch to your own budget**: remove the sample server (`claude mcp remove
+ynab-sample` in Claude Code, or delete its entry from the Desktop config) and
+follow [Quick start](#quick-start) with your token. Sample mode ignores a token
+while `--sample` is passed or `YNAB_SAMPLE_DATA` is set to `true`.
+
 ## Quick start
 
 You need [Node.js](https://nodejs.org) 22 or 24+ and a YNAB
@@ -618,7 +656,7 @@ example Claude, ChatGPT connectors, Claude Code, or the MCP Inspector.
 
 ## Configuration
 
-Only `YNAB_API_TOKEN` is required. Rows marked *HTTP server only* or
+Only `YNAB_API_TOKEN` is required (none at all in sample mode). Rows marked *HTTP server only* or
 *Worker only* matter only for those ways of running it; Worker-specific
 settings are in [DEPLOY.md](./DEPLOY.md).
 
@@ -629,6 +667,7 @@ settings are in [DEPLOY.md](./DEPLOY.md).
 | `TYPESAFE_API_KEY` | no | Operator-owned TypeSafe credential. Required, but not sufficient, to enable category suggestions. |
 | `YNAB_AI_CATEGORIZATION` | no | Set to `"true"` together with `TYPESAFE_API_KEY` to expose the opt-in suggestion tool. |
 | `YNAB_AI_TYPICAL_PAYEES` | no | Set to `"true"` to send each category's most frequent payee names from the last 12 months with each model request. Off by default because it discloses aggregated payee history to TypeSafe. |
+| `YNAB_SAMPLE_DATA` | no | stdio server only; the HTTP server refuses to start with it. `"true"` (or `1`, `yes`, `on`), like the `--sample` flag, serves a made-up sample plan instead of YNAB: no token needed, any token set is ignored, YNAB is never called, and write tools refuse. See [Try it with sample data](#try-it-with-sample-data-no-ynab-account). |
 | `YNAB_READ_ONLY` | no | Read-only by default: tools that write to YNAB are registered only when this is `"false"` (case-insensitive; surrounding whitespace is ignored). Unset, empty or any other value leaves them out, in the stdio server, the HTTP server and the Worker. |
 | `YNAB_MCP_HOST`, `PORT` | no | HTTP server only. Address and port to listen on; default `127.0.0.1` and `3000`. |
 | `YNAB_MCP_ALLOWED_ORIGINS` | no | HTTP server only. Comma-separated browser origins allowed to call `/mcp` (e.g. `https://app.example.com`). Each entry is reduced to scheme, host and port, so a trailing slash is ignored. Empty by default, which refuses every request that carries an `Origin` header. |

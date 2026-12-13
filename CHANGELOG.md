@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- A sample mode to try the server with no YNAB account: `npx -y ynab-mcp-server --sample` (or `YNAB_SAMPLE_DATA=true`) serves a made-up plan built into the package, with dates that move with the day. It needs no token and ignores one, never calls YNAB, lists the write tools but has each refuse, leaves out AI categorization, and tells the assistant, in its instructions and after every reply, that the data is made up. The prompts and reports work on it. See [Try it with sample data](./README.md#try-it-with-sample-data-no-ynab-account). The HTTP server refuses to start with it, rather than serve a real budget. The demo in docs/demo now runs on this mode, in place of its own mock, and is re-recorded.
 - [Use YNAB with ChatGPT or Gemini](./docs/chatgpt-and-gemini.md): when to pick YNAB's own hosted server and when this one, how to run this one locally from Antigravity, Gemini CLI, Codex or the ChatGPT desktop app, and how to connect ChatGPT or Gemini on the web to your own Cloudflare Worker. Linked from the README's Quick start and the deploy guide.
 
 ### Changed
