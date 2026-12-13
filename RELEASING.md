@@ -1,10 +1,11 @@
 # Releasing
 
-A release goes out in three places, in this order:
+A release goes out in four places, in this order:
 
 1. **npm** — the `ynab-mcp-server` package, staged by `.github/workflows/publish.yml` and approved by the maintainer.
 2. **Claude Desktop extension** — `ynab-mcp-server-<version>.mcpb`, attached to the GitHub release by `.github/workflows/mcpb.yml`.
 3. **MCP Registry** — the entry `io.github.calebl/ynab-mcp-server` at <https://registry.modelcontextprotocol.io>, published by hand with `.github/workflows/publish-mcp-registry.yml` once the npm version is live.
+4. **Claude Code plugin** — `plugins/ynab-mcp-server/`, whose pinned npm version is moved by a small pull request once the npm version is live.
 
 ## 1. Prepare the release pull request
 
@@ -71,3 +72,7 @@ curl -s -X POST https://registry.modelcontextprotocol.io/v0.1/validate \
 ```
 
 To change what the registry shows, such as the description or the settings, change `server.json` and publish it with the next release.
+
+## 4. Move the Claude Code plugin to the new version
+
+The plugin in `plugins/ynab-mcp-server/` runs `npx -y ynab-mcp-server@<version>`, pinned to an exact version, as Anthropic's plugin directory requires. Once `npm view ynab-mcp-server version` prints the new version, open a pull request that sets both `version` and the `@<version>` in `args` in `plugins/ynab-mcp-server/.claude-plugin/plugin.json` to it (and the version named in the README's *Claude Code plugin* section and in `plugins/ynab-mcp-server/README.md`). Not before: a pin to a version npm doesn't serve yet would stop the server from starting for everyone who installs or updates the plugin. `src/tests/releaseMetadata.test.ts` checks that the two values agree and are never ahead of `package.json`. Claude Code offers the update to plugin users when `version` changes.

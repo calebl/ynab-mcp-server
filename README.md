@@ -40,6 +40,14 @@ You need [Node.js](https://nodejs.org) 22 or 24+ and a YNAB
 claude mcp add ynab -s user -e YNAB_API_TOKEN=your-token -- npx -y ynab-mcp-server
 ```
 
+Or as a **Claude Code plugin**, which asks for your token and keeps it in
+Claude Code's credential store. Inside Claude Code:
+
+```text
+/plugin marketplace add calebl/ynab-mcp-server
+/plugin install ynab-mcp-server@ynab-mcp-server
+```
+
 **Claude Desktop**: open Settings → Developer → Edit Config
 (`claude_desktop_config.json`), add this, and restart Claude:
 
@@ -108,6 +116,28 @@ Then ask your assistant *"What are my YNAB plans?"* to check it is connected.
 Every setting is in [Configuration](#configuration). To use it from claude.ai
 or your phone, see [Remote: Cloudflare Worker](#remote-cloudflare-worker),
 which has a one-click Deploy to Cloudflare button.
+
+### Claude Code plugin
+
+The repository is also a Claude Code plugin marketplace. The plugin holds no
+code of its own: it starts the published package with `npx`, pinned to the
+latest release (`npx -y ynab-mcp-server@0.12.0`), and each release moves the
+pin.
+
+1. Inside Claude Code, run `/plugin marketplace add calebl/ynab-mcp-server`,
+   then `/plugin install ynab-mcp-server@ynab-mcp-server`.
+2. Enter your YNAB token when Claude Code asks. It is masked as you type and
+   kept in Claude Code's credential store, not in a settings file.
+3. `/mcp` lists the server as `plugin:ynab-mcp-server:ynab`.
+
+From a shell, the same steps are `claude plugin marketplace add
+calebl/ynab-mcp-server` and `claude plugin install
+ynab-mcp-server@ynab-mcp-server`; then set the token with
+`/plugin configure ynab-mcp-server@ynab-mcp-server` inside Claude Code. The
+server doesn't start until the token is set. Optional settings such as
+`YNAB_PLAN_ID` and `YNAB_READ_ONLY` are read from the environment Claude Code
+starts in. `/plugin uninstall ynab-mcp-server@ynab-mcp-server` removes the
+plugin and its stored token.
 
 ## Why this one
 

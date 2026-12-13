@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "ynab-mcp-server",
+  "description": "Claude Code plugin for ynab-mcp-server, a community MCP server for YNAB. Not affiliated with or endorsed by YNAB.",
+  "owner": {
+    "name": "Caleb LeNoir",
+    "url": "https://github.com/calebl"
+  },
+  "plugins": [
+    {
+      "name": "ynab-mcp-server",
+      "source": "./plugins/ynab-mcp-server",
+      "description": "Ask Claude about your YNAB plan: balances, spending, recurring charges, cash flow and forecasts. Read-only by default.",
+      "category": "productivity",
+      "tags": ["ynab", "budgeting", "personal-finance", "mcp"]
+    }
+  ]
+}

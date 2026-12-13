@@ -1,14 +1,16 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// The MCP registry entry (server.json) and the Claude Desktop extension manifest
-// (mcpb/manifest.json) repeat facts from package.json. A release bumps
-// package.json, so these checks catch a version or name left behind.
+// The MCP registry entry (server.json), the Claude Desktop extension manifest
+// (mcpb/manifest.json) and the Claude Code plugin repeat facts from package.json.
+// A release bumps package.json, so these checks catch a version or name left behind.
 const readJson = (path: string) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"));
 
 const pkg = readJson("package.json");
 const server = readJson("server.json");
 const manifest = readJson("mcpb/manifest.json");
+const marketplace = readJson(".claude-plugin/marketplace.json");
+const plugin = readJson("plugins/ynab-mcp-server/.claude-plugin/plugin.json");
 const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
 
 describe("MCP registry metadata (server.json)", () => {
@@ -75,5 +77,52 @@ describe("Claude Desktop extension manifest (mcpb/manifest.json)", () => {
   it("only passes environment variables the registry entry also describes", () => {
     const described = new Set(server.packages[0].environmentVariables.map((v: { name: string }) => v.name));
     for (const name of Object.keys(manifest.server.mcp_config.env)) expect(described).toContain(name);
+  });
+});
+
+describe("Claude Code plugin (.claude-plugin/marketplace.json and plugins/ynab-mcp-server)", () => {
+  const entry = marketplace.plugins.find((p: { name: string }) => p.name === plugin.name);
+  const server = plugin.mcpServers.ynab;
+
+  it("lists the plugin in the repository's marketplace, by the install id the README gives", () => {
+    expect(entry).toMatchObject({ name: pkg.name, source: "./plugins/ynab-mcp-server" });
+    expect(readme).toContain(`/plugin install ${entry.name}@${marketplace.name}`);
+  });
+
+  it("is named after the package", () => {
+    expect(plugin.name).toBe(pkg.name);
+  });
+
+  it("starts the published npm package at an exact version, never a local build", () => {
+    // Anthropic's plugin directory refuses a launcher pinned to a range or `@latest`.
+    expect(server.command).toBe("npx");
+    expect(server.args).toEqual(["-y", `${pkg.name}@${plugin.version}`]);
+    expect(plugin.version).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it("never pins a version ahead of package.json", () => {
+    // The pin moves only after npm serves the release (RELEASING.md, step 4).
+    const parts = (v: string) => v.split(".").map(Number);
+    const [a, b] = [parts(plugin.version), parts(pkg.version)];
+    const cmp = a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+    expect(cmp, `plugin ${plugin.version} is ahead of package.json ${pkg.version}`).toBeLessThanOrEqual(0);
+  });
+
+  it("names the pinned version in both READMEs", () => {
+    const pluginReadme = readFileSync(new URL("../../plugins/ynab-mcp-server/README.md", import.meta.url), "utf8");
+    expect(readme).toContain(`npx -y ${pkg.name}@${plugin.version}`);
+    expect(pluginReadme).toContain(`npx -y ${pkg.name}@${plugin.version}`);
+  });
+
+  it("asks for the token as a required, masked setting and passes it only to the server", () => {
+    // Sensitive options go to Claude Code's credential store, never settings.json.
+    expect(plugin.userConfig.ynab_api_token).toMatchObject({ type: "string", required: true, sensitive: true });
+    expect(plugin.userConfig.ynab_api_token.default).toBeUndefined();
+    expect(server.env).toEqual({ YNAB_API_TOKEN: "${user_config.ynab_api_token}" });
+  });
+
+  it("says it is not affiliated with YNAB", () => {
+    expect(plugin.description).toMatch(/not affiliated with or endorsed by YNAB/);
+    expect(marketplace.description).toMatch(/Not affiliated with or endorsed by YNAB/);
   });
 });
