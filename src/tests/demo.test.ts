@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addNoticeToToolErrors, demoWorker, MAX_REQUEST_BODY_SIZE, readBoundedBody, refuseOutboundFetch, type DemoEnv } from "../worker/demo/handler.js";
-import { clearDemoCache, createDemoServer, DemoResultCache, REPOSITORY_URL, resetDemoEnvironment } from "../worker/demo/server.js";
+import { clearDemoCache, createDemoServer, demoToolRegistrations, DemoResultCache, prepareDemo, rememberJsonSchema, REPOSITORY_URL, resetDemoEnvironment } from "../worker/demo/server.js";
 import { demoHomePage } from "../worker/demo/page.js";
-import { tools } from "../registry.js";
+import { registerAll, tools } from "../registry.js";
 import { SAMPLE_PLAN_ID } from "../sample/constants.js";
 import { SAMPLE_NOTICE } from "../sample/notice.js";
-import { SAMPLE_TOKEN } from "../sample/sampleApi.js";
+import { SAMPLE_TOKEN, SampleYnabApi } from "../sample/sampleApi.js";
 
 /**
  * The public demo Worker (wrangler.demo.toml, src/worker/demo/): the sample
@@ -242,6 +242,54 @@ describe("demo environment and answers", () => {
     const { result } = await rpc({ jsonrpc: "2.0", id: 9, method: "tools/list" });
     expect(result.tools.map((tool: { name: string }) => tool.name)).toContain("ynab_delete_transaction");
     vi.unstubAllEnvs();
+  });
+
+  // Each request gets a new server; building every tool's schema, and turning it
+  // into JSON Schema on every tools/list, used most of the free plan's 10 ms of
+  // CPU per request. Both are now done once per isolate.
+  it("builds the tools' schemas once per isolate, and lists exactly what a fresh conversion gives, every time", async () => {
+    expect(demoToolRegistrations()).toBe(demoToolRegistrations());
+
+    const first = await rpc({ jsonrpc: "2.0", id: 10, method: "tools/list" });
+    const second = await rpc({ jsonrpc: "2.0", id: 11, method: "tools/list" });
+    expect(second.result).toEqual(first.result);
+
+    const fresh = new Map<string, any>();
+    registerAll({ registerTool: (name, config) => fresh.set(name, config.inputSchema) }, new SampleYnabApi(), { readOnly: false, sampleData: true });
+    expect(first.result.tools).toHaveLength(fresh.size);
+    for (const tool of first.result.tools) {
+      const schema = fresh.get(tool.name);
+      expect(tool.inputSchema, tool.name).toEqual({ type: "object", ...schema["~standard"].jsonSchema.input({ target: "draft-2020-12" }) });
+    }
+  });
+
+  it("still validates tool input against the shared schemas", async () => {
+    const { result } = await callTool("ynab_year_in_review", { year: "not a year" });
+    expect(result.isError).toBe(true);
+    expect(lastText(result)).toBe(SAMPLE_NOTICE);
+  });
+
+  it("remembers a schema's JSON Schema per target, and leaves validation alone", () => {
+    const input = vi.fn(({ target }: { target: string }) => ({ target }));
+    const output = vi.fn(() => ({}));
+    const validate = () => ({ value: 1 });
+    const schema: any = { "~standard": { vendor: "test", version: 1, validate, jsonSchema: { input, output } } };
+    expect(rememberJsonSchema(schema)).toBe(schema);
+    const a = schema["~standard"].jsonSchema.input({ target: "draft-2020-12" });
+    expect(schema["~standard"].jsonSchema.input({ target: "draft-2020-12" })).toBe(a);
+    schema["~standard"].jsonSchema.input({ target: "draft-07" });
+    expect(input).toHaveBeenCalledTimes(2);
+    expect(schema["~standard"].validate).toBe(validate);
+    expect(rememberJsonSchema(undefined)).toBeUndefined();
+  });
+
+  it("prepares at load without touching the environment, so loading the Worker reads no setting", async () => {
+    vi.stubEnv("YNAB_API_TOKEN", "real-token");
+    expect(() => prepareDemo()).not.toThrow();
+    expect(process.env.YNAB_API_TOKEN).toBe("real-token");
+    vi.unstubAllEnvs();
+    const { result } = await rpc({ jsonrpc: "2.0", id: 12, method: "tools/list" });
+    expect(result.tools.length).toBeGreaterThan(0);
   });
 
   it("reuses an answer for the same call on the same day only, and never keeps an error", async () => {

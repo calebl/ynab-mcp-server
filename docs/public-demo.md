@@ -65,9 +65,12 @@ or "Which subscriptions am I paying for?".
 The demo uses nothing that Cloudflare bills on the free plan: no KV, D1,
 Durable Objects, cron or logs, only Worker requests and a rate-limit binding.
 Cloudflare's free plan allows 100,000 requests a day, reset at midnight UTC;
-past that, Cloudflare answers with an error (1027) until the reset. Each
-question takes a few requests: connecting, listing the tools, then one for
-each tool the assistant calls.
+past that, Cloudflare answers with an error (1027) until the reset. A
+conversation takes about 7 to 10 requests: connecting (three), listing the
+tools and the check-ups (two), fetching a check-up (one), then one for each
+tool the assistant calls. The allowance is counted per Cloudflare account, so
+if your own server runs on yours, deploy the demo to a free account of its
+own: a flood on the demo then can't take your server down for the day.
 
 - **Request size:** a body is cut off as soon as it passes 64 KiB, one
   JSON-RPC message per request (no batches), and tool input is capped at
@@ -86,17 +89,23 @@ each tool the assistant calls.
 - **Keep it on a free account.** On Workers Paid there is no daily cap, so a
   flood would be billed. Deploy the demo to a free account of its own if your
   main account is paid.
-- **CPU:** the free plan allows 10 ms of CPU per request. The heaviest report
-  (`ynab_year_in_review`) takes about 7 ms under Node once warm, the others
-  1 to 3 ms. The first call after a cold start does more work and can go over;
-  Cloudflare then fails that one request. Each Worker instance keeps the day's
-  answers, so the same question asked again costs almost nothing.
+- **CPU:** the free plan allows 10 ms of CPU per request, with some leeway
+  for a Worker that goes over now and then. Each Worker instance builds the
+  tools' schemas once, when Cloudflare loads it, and keeps the day's answers,
+  so once it is warm every request takes 1 to 2 ms under Node (tools/list,
+  the largest answer, under 5 ms). The first requests a new instance serves
+  still compile code and build the day's sample plan, about 13 to 40 ms under
+  Node, and can go over; if Cloudflare refuses one, it answers with error
+  1102 for that request only.
 
 ## Take it down
 
 ```bash
-npx wrangler delete -c wrangler.demo.toml
+npx wrangler delete --name ynab-mcp-demo
 ```
+
+(Name the demo, as here, or pass `-c wrangler.demo.toml`: a bare
+`npx wrangler delete` reads `wrangler.toml`, which is your own server.)
 
 or, in the Cloudflare dashboard, **Workers & Pages → ynab-mcp-demo →
 Settings → Delete**. Anyone who added the address as a connector then gets an

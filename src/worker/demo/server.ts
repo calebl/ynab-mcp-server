@@ -1,11 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/server";
 
-import { registerAll, tools, type ToolRegistrar } from "../../registry.js";
+import { registerAll, tools } from "../../registry.js";
 import { registerPrompts } from "../../prompts.js";
 import { SAMPLE_PLAN_ID } from "../../sample/constants.js";
 import { SAMPLE_NOTICE, withSampleNotice } from "../../sample/notice.js";
 import { SAMPLE_TOKEN, SampleYnabApi } from "../../sample/sampleApi.js";
-import { sampleToday } from "../../sample/samplePlan.js";
+import { buildSamplePlan, sampleToday } from "../../sample/samplePlan.js";
 
 /**
  * The public demo's MCP server: the made-up sample plan, nothing else.
@@ -137,6 +137,96 @@ export class DemoResultCache {
 const sharedApi = new SampleYnabApi();
 let sharedCache = new DemoResultCache();
 
+interface ToolRegistration {
+  name: string;
+  config: Record<string, unknown>;
+  callback: (input: any) => Promise<any>;
+}
+
+/**
+ * The tools' names, configs (input schemas included) and callbacks, built once
+ * per isolate and sample client. Building the input schemas was most of each
+ * request's CPU time (the server is new on every request); the schemas are
+ * read-only once built, so every request's server can share them. On the free
+ * Workers plan each request may use 10 ms of CPU.
+ */
+const registrationsByApi = new WeakMap<SampleYnabApi, ToolRegistration[]>();
+
+type JsonSchemaConverter = (options: { target: string }) => Record<string, unknown>;
+interface StandardJsonSchema {
+  "~standard"?: { jsonSchema?: { input: JsonSchemaConverter; output: JsonSchemaConverter } };
+}
+
+/**
+ * Makes a schema keep its JSON Schema once converted. The SDK converts every
+ * tool's input schema on every tools/list, and that conversion was most of a
+ * tools/list's CPU time. Zod lets `~standard` be replaced for exactly this.
+ * The JSON Schema is only serialized, never changed, so sharing it is safe.
+ */
+export function rememberJsonSchema<T>(schema: T): T {
+  const standard = (schema as StandardJsonSchema | undefined)?.["~standard"];
+  if (!standard?.jsonSchema) return schema;
+  const { input, output } = standard.jsonSchema;
+  const remember = (convert: JsonSchemaConverter): JsonSchemaConverter => {
+    const byTarget = new Map<string, Record<string, unknown>>();
+    return (options) => {
+      let json = byTarget.get(options.target);
+      if (!json) {
+        json = convert(options);
+        byTarget.set(options.target, json);
+      }
+      return json;
+    };
+  };
+  (schema as StandardJsonSchema)["~standard"] = {
+    ...standard,
+    jsonSchema: { input: remember(input), output: remember(output) },
+  };
+  return schema;
+}
+
+export function demoToolRegistrations(api: SampleYnabApi = sharedApi): ToolRegistration[] {
+  let registrations = registrationsByApi.get(api);
+  if (!registrations) {
+    const built: ToolRegistration[] = [];
+    registerAll({
+      registerTool(name, config, callback) {
+        built.push({ name, config: { ...config, inputSchema: rememberJsonSchema(config.inputSchema) }, callback });
+      },
+    }, api, { readOnly: false, sampleData: true });
+    registrations = built;
+    registrationsByApi.set(api, registrations);
+  }
+  return registrations;
+}
+
+/** The JSON Schema draft the MCP SDK asks for when it lists tools. */
+const LISTED_SCHEMA_TARGET = "draft-2020-12";
+
+/**
+ * Work done once, when Cloudflare loads the Worker, instead of in the first
+ * request a new isolate serves: the tools' schemas and their JSON Schema, one
+ * throwaway server, and one throwaway sample plan, so their code is compiled
+ * before a visitor waits on it. Cloudflare gives loading its own limit (1 s
+ * of CPU); a request on the free plan gets 10 ms.
+ *
+ * Only synchronous work is allowed here: Cloudflare refuses timers, random
+ * numbers and I/O while loading a Worker, and its clock reads 1970 then, so
+ * today's plan is still built by the first request of each day.
+ */
+export function prepareDemo() {
+  for (const { config } of demoToolRegistrations()) {
+    const schema = config.inputSchema as StandardJsonSchema | undefined;
+    try {
+      schema?.["~standard"]?.jsonSchema?.input({ target: LISTED_SCHEMA_TARGET });
+    } catch {
+      // The SDK reports a schema it can't convert when it lists tools.
+    }
+  }
+  new McpServer({ name: "warm-up", version: DEMO_VERSION }).registerTool("warm-up", {}, async () => ({ content: [] }));
+  buildSamplePlan(new Date(Date.UTC(2026, 0, 1)));
+}
+
 /** Empties the isolate's answer cache; for tests. */
 export function clearDemoCache() {
   sharedCache = new DemoResultCache();
@@ -160,15 +250,12 @@ export function createDemoServer(options: DemoServerOptions = {}) {
 
   // Write tools are listed, so visitors see what the server offers, and refuse
   // here before the registry's own sample-mode refusal; reads are cached.
-  const registrar: ToolRegistrar = {
-    registerTool(name, config, callback) {
-      return server.registerTool(name, config as any, async (input: unknown) => {
-        if (WRITE_TOOLS.has(name)) return demoWriteRefusal(name);
-        return cache.get(name, input, () => callback(input));
-      });
-    },
-  };
-  registerAll(registrar, api, { readOnly: false, sampleData: true });
+  for (const { name, config, callback } of demoToolRegistrations(api)) {
+    server.registerTool(name, config as any, async (input: unknown) => {
+      if (WRITE_TOOLS.has(name)) return demoWriteRefusal(name);
+      return cache.get(name, input, () => callback(input));
+    });
+  }
   // The check-ups say, in the request they hand the assistant, that the plan is made up.
   registerPrompts({
     registerPrompt(name, config, callback) {
