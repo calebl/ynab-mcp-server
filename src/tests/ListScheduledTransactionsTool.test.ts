@@ -10,6 +10,7 @@ describe('ListScheduledTransactionsTool', () => {
       getScheduledTransactions: Mock;
       getScheduledTransactionById: Mock;
     };
+    accounts: { getAccounts: Mock };
   };
 
   beforeEach(() => {
@@ -19,6 +20,18 @@ describe('ListScheduledTransactionsTool', () => {
       scheduledTransactions: {
         getScheduledTransactions: vi.fn(),
         getScheduledTransactionById: vi.fn(),
+      },
+      // Short ids are looked up among the accounts; a real YNAB id is not.
+      accounts: {
+        getAccounts: vi.fn().mockResolvedValue({
+          data: {
+            accounts: [
+              { id: 'account-1', name: 'Joint Checking', closed: false, deleted: false },
+              { id: 'account-2', name: 'Visa Card', closed: false, deleted: false },
+              { id: 'account-3', name: 'Old Savings', closed: true, deleted: false },
+            ],
+          },
+        }),
       },
     };
 
@@ -321,9 +334,46 @@ describe('ListScheduledTransactionsTool', () => {
         mockApi as any,
       );
 
+      expect(mockApi.accounts.getAccounts).not.toHaveBeenCalled();
+
       const response = JSON.parse(result.content[0].text);
       expect(response.scheduled_transactions.map((t: any) => t.id)).toEqual(['a1']);
       expect(response.count).toBe(1);
+    });
+
+    it('should take the account by name, and say which account it matched', async () => {
+      mockApi.scheduledTransactions.getScheduledTransactions.mockResolvedValue({
+        data: { scheduled_transactions: [row('a1', 'account-1'), row('b1', 'account-2')] },
+      });
+
+      const result = await ListScheduledTransactionsTool.execute({ accountId: 'visa' }, mockApi as any);
+
+      const response = JSON.parse(result.content[0].text);
+      expect(response.account_match).toEqual({ input: 'visa', account: 'Visa Card' });
+      expect(response.scheduled_transactions.map((t: any) => t.id)).toEqual(['b1']);
+    });
+
+    it('should not read the accounts for an id-shaped accountId', async () => {
+      const uuid = '6c1e0d1a-77f2-4a8e-b0a2-3a1f5c9e0b42';
+      mockApi.scheduledTransactions.getScheduledTransactions.mockResolvedValue({
+        data: { scheduled_transactions: [row('u1', uuid), row('a1', 'account-1')] },
+      });
+
+      const result = await ListScheduledTransactionsTool.execute({ accountId: uuid }, mockApi as any);
+
+      expect(mockApi.accounts.getAccounts).not.toHaveBeenCalled();
+      const response = JSON.parse(result.content[0].text);
+      expect(response.scheduled_transactions.map((t: any) => t.id)).toEqual(['u1']);
+      expect(response).not.toHaveProperty('account_match');
+    });
+
+    it('should refuse an unknown account name, listing the accounts', async () => {
+      const result = await ListScheduledTransactionsTool.execute({ accountId: 'brokerage' }, mockApi as any);
+
+      const response = JSON.parse(result.content[0].text);
+      expect(response.success).toBe(false);
+      expect(response.error).toBe('No account matching "brokerage". Accounts in this plan: Joint Checking, Visa Card, Old Savings (closed).');
+      expect(mockApi.scheduledTransactions.getScheduledTransactions).not.toHaveBeenCalled();
     });
 
     it('should have accountId in input schema', () => {

@@ -391,11 +391,100 @@ describe('BalanceForecastTool', () => {
     expect(response.ending_balance).toBe(998.766);
   });
 
-  it('rejects unknown and deleted account ids', async () => {
+  it('rejects unknown and deleted accounts, listing every one that failed and the accounts there are', async () => {
     const response = await forecast({ accountIds: ['chk', 'nope', 'gone'] });
 
     expect(response.success).toBe(false);
-    expect(response.error).toBe('Unknown account id(s): nope, gone');
+    const accounts = 'Checking, Savings, Credit Card, Brokerage, Old Card (closed)';
+    expect(response.error).toBe(
+      `No account matching "nope". Accounts in this plan: ${accounts}. No account matching "gone". Accounts in this plan: ${accounts}.`
+    );
+  });
+
+  it('rejects an unknown id-shaped account id instead of matching it as a name', async () => {
+    const response = await forecast({ accountIds: ['3f2b8c1e-0000-4000-8000-000000000000'] });
+
+    expect(response.success).toBe(false);
+    expect(response.error).toMatch(/^Unknown account id: 3f2b8c1e-0000-4000-8000-000000000000\. Accounts in this plan: Checking, /);
+  });
+
+  describe('accounts given by name', () => {
+    it('takes a name, ignoring case and spaces, and says which account it matched', async () => {
+      setScheduled([scheduled('rent', '2026-02-01', 'never', -900000)]);
+
+      const response = await forecast({ accountIds: ['  CHECKING '] });
+
+      expect(response.accounts).toEqual(['Checking']);
+      expect(response.account_matches).toEqual([{ input: '  CHECKING ', account: 'Checking' }]);
+      expect(response.starting_balance).toBe(1000);
+      expect(response.low_point).toEqual({ date: '2026-02-01', balance: 100 });
+    });
+
+    it('takes a loose name, and mixes names and ids', async () => {
+      // "card" is both the id of Credit Card and a word of its name: the id wins.
+      const byId = await forecast({ accountIds: ['card', 'sav'] });
+      expect(byId.accounts).toEqual(['Savings', 'Credit Card']);
+      expect(byId).not.toHaveProperty('account_matches');
+
+      // "credit" and "saving" are no account's id, so both are matched as names.
+      const loose = await forecast({ accountIds: ['credit', 'saving', 'chk'] });
+      expect(loose.accounts).toEqual(['Checking', 'Savings', 'Credit Card']);
+      expect(loose.account_matches).toEqual([
+        { input: 'credit', account: 'Credit Card' },
+        { input: 'saving', account: 'Savings' },
+      ]);
+    });
+
+    it('lets an id win over a name that would match another account', async () => {
+      mockApi.accounts.getAccounts.mockResolvedValue({
+        data: { accounts: [account('savings', 'Checking', 1000000), account('s2', 'Savings', 2000000)] },
+      });
+
+      const response = await forecast({ accountIds: ['savings'] });
+
+      expect(response.accounts).toEqual(['Checking']);
+      expect(response).not.toHaveProperty('account_matches');
+    });
+
+    it('refuses a name that matches two accounts equally, naming both', async () => {
+      mockApi.accounts.getAccounts.mockResolvedValue({
+        data: { accounts: [account('a', 'Ally Checking', 1000000), account('b', 'Chase Checking', 2000000)] },
+      });
+
+      const response = await forecast({ accountIds: ['checking'] });
+
+      expect(response.success).toBe(false);
+      expect(response.error).toContain('"checking" is ambiguous');
+      expect(response.error).toContain('Ally Checking, Chase Checking');
+    });
+
+    it('prefers an open account, and falls back to a closed one only when no open account matches', async () => {
+      mockApi.accounts.getAccounts.mockResolvedValue({
+        data: {
+          accounts: [
+            account('new', 'Visa Card', -100000),
+            account('old', 'Visa Rewards', -50000, { closed: true }),
+            account('mort', 'Mortgage', -9000000, { closed: true, on_budget: false }),
+          ],
+        },
+      });
+
+      // "visa" starts both names equally: the open card wins instead of a tie.
+      expect((await forecast({ accountIds: ['visa'] })).accounts).toEqual(['Visa Card']);
+      expect((await forecast({ accountIds: ['mortgage'] })).accounts).toEqual(['Mortgage']);
+    });
+
+    it('counts an account once when it is named twice', async () => {
+      const response = await forecast({ accountIds: ['Checking', 'chk', 'checking'] });
+
+      expect(response.accounts).toEqual(['Checking']);
+      expect(response.starting_balance).toBe(1000);
+    });
+
+    it('says in the schema that names work', () => {
+      expect(BalanceForecastTool.inputSchema.accountIds.description).toMatch(/name/);
+      expect(BalanceForecastTool.description).toMatch(/by name/);
+    });
   });
 
   it('returns success: false when the API call fails', async () => {
