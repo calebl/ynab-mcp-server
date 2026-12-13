@@ -1,0 +1,65 @@
+name: Claude Desktop extension
+
+# Builds the .mcpb bundle on every pull request, so a change that breaks packing
+# shows up before merge. When a release is published, the bundle is also
+# attached to that release (see RELEASING.md). Nothing else is published here.
+
+on:
+  pull_request:
+    branches: [ main ]
+  release:
+    types: [published]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate server.json with the MCP registry
+        # The registry's own validator (schema and registry rules); it publishes nothing.
+        run: |
+          result=$(curl -sS -X POST https://registry.modelcontextprotocol.io/v0.1/validate \
+            -H 'content-type: application/json' --data-binary @server.json)
+          echo "$result"
+          test "$(echo "$result" | jq -r .valid)" = true
+
+      - name: Build the bundle
+        run: npm run pack:mcpb
+
+      - name: Upload the bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcpb
+          path: build/*.mcpb
+          if-no-files-found: error
+
+  attach-to-release:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: mcpb
+
+      - name: Attach it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" ./*.mcpb --repo "$GITHUB_REPOSITORY" --clobber

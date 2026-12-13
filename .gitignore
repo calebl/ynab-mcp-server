@@ -14,3 +14,7 @@ wrangler.jsonc
 .wrangler/
 # Backups written by scripts/cloudflare-access.mjs
 .cloudflare-access/
+
+# Claude Desktop extension build output (npm run pack:mcpb)
+build/
+*.mcpb
