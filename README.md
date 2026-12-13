@@ -299,6 +299,11 @@ checks every retained row for deterministic eligibility and then applies
 `limit` to the first eligible outflows in YNAB's returned order. Skipped rows
 do not consume the limit.
 
+This tool sends the transactions it can't place from your own history to
+TypeSafe's hosted model. To keep your transactions away from any hosted model,
+leave it off and run the server with a model on your own computer: see
+[Using a local model](./docs/local-models.md).
+
 The tool is a dry-run preview: it never writes to YNAB, approves a transaction,
 or changes the behavior of `ynab_update_transaction`. It first handles exact
 facts in code—dropping deleted rows and handling approved or reconciled rows,
