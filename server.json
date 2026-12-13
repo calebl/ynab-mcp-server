@@ -23,7 +23,7 @@
       "environmentVariables": [
         {
           "name": "YNAB_API_TOKEN",
-          "description": "YNAB Personal Access Token used for every API call. Create one at https://api.ynab.com/#personal-access-tokens.",
+          "description": "YNAB Personal Access Token used for every API call. Create one at https://api.ynab.com/#personal-access-tokens. With YNAB_SAMPLE_DATA set to \"true\" it is ignored, so any value works.",
           "isRequired": true,
           "isSecret": true,
           "format": "string"

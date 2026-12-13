@@ -8,6 +8,7 @@ import { registerPrompts } from "./prompts.js";
 import { isSampleMode, SAMPLE_INSTRUCTIONS } from "./sample/notice.js";
 import { SAMPLE_TOKEN, SampleYnabApi } from "./sample/sampleApi.js";
 import { SAMPLE_PLAN_ID } from "./sample/constants.js";
+import { addSampleNoticeToToolErrors } from "./sample/transport.js";
 
 // Sample mode (--sample or YNAB_SAMPLE_DATA=true) answers from a made-up plan:
 // no token is needed, one that is set is ignored, and YNAB is never called.
@@ -38,7 +39,9 @@ registerPrompts(server);
 
 // Start the server
 async function main() {
-  const transport = new StdioServerTransport();
+  const stdio = new StdioServerTransport();
+  // In sample mode, errors the SDK gives before a tool runs (malformed inputs) say the data is made up too.
+  const transport = sampleData ? addSampleNoticeToToolErrors(stdio) : stdio;
   await server.connect(transport);
 
   if (sampleData) {

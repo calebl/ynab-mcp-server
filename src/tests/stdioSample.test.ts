@@ -20,7 +20,9 @@ vi.mock("@modelcontextprotocol/sdk/server/mcp.js", () => ({
   },
 }));
 vi.mock("@modelcontextprotocol/sdk/server/stdio.js", () => ({
-  StdioServerTransport: class {},
+  StdioServerTransport: class {
+    async send() {}
+  },
 }));
 
 const argv = process.argv;
