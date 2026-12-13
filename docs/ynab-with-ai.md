@@ -77,9 +77,11 @@ each app's training and history settings.
 Each path below uses this server. For YNAB's own server, follow
 [YNAB's help page](https://support.ynab.com/en_us/mcp-S1wvNaXAMe) instead.
 
-Every path needs a YNAB **Personal Access Token**: in YNAB, open **Account
-Settings → Developer Settings → New Token**, and copy it. The paths that run
-on your computer also need [Node.js](https://nodejs.org) 22 or 24+.
+Every path with your own budget needs a YNAB **Personal Access Token**: in
+YNAB, open **Account Settings → Developer Settings → New Token**, and copy it.
+The paths that run on your computer also need [Node.js](https://nodejs.org)
+22 or 24+. To try it first on made-up data, see
+[Try it without a YNAB account](#try-it-without-a-ynab-account).
 
 | You use | How this server connects | Steps |
 | --- | --- | --- |
