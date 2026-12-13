@@ -33,7 +33,7 @@ import * as ApplyCategorySuggestionsTool from "./tools/ApplyCategorySuggestionsT
 import * as CreateCategoryTool from "./tools/CreateCategoryTool.js";
 import * as UpdateCategoryTool from "./tools/UpdateCategoryTool.js";
 import { getErrorMessage, toolError } from "./tools/errorUtils.js";
-import { configuredPlanId, describeMissingPlan } from "./tools/planId.js";
+import { configuredPlanId, describeMissingPlan, isPlanIdPlaceholder } from "./tools/planId.js";
 
 /** A tool module as exported by every file in src/tools. */
 interface ToolModule {
@@ -218,8 +218,12 @@ const planChecks = new WeakMap<ynab.API, Map<string, Promise<string | null>>>();
  */
 async function explainDefaultPlanFailure(module: ToolModule, input: unknown, api: ynab.API): Promise<string | null> {
   const given = input as { planId?: unknown; budgetId?: unknown } | undefined;
+  // A placeholder such as "YNAB_PLAN_ID" resolves to the configured plan, so
+  // it relied on that plan as much as leaving planId out does.
+  const passed = (value: unknown) =>
+    Boolean(value) && !(typeof value === "string" && isPlanIdPlaceholder(value));
   const planId = configuredPlanId();
-  if (!("planId" in module.inputSchema) || given?.planId || given?.budgetId || !planId) return null;
+  if (!("planId" in module.inputSchema) || passed(given?.planId) || passed(given?.budgetId) || !planId) return null;
 
   const checks = planChecks.get(api) ?? new Map<string, Promise<string | null>>();
   planChecks.set(api, checks);

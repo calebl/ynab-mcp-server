@@ -11,7 +11,7 @@ export const inputSchema = {
   planId: z.string().optional().describe("The plan ID (optional, defaults to YNAB_PLAN_ID; budgetId is a deprecated alias)"),
   budgetId: z.string().optional().describe("Deprecated alias of planId (still accepted)"),
   scheduledTransactionId: z.string().optional().describe("Return only this scheduled transaction (optional)"),
-  accountId: z.string().optional().describe("Only return scheduled transactions in this account: its name (e.g. \"checking\", matched loosely like the write tools' accountName) or its id (optional; ignored when scheduledTransactionId is given). An id always wins; an ambiguous or unknown name is an error that lists the accounts."),
+  accountId: z.string().optional().describe("Only return scheduled transactions in this account: its name (e.g. \"checking\", matched loosely like the write tools' accountName) or its id (optional; ignored when scheduledTransactionId is given). An id always wins; a name that matches two accounts equally is an error naming them, and an unknown name is an error listing the accounts."),
 };
 
 interface ListScheduledTransactionsInput {

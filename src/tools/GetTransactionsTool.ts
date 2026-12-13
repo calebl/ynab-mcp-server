@@ -17,7 +17,7 @@ export const inputSchema = {
   untilDate: isoDate.optional().describe("Only return transactions on or before this date (ISO format: 2024-12-31)"),
   month: z.string().regex(/^(current|\d{4}-\d{2}-01)$/).optional().describe("Only return transactions in this plan month: the first day of the month (e.g. 2024-03-01) or 'current'. Cannot be combined with accountId, categoryId or payeeId; can be combined with sinceDate/untilDate."),
   type: z.enum(["all", "uncategorized", "unapproved"]).optional().describe("Filter by transaction type. Defaults to 'all'."),
-  accountId: z.string().optional().describe("Filter to only transactions in this account: its name (e.g. \"checking\", matched loosely like the write tools' accountName) or its id. An id always wins; an ambiguous or unknown name is an error that lists the accounts."),
+  accountId: z.string().optional().describe("Filter to only transactions in this account: its name (e.g. \"checking\", matched loosely like the write tools' accountName) or its id. An id always wins; a name that matches two accounts equally is an error naming them, and an unknown name is an error listing the accounts."),
   categoryId: z.string().optional().describe("Filter to only transactions in this category"),
   payeeId: z.string().optional().describe("Filter to only transactions with this payee"),
   transactionId: z.string().optional().describe("Return only this transaction. Overrides every other filter (accountId, categoryId, payeeId, month, sinceDate, untilDate, type, search options, limit), which are ignored."),

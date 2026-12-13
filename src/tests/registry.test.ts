@@ -544,6 +544,21 @@ describe("a configured plan the token cannot see", () => {
     expect(api.plans.getPlans).toHaveBeenCalledTimes(3);
   });
 
+  it.each([["planId", "YNAB_PLAN_ID"], ["planId", "${YNAB_PLAN_ID}"], ["budgetId", "YNAB_BUDGET_ID"]])(
+    "is named when %s is the placeholder %s, which means the configured plan",
+    async (key, placeholder) => {
+      vi.stubEnv("YNAB_PLAN_ID", "configured-plan");
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const api = apiWithPlans([{ id: "real-plan", name: "Household" }]);
+
+      const result = await register(api).get("ynab_list_accounts")!.callback({ [key]: placeholder });
+      expect(result.isError).toBe(true);
+      expect(api.accounts.getAccounts).toHaveBeenCalledWith("configured-plan");
+      expect(JSON.parse(result.content[0].text).plan_visibility_error)
+        .toContain("The configured plan configured-plan (YNAB_PLAN_ID) is not one of the plans");
+    },
+  );
+
   it("leaves the error alone when the plan is visible or was passed explicitly", async () => {
     vi.stubEnv("YNAB_PLAN_ID", "real-plan");
     const visible = await register(apiWithPlans([{ id: "real-plan", name: "Household" }]))
