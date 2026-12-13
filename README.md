@@ -227,7 +227,7 @@ never matched. If a name is ambiguous or unrecognised the call fails and names
 the near misses rather than guessing, and successful calls echo back
 `matchedAccount` / `matchedCategory` so a wrong guess is visible.
 
-The reports take account names too: `ynab_balance_forecast` in `accountIds`
+Three read tools take account names too: `ynab_balance_forecast` in `accountIds`
 (a list, or one name as plain text), and `ynab_get_transactions` and
 `ynab_list_scheduled_transactions` in `accountId`. A value equal to an
 account's ID always wins, and the reply says which account a name was taken

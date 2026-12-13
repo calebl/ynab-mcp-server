@@ -548,10 +548,11 @@ describe("a configured plan the token cannot see", () => {
     "is named when %s is the placeholder %s, which means the configured plan",
     async (key, placeholder) => {
       vi.stubEnv("YNAB_PLAN_ID", "configured-plan");
-      vi.spyOn(console, "error").mockImplementation(() => {});
+      const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
       const api = apiWithPlans([{ id: "real-plan", name: "Household" }]);
 
       const result = await register(api).get("ynab_list_accounts")!.callback({ [key]: placeholder });
+      quiet.mockRestore();
       expect(result.isError).toBe(true);
       expect(api.accounts.getAccounts).toHaveBeenCalledWith("configured-plan");
       expect(JSON.parse(result.content[0].text).plan_visibility_error)

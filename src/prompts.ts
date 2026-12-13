@@ -286,7 +286,7 @@ export const prompts: PromptDefinition[] = [
           "- The starting_balance today and the ending_balance on until_date.",
           "- Up to 5 of the biggest outflows in \"events\" on or before the low point's date, with dates and amounts.",
           "- Any overdue_schedules, if the forecast lists them.",
-          "- One line from ynab_cash_flow: average_monthly_net, the average of the last full months (average_months says how many), as a monthly surplus or shortfall.",
+          "- One line from ynab_cash_flow: average_monthly_net, the average over average_months full months, as a monthly surplus or shortfall. If the only month listed is marked partial, say it covers this month so far.",
           "- Remind me in one line that the forecast only counts transactions scheduled in YNAB.",
         ].join("\n"),
       );

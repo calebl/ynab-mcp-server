@@ -33,7 +33,7 @@ You need a YNAB personal access token (YNAB: **Account Settings** →
 
 1. **Install Ollama** from [ollama.com/download](https://ollama.com/download).
 
-2. **Give the model room for the tool list.** The server's 13 read-only
+2. **Give the model room for the tool list.** The server's read-only
    tools and a question take about 4,000 tokens before any answer, and
    Ollama's default context on a machine without a large GPU is 4,096 tokens.
    With that default the first tool call fit, but the next turn, carrying the
@@ -114,7 +114,7 @@ You need a YNAB personal access token (YNAB: **Account Settings** →
    ollmcp -j ynab-local.json -m qwen3:4b-instruct-2507-q4_K_M
    ```
 
-   It lists the 13 YNAB tools it found. Ask a question in plain words. Before
+   It lists the 14 YNAB tools it found. Ask a question in plain words. Before
    each tool call it shows the tool and its arguments and asks you to approve
    it; type `y`.
 
@@ -156,9 +156,9 @@ and its answer matched what the tool returned.
 The checking column was run before the server took account names. Once
 `ynab_balance_forecast` accepted a name such as `"checking"`, the same
 question, asked three more times, got checking's real low point ($450.27 on
-22 December in the sample budget) from Qwen3 4B every time, and once from
-Qwen3 1.7B. The models still judged the number oddly: Qwen3 4B called a $450
-low "not low", and once gave the wrong payday.
+22 December in the sample budget) from Qwen3 4B every time, and from Qwen3
+1.7B in its one run. The models still judged the number oddly: Qwen3 4B said
+a $450 low was nothing to worry about, and once gave the wrong payday.
 
 **Use Qwen3 4B Instruct 2507, and check its answers.** It got 3 of its 7
 answers right, the most of any model tried, and beat the larger Qwen2.5 7B
