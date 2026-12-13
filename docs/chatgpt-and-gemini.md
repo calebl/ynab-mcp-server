@@ -169,10 +169,16 @@ first, then:
    domain, press **Approve**, and sign in with GitHub. Then ask about your
    budget.
 
-Afterwards you can put the address the approval page showed into
-`ALLOWED_REDIRECT_URIS`, next to the others, so only the clients you listed
-(and programs on your own computer) can ask. Google says Gemini asks you to
-confirm any write action.
+Afterwards you can close the list again, so only the clients you list (and
+programs on your own computer) can ask. Step 1 emptied it, so put back
+claude.ai's two addresses, add the one the approval page showed, and add
+ChatGPT's if you use it too:
+
+```toml
+ALLOWED_REDIRECT_URIS = "https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback,<the address the approval page showed>"
+```
+
+Google says Gemini asks you to confirm any write action.
 
 Google's guide for apps published to Gemini asks servers to keep the same
 refresh token when Gemini renews its sign-in. This server issues a new one
@@ -222,7 +228,9 @@ workspace, the workspace's settings may stop you adding custom MCP servers;
 ask your admin.
 
 1. Let ChatGPT sign in. In your copy's `wrangler.toml`, add ChatGPT's callback
-   to the list, and commit. Your server redeploys by itself:
+   to the list, and commit. Your server redeploys by itself. If you emptied
+   the list for Gemini, ChatGPT can already sign in; if you added Gemini's
+   address, keep it in the list too. With the default list, it becomes:
 
    ```toml
    ALLOWED_REDIRECT_URIS = "https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback,https://chatgpt.com/connector_platform_oauth_redirect"
