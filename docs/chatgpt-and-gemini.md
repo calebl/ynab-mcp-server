@@ -66,6 +66,10 @@ Every path needs a YNAB **Personal Access Token**: in YNAB, open **Account
 Settings → Developer Settings → New Token**, and copy it. The local paths also
 need [Node.js](https://nodejs.org) 22 or 24+.
 
+No YNAB account? In any local path below, add `--sample` to the args (for
+example `npx -y ynab-mcp-server --sample`) and leave the token out: the server
+answers from a made-up sample plan. The web paths need your own account.
+
 ## Gemini
 
 Google replaced Gemini CLI with Antigravity CLI for unpaid and Google One users
