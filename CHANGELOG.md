@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-13
+
 ### Added
 - MCP Registry metadata: `package.json` declares `mcpName` (`io.github.calebl/ynab-mcp-server`) and `server.json` describes the npm package, its stdio transport and its environment variables, ready for `mcp-publisher publish` once a release with `mcpName` is on npm. Pull requests validate `server.json` with the registry's validator, and the manually run *Publish to MCP Registry* workflow publishes a released version. See [RELEASING.md](./RELEASING.md).
 - A Claude Desktop extension (MCP Bundle): `npm run pack:mcpb` builds `ynab-mcp-server-<version>.mcpb` from `mcpb/manifest.json`, with the YNAB token as a secret setting, an optional default plan, and read-only mode on by default. Pull requests build it, and publishing a GitHub release attaches it to the release.

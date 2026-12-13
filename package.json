@@ -1,6 +1,6 @@
 {
   "name": "ynab-mcp-server",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "mcpName": "io.github.calebl/ynab-mcp-server",
   "description": "MCP server for interacting with a YNAB plan",
   "author": "Caleb LeNoir <caleb.lenoir@hey.com>",

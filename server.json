@@ -3,7 +3,7 @@
   "name": "io.github.calebl/ynab-mcp-server",
   "title": "YNAB MCP Server",
   "description": "Read and manage your YNAB plan: accounts, transactions, categories, spending and forecasts.",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "websiteUrl": "https://github.com/calebl/ynab-mcp-server#readme",
   "repository": {
     "url": "https://github.com/calebl/ynab-mcp-server",
@@ -15,7 +15,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "ynab-mcp-server",
-      "version": "0.12.0",
+      "version": "0.13.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

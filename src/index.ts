@@ -8,7 +8,7 @@ import { registerPrompts } from "./prompts.js";
 
 const server = new McpServer({
   name: "ynab-mcp-server",
-  version: "0.12.0",
+  version: "0.13.0",
 });
 
 // Initialize YNAB API
