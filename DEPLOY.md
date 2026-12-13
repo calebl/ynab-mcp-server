@@ -314,7 +314,7 @@ npm run deploy
 
 ## Add the connector in Claude
 
-1. claude.ai → Settings → Connectors → **Add custom connector**
+1. claude.ai → Customize → Connectors → **Add custom connector**
 2. Name: `YNAB`
 3. URL: `https://ynab-mcp-server.<your-subdomain>.workers.dev/mcp`, or your
    custom domain's `/mcp` if you serve the Worker there

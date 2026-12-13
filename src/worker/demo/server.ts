@@ -30,7 +30,9 @@ export const NOT_AFFILIATED =
 export const DEMO_INSTRUCTIONS = [
   `This is the public demo of ynab-mcp-server. ${SAMPLE_NOTICE}`,
   "When you answer, say that the figures come from made-up sample data, so they are never mistaken for the user's own budget.",
-  "Tools that would change data refuse here. To use their own YNAB budget, the user runs ynab-mcp-server themselves " +
+  "This demo is read-only: tools that would change data refuse, so don't offer to create, edit, schedule, move, " +
+    "approve or delete anything. Offer more analysis instead.",
+  "To use their own YNAB budget, the user runs ynab-mcp-server themselves " +
     `(for example \`npx -y ynab-mcp-server\` with their own YNAB token) or deploys their own copy; see ${REPOSITORY_URL}.`,
   NOT_AFFILIATED,
 ].join("\n");

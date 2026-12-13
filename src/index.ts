@@ -5,7 +5,7 @@ import * as ynab from "ynab";
 
 import { isReadOnly, registerAll } from "./registry.js";
 import { registerPrompts } from "./prompts.js";
-import { isSampleMode, SAMPLE_INSTRUCTIONS } from "./sample/notice.js";
+import { isSampleMode, MISSING_TOKEN_MESSAGE, SAMPLE_INSTRUCTIONS } from "./sample/notice.js";
 import { SAMPLE_TOKEN, SampleYnabApi } from "./sample/sampleApi.js";
 import { SAMPLE_PLAN_ID } from "./sample/constants.js";
 import { addSampleNoticeToToolErrors } from "./sample/transport.js";
@@ -34,7 +34,9 @@ const api = sampleData ? new SampleYnabApi() : new ynab.API(process.env.YNAB_API
 // Sample mode lists the write tools too, so people trying it can see what the
 // server offers; each one refuses (see registerTools), and YNAB_READ_ONLY is moot.
 const readOnly = !sampleData && isReadOnly(process.env.YNAB_READ_ONLY);
-registerAll(server, api, { readOnly, sampleData });
+// With no token every tool would fail; each says so and points to --sample instead of calling YNAB.
+const missingToken = !sampleData && !process.env.YNAB_API_TOKEN?.trim();
+registerAll(server, api, { readOnly, sampleData, missingTokenError: missingToken ? MISSING_TOKEN_MESSAGE : undefined });
 registerPrompts(server);
 
 // Start the server
@@ -48,6 +50,7 @@ async function main() {
     console.error("YNAB MCP server running on stdio with made-up sample data (no YNAB account used; read-only)");
   } else {
     console.error(`YNAB MCP server running on stdio${readOnly ? " (read-only)" : ""}`);
+    if (missingToken) console.error(MISSING_TOKEN_MESSAGE);
   }
 }
 

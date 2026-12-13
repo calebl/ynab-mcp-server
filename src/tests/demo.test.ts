@@ -6,7 +6,7 @@ import { clearDemoCache, createDemoServer, demoToolRegistrations, DemoResultCach
 import { demoHomePage } from "../worker/demo/page.js";
 import { registerAll, tools } from "../registry.js";
 import { SAMPLE_PLAN_ID } from "../sample/constants.js";
-import { SAMPLE_NOTICE } from "../sample/notice.js";
+import { SAMPLE_NOTICE, SAMPLE_WRITE_TOOL_NOTE } from "../sample/notice.js";
 import { SAMPLE_TOKEN, SampleYnabApi } from "../sample/sampleApi.js";
 
 /**
@@ -72,6 +72,18 @@ describe("public demo Worker", () => {
     expect(result.serverInfo.name).toBe("ynab-mcp-server-demo");
     expect(result.instructions).toContain(SAMPLE_NOTICE);
     expect(result.instructions).toContain("not affiliated with");
+  });
+
+  it("tells the assistant not to offer changes, which the demo refuses, and says so on each write tool", async () => {
+    const { result } = await rpc(initialize);
+    expect(result.instructions).toContain("don't offer to create, edit, schedule, move, approve or delete anything");
+
+    const listed = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    const writes = new Set(tools.filter((tool) => tool.writes).map((tool) => tool.module.name));
+    for (const tool of listed.result.tools as Array<{ name: string; description: string }>) {
+      if (writes.has(tool.name)) expect(tool.description.startsWith(SAMPLE_WRITE_TOOL_NOTE), tool.name).toBe(true);
+      else expect(tool.description, tool.name).not.toContain(SAMPLE_WRITE_TOOL_NOTE);
+    }
   });
 
   it("lists every tool but AI categorization, each advertised as read-only, and the check-ups", async () => {

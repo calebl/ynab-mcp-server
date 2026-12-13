@@ -16,7 +16,10 @@ if (isSampleMode()) {
 
 const token = process.env.YNAB_API_TOKEN;
 if (!token) {
-  console.error("YNAB_API_TOKEN is not set; refusing to start");
+  console.error(
+    "YNAB_API_TOKEN is not set; refusing to start. " +
+      "To try it without a YNAB account, run the stdio server on made-up sample data instead: npx -y ynab-mcp-server --sample"
+  );
   process.exit(1);
 }
 

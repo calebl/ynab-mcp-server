@@ -21,8 +21,10 @@ It is not a way to use your own budget. For that, run the server yourself
   mistake, and makes no outbound request at all.
 - Every tool is listed. Read tools and the five check-ups (`monthly-review`,
   `overspending-check`, `subscription-audit`, `cash-flow-check`,
-  `spending-trends`) work; tools that would change data refuse and say that
-  nothing changed. AI categorization is left out.
+  `spending-trends`) work; tools that would change data say in their
+  descriptions that they aren't available here, the instructions ask the
+  assistant not to offer changes, and each refuses and says that nothing
+  changed. AI categorization is left out.
 - Every tool answer, and every check-up's request, ends with a note that the
   data is made up, and the server tells the assistant to say so too.
 - It is a separate Worker, `ynab-mcp-demo`, with its own entry
