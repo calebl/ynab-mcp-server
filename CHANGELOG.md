@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 - Updated the locked `cross-spawn` from 7.0.6 to 7.1.2 in response to GHSA-ghv9-86vm-4v8m (command injection on Windows when spawning batch files). None of the server entry points exposed it. `cross-spawn` is only a transitive dependency of `@modelcontextprotocol/sdk`, which loads it only from its stdio client transport for spawning a server process; the stdio server (`src/index.ts`), the streamable-HTTP entry (`src/http.ts`) and the Worker bundle never load that transport. The npm package's dependency ranges and `dist/` are unchanged.
+### Changed
+- `ynab_balance_forecast` takes account names as well as ids in `accountIds` (e.g. `["checking"]`), and `ynab_get_transactions` and `ynab_list_scheduled_transactions` take a name in `accountId`. Names are scored like the write tools' `accountName`, ignoring case and spacing; a value equal to an account's id always wins, an id-shaped value is never read as a name, and among equally good matches an open account beats a closed one. A name that still matches two accounts equally, or matches none, is an error that names the candidates or lists the accounts. When a name was used, the response says which account it was taken to mean (`account_matches` or `account_match`). An id-shaped `accountId` costs no extra request.
+- A `planId` that is just the name of the setting (`YNAB_PLAN_ID`, `$YNAB_PLAN_ID`, `<YNAB_PLAN_ID>` and the like, or `YNAB_BUDGET_ID`) now means the configured default plan, in every tool. With no default plan configured it is refused with a message saying to pass an id from `ynab_list_plans`, instead of reaching YNAB as an id that does not exist.
 
 ## [0.12.0] - 2026-12-03
 

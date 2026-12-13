@@ -4,14 +4,15 @@ import * as ynab from "ynab";
 import { getErrorMessage } from "./errorUtils.js";
 import { getDecimalDigits, toDollars } from "./money.js";
 import { addDays, addMonthsKeepingDay, dayOfMonth, isLastDayOfMonth, todayUtc } from "./dates.js";
+import { resolveAccountRefs } from "./accountRefs.js";
 
 export const name = "ynab_balance_forecast";
-export const description = "Projects the combined balance of your accounts over the next N days (from today in UTC) from scheduled transactions only: the starting balance, the scheduled events, the end-of-day running balance and the lowest point. Income or spending that is not scheduled in YNAB is not in the forecast. Transfers between two included accounts (credit card payments too) net to zero; a transfer to an account outside the forecast counts as money leaving, and one from an account outside it as money arriving. Split schedules are counted leg by leg. Occurrences whose date has passed but that YNAB has not entered yet count on the first day, marked overdue with their scheduled_date and summarised in overdue_schedules. Where YNAB does not give the second date of a twice-a-month schedule, it is approximated as 15 days after the first. Events are capped by limit; the running balance, low point and ending balance always cover every day. For past income versus spending, use ynab_cash_flow; to list the schedules themselves, use ynab_list_scheduled_transactions.";
+export const description = "Projects the combined balance of your accounts over the next N days (from today in UTC) from scheduled transactions only: the starting balance, the scheduled events, the end-of-day running balance and the lowest point. Pick accounts with accountIds, by name (e.g. [\"checking\"]) or by id; leave it out for every open on-budget account. Income or spending that is not scheduled in YNAB is not in the forecast. Transfers between two included accounts (credit card payments too) net to zero; a transfer to an account outside the forecast counts as money leaving, and one from an account outside it as money arriving. Split schedules are counted leg by leg. Occurrences whose date has passed but that YNAB has not entered yet count on the first day, marked overdue with their scheduled_date and summarised in overdue_schedules. Where YNAB does not give the second date of a twice-a-month schedule, it is approximated as 15 days after the first. Events are capped by limit; the running balance, low point and ending balance always cover every day. For past income versus spending, use ynab_cash_flow; to list the schedules themselves, use ynab_list_scheduled_transactions.";
 export const inputSchema = {
   planId: z.string().optional().describe("The plan ID (optional, defaults to YNAB_PLAN_ID; budgetId is a deprecated alias)"),
   budgetId: z.string().optional().describe("Deprecated alias of planId (still accepted)"),
   days: z.number().int().min(1).max(365).optional().describe("How many days ahead to project (default: 30, max: 365)"),
-  accountIds: z.array(z.string()).min(1).optional().describe("Accounts to include (IDs from ynab_list_accounts). Defaults to every open on-budget account."),
+  accountIds: z.array(z.string()).min(1).optional().describe("Accounts to include, each an account name (e.g. \"checking\", matched loosely like the write tools' accountName) or an id from ynab_list_accounts. An id always wins; a name that matches two accounts equally is an error naming them. Defaults to every open on-budget account."),
   limit: z.number().int().min(0).max(1000).optional().describe("Maximum number of events to return, earliest first (default: 100; 0 leaves them out). event_count, the running balance, low point and ending balance always cover every event."),
 };
 
@@ -172,12 +173,15 @@ export async function execute(input: BalanceForecastInput, api: ynab.API) {
     ]);
 
     const accounts = accountsResponse.data.accounts.filter((account) => !account.deleted);
-    const unknown = (input.accountIds ?? []).filter((id) => !accounts.some((account) => account.id === id));
-    if (unknown.length > 0) return failure(`Unknown account id(s): ${unknown.join(", ")}`);
-
-    const included = input.accountIds
-      ? accounts.filter((account) => input.accountIds!.includes(account.id))
+    const refs = input.accountIds ? resolveAccountRefs(input.accountIds, accounts) : undefined;
+    const chosen = new Set(refs?.map((ref) => ref.account.id));
+    const included = refs
+      ? accounts.filter((account) => chosen.has(account.id))
       : accounts.filter((account) => account.on_budget && !account.closed);
+    // Says which account each name was taken to mean, so a loose match can be checked.
+    const accountMatches = (refs ?? [])
+      .filter((ref) => ref.by === "name")
+      .map((ref) => ({ input: ref.input, account: ref.account.name }));
     const includedNames = new Map(included.map((account) => [account.id, account.name]));
 
     const events: ForecastEvent[] = [];
@@ -253,6 +257,7 @@ export async function execute(input: BalanceForecastInput, api: ynab.API) {
           from_date: fromDate,
           until_date: untilDate,
           accounts: included.map((account) => account.name),
+          ...(accountMatches.length > 0 ? { account_matches: accountMatches } : {}),
           starting_balance: toDollars(startingMilliunits, decimalDigits),
           ending_balance: toDollars(balance, decimalDigits),
           low_point: { date: low.date, balance: toDollars(low.balance, decimalDigits) },
