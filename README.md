@@ -2,6 +2,8 @@
 
 **Ask Claude, or any AI assistant that speaks [MCP](https://modelcontextprotocol.io), about your [YNAB](https://ynab.com) budget in plain English, and let it make changes only when you say so.**
 
+No YNAB account? Try it on a made-up budget: `npx -y ynab-mcp-server --sample` ([how](#try-it-with-sample-data-no-ynab-account)).
+
 [![npm version](https://img.shields.io/npm/v/ynab-mcp-server)](https://www.npmjs.com/package/ynab-mcp-server)
 [![npm downloads](https://img.shields.io/npm/dm/ynab-mcp-server)](https://www.npmjs.com/package/ynab-mcp-server)
 [![License: MIT](https://img.shields.io/github/license/calebl/ynab-mcp-server)](./LICENSE)
@@ -22,11 +24,11 @@
 - With changes turned on: "Move $50 from Groceries to Dining Out" or "Add a $12.40 coffee at Blue Bottle on my Chase card."
 - Or skip the typing: pick a ready-made check-up from the / menu in Claude Code or the + menu in Claude Desktop: Monthly review, Overspending check, Subscription audit, Cash-flow check or Spending trends.
 
-A sample exchange (the figures are made up):
+A sample exchange, on the built-in made-up sample plan:
 
-> **You:** What subscriptions am I paying for, and what do they cost me a year?
+> **You:** What am I paying for on repeat?
 >
-> **Claude:** *(calls `ynab_detect_recurring`)* I found 6 recurring charges in the last 12 months, about $1,130 a year in all. The largest are your gym at $45 a month ($540 a year), car insurance at $96 every quarter ($384 a year) and a music service at $11.99 a month. Cloud storage at $2.99 a month looks like it stopped in August. Only the car insurance has a matching scheduled transaction in YNAB.
+> **Claude:** *(calls `ynab_detect_recurring`)* From the made-up sample plan: 9 active recurring charges, about $23,400 a year, most of it rent. Subscriptions come to $41.47 a month: StreamBox $15.49, Daily Ledger News $12, TuneWave Music $10.99 and CloudVault Storage $2.99. None of them is scheduled in YNAB, so they won't show in a forecast. PuzzleDaily ($4.99 a month) looks cancelled: its last charge was months ago.
 
 ## Try it with sample data, no YNAB account
 
@@ -44,6 +46,8 @@ this package (`npx -y` fetches the newest).
 claude mcp add ynab-sample -s user -- npx -y ynab-mcp-server --sample
 ```
 
+Then start a new Claude Code session: one that is already open doesn't load a newly added server.
+
 **Claude Desktop**: open Settings → Developer → Edit Config, add this (or
 just the `ynab-sample` entry, if you already have `mcpServers`), and restart Claude:
 
@@ -55,8 +59,9 @@ just the `ynab-sample` entry, if you already have `mcpServers`), and restart Cla
 }
 ```
 
-**Any other MCP client**: run `npx -y ynab-mcp-server --sample`, or set
-`YNAB_SAMPLE_DATA=true` in its environment.
+**Any other MCP client**: point your client at `npx -y ynab-mcp-server --sample`,
+or set `YNAB_SAMPLE_DATA=true` in its environment. On its own in a terminal it
+just waits for a client.
 
 Then ask *"What am I paying for on repeat?"* or pick **Monthly review** from
 the / menu (Claude Code) or + menu (Claude Desktop).
