@@ -8,12 +8,8 @@
 [![Tests](https://github.com/calebl/ynab-mcp-server/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/calebl/ynab-mcp-server/actions/workflows/test.yml)
 [![GitHub stars](https://img.shields.io/github/stars/calebl/ynab-mcp-server?style=flat)](https://github.com/calebl/ynab-mcp-server/stargazers)
 
-<!--
-  DEMO: a short GIF or screenshot of a real question and answer goes here,
-  for example docs/demo.gif, shown with:
-  <p align="center"><img src="docs/demo.gif" alt="Asking Claude about a YNAB budget" width="720"></p>
-  It needs a real YNAB account, so it is left for the maintainer to record.
--->
+<p align="center"><img src="docs/demo/demo.gif" alt="The server answering four questions about a made-up YNAB plan: spending trends, recurring charges, a balance forecast and cash flow" width="720"></p>
+<p align="center"><sub>The real server on a made-up sample plan, not anyone's budget. <a href="docs/demo/README.md">How the demo was made</a>.</sub></p>
 
 ## What you can ask
 
@@ -22,7 +18,9 @@
 - "What subscriptions and bills am I paying, and what do they cost me a year?"
 - "Will my checking account dip below $500 in the next 30 days?"
 - "Show me this week's uncategorized transactions."
+- "Give me my 2026 budget year in review."
 - With changes turned on: "Move $50 from Groceries to Dining Out" or "Add a $12.40 coffee at Blue Bottle on my Chase card."
+- Or skip the typing: pick a ready-made check-up from the / menu in Claude Code or the + menu in Claude Desktop: Monthly review, Overspending check, Subscription audit, Cash-flow check or Spending trends.
 
 A sample exchange (the figures are made up):
 
@@ -58,6 +56,12 @@ claude mcp add ynab -s user -e YNAB_API_TOKEN=your-token -- npx -y ynab-mcp-serv
   }
 }
 ```
+
+Or install it as a **Claude Desktop extension**, with no config file: once a
+[release](https://github.com/calebl/ynab-mcp-server/releases) carries a
+`ynab-mcp-server-<version>.mcpb` file, download it and open it in Claude
+Desktop, then enter your token in the extension's settings. It starts
+read-only, like the server.
 
 <details>
 <summary><b>Cursor, VS Code and other MCP clients</b></summary>
@@ -102,7 +106,8 @@ Then ask your assistant *"What are my YNAB plans?"* to check it is connected.
   out to stay read-only.
 
 Every setting is in [Configuration](#configuration). To use it from claude.ai
-or your phone, see [Remote: Cloudflare Worker](#remote-cloudflare-worker).
+or your phone, see [Remote: Cloudflare Worker](#remote-cloudflare-worker),
+which has a one-click Deploy to Cloudflare button.
 
 ## Why this one
 
@@ -119,9 +124,10 @@ when you want:
   stays in your environment (or a Worker secret) and goes only to YNAB's API,
   never to the model.
 - **Reports built in.** Spending by category or payee with monthly trends,
-  cash flow, a balance forecast from your scheduled transactions, and
-  detection of subscriptions and bills, on top of plans, accounts, categories
-  and transactions. YNAB's own server does not list reports like these.
+  cash flow, a balance forecast from your scheduled transactions, detection
+  of subscriptions and bills, and a year in review, on top of plans,
+  accounts, categories and transactions, plus five ready-made check-ups.
+  YNAB's own server does not list reports like these.
 - **Any MCP client.** Claude Desktop, Claude Code, Cursor, VS Code or any
   other client that runs MCP servers, locally or, through your Worker,
   remotely. Not tied to one AI vendor.
@@ -139,9 +145,16 @@ when you want:
 | Group | Tools |
 | --- | --- |
 | **Reading** (8) | `ynab_list_plans`, `ynab_plan_summary`, `ynab_list_accounts`, `ynab_list_categories`, `ynab_list_payees`, `ynab_list_months`, `ynab_list_scheduled_transactions`, `ynab_get_transactions` |
-| **Reports** (5) | `ynab_spending_by_category`, `ynab_spending_by_payee`, `ynab_cash_flow`, `ynab_balance_forecast`, `ynab_detect_recurring` |
+| **Reports** (6) | `ynab_spending_by_category`, `ynab_spending_by_payee`, `ynab_cash_flow`, `ynab_balance_forecast`, `ynab_detect_recurring`, `ynab_year_in_review` |
 | **Changes** (15, only with `YNAB_READ_ONLY=false`) | `ynab_create_transaction`, `ynab_update_transaction`, `ynab_delete_transaction`, `ynab_bulk_update_transactions`, `ynab_bulk_approve_transactions` (deprecated), `ynab_update_payee`, `ynab_reconcile_account`, `ynab_manage_scheduled_transaction`, `ynab_import_transactions`, `ynab_update_category_budget`, `ynab_move_money`, `ynab_auto_assign`, `ynab_create_category`, `ynab_update_category`, `ynab_apply_category_suggestions` |
 | **AI category suggestions** (1, opt-in) | `ynab_suggest_categories`, see [Category suggestions](#category-suggestions-optional) |
+
+The server also offers five **check-ups**, MCP prompts that tell the
+assistant which tools to call and how to sum up the result:
+`monthly-review`, `overspending-check`, `subscription-audit`,
+`cash-flow-check` and `spending-trends`. Each of their settings, such as the
+month or the account, can be left out, and they only read, so they work in
+read-only mode.
 
 Plan-scoped tools take an optional `planId` that falls back to
 `YNAB_PLAN_ID`. Optional tool inputs may be `null`; the server treats `null`
@@ -178,8 +191,9 @@ than money movement.
 | --- | --- |
 | `ynab_spending_by_category` | Total spend per category over a date range, biggest first, with share of total. Defaults to the last 30 days. With `monthly: true`, each category also gets spend per calendar month, its mean over the full months, and its last full month's change against the earlier full months, over the last `months` months (default 6, at most 24) or from `sinceDate`, which overrides `months`; `untilDate` then defaults to today. Totals are gross outflows, so refunds aren't netted. |
 | `ynab_spending_by_payee` | The same, grouped by merchant, including `monthly`. |
-| `ynab_cash_flow` | Income vs spending per month with the running net, from YNAB's own monthly totals. Defaults to the last 6 months. |
+| `ynab_cash_flow` | Income vs spending per month with the running net, from YNAB's own monthly totals. Defaults to the last 6 months, the current one included and marked `partial`; `average_monthly_net` averages only the full months among them. |
 | `ynab_balance_forecast` | The combined balance of your accounts over the next `days` (default 30, max 365, from today in UTC), projected from scheduled transactions only: starting balance, the scheduled events, the end-of-day running balance, the lowest point and the ending balance. `accountIds` picks the accounts; the default is every open on-budget account. `limit` caps the events (default 100, `0` leaves them out); `event_count`, the running balance, low point and ending balance always cover every event. Transfers between two included accounts (credit card payments too) net to zero; a transfer to an account outside the forecast counts as money leaving, and one from such an account as money arriving. Splits are counted leg by leg. Occurrences whose date has passed but that YNAB hasn't entered yet count on the first day, marked `overdue` with their `scheduled_date` and summarised in `overdue_schedules`. A twice-a-month schedule's second date is approximated as 15 days after the first when YNAB doesn't give it, and marked `approximate`. |
+| `ynab_year_in_review` | A year of one plan in one call: income, spending and savings, top categories and payees, best and toughest months, plan against actual, recurring charges, the same period a year earlier, plain-language facts and a share card without amounts or payee names. Any year, including the one still running. At most 16 YNAB requests. See [an example on sample data](./docs/year-in-review-example.md). |
 | `ynab_detect_recurring` | Recurring outflows such as subscriptions and bills: a payee's charges of a similar amount at a regular interval (weekly to yearly), with typical amount, yearly cost at the latest amount, next expected date, whether it seems to have stopped, and whether a scheduled transaction has the same payee name. Loan and mortgage payments are transfers, so they are not included, and refunds are not netted. A heuristic; defaults to the last 365 days. |
 
 ### Writing
@@ -212,6 +226,12 @@ YNAB's API cannot hide, delete or reorder categories or groups, so those still h
 never matched. If a name is ambiguous or unrecognised the call fails and names
 the near misses rather than guessing, and successful calls echo back
 `matchedAccount` / `matchedCategory` so a wrong guess is visible.
+
+The reports take account names too: `ynab_balance_forecast` in `accountIds`
+(a list, or one name as plain text), and `ynab_get_transactions` and
+`ynab_list_scheduled_transactions` in `accountId`. A value equal to an
+account's ID always wins, and the reply says which account a name was taken
+to mean.
 
 #### Split transactions
 
@@ -477,7 +497,16 @@ nginx's default `$proxy_host` already does), or list the public hostname in
 The stdio server above cannot be reached from a phone. To use these tools from
 claude.ai, the Claude mobile app, or another MCP client that supports remote
 servers, deploy `src/worker/` to Cloudflare Workers and add its `/mcp` URL to
-the client. The Worker is not tied to Claude. [DEPLOY.md](./DEPLOY.md) has the
+the client. The Worker is not tied to Claude.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/calebl/ynab-mcp-server)
+
+The quickest way is the button: follow the five steps in
+[Deploy to Cloudflare](./docs/deploy-to-cloudflare.md). It puts your own copy
+of the server on your Cloudflare account, with GitHub sign-in and the write
+tools off, in about ten minutes.
+
+The manual route gives you every option. [DEPLOY.md](./DEPLOY.md) has the
 full walk through; the shape of it:
 
 1. Copy `wrangler.example.jsonc` to the git-ignored `wrangler.jsonc`, remove
