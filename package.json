@@ -55,6 +55,8 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json",
     "dev:worker": "wrangler dev",
     "deploy": "wrangler deploy",
+    "dev:demo": "wrangler dev -c wrangler.demo.toml",
+    "deploy:demo": "wrangler deploy -c wrangler.demo.toml",
     "cf-access": "node scripts/cloudflare-access.mjs",
     "test:run": "vitest run",
     "pack:mcpb": "npm run build && node scripts/build-mcpb.mjs"

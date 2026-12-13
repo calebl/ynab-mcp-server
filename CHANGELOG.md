@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A public demo Worker that serves the made-up sample plan to anyone, with no sign-in, so people can try the server in claude.ai by pasting one address. It is its own Worker (`wrangler.demo.toml`, `src/worker/demo/`), deployed with `npm run deploy:demo`; it reads no token or other setting, makes no outbound request, refuses writes, takes one message of at most 64 KiB per request, and has an optional per-address rate limit. The Deploy to Cloudflare button and `npm run deploy` are unchanged. See [docs/public-demo.md](./docs/public-demo.md).
+
 ## [0.13.0] - 2026-12-13
 
 ### Added
