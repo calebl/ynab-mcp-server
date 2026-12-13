@@ -12,7 +12,8 @@ export const inputSchema = {
   planId: z.string().optional().describe("The plan ID (optional, defaults to YNAB_PLAN_ID; budgetId is a deprecated alias)"),
   budgetId: z.string().optional().describe("Deprecated alias of planId (still accepted)"),
   days: z.number().int().min(1).max(365).optional().describe("How many days ahead to project (default: 30, max: 365)"),
-  accountIds: z.array(z.string()).min(1).optional().describe("Accounts to include, each an account name (e.g. \"checking\", matched loosely like the write tools' accountName) or an id from ynab_list_accounts. An id always wins; a name that matches two accounts equally is an error naming them. Defaults to every open on-budget account."),
+  // A single string is taken as a list of one: small models often send "checking" unwrapped.
+  accountIds: z.union([z.array(z.string()).min(1), z.string()]).optional().describe("Accounts to include, each an account name (e.g. \"checking\", matched loosely like the write tools' accountName) or an id from ynab_list_accounts; one account may be given as a plain string. An id always wins; a name that matches two accounts equally is an error naming them. Defaults to every open on-budget account."),
   limit: z.number().int().min(0).max(1000).optional().describe("Maximum number of events to return, earliest first (default: 100; 0 leaves them out). event_count, the running balance, low point and ending balance always cover every event."),
 };
 
@@ -20,7 +21,7 @@ interface BalanceForecastInput {
   planId?: string;
   budgetId?: string;
   days?: number;
-  accountIds?: string[];
+  accountIds?: string[] | string;
   limit?: number;
 }
 
@@ -173,7 +174,8 @@ export async function execute(input: BalanceForecastInput, api: ynab.API) {
     ]);
 
     const accounts = accountsResponse.data.accounts.filter((account) => !account.deleted);
-    const refs = input.accountIds ? resolveAccountRefs(input.accountIds, accounts) : undefined;
+    const accountIds = typeof input.accountIds === "string" ? [input.accountIds] : input.accountIds;
+    const refs = accountIds ? resolveAccountRefs(accountIds, accounts) : undefined;
     const chosen = new Set(refs?.map((ref) => ref.account.id));
     const included = refs
       ? accounts.filter((account) => chosen.has(account.id))

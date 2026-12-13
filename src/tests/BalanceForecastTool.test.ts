@@ -420,6 +420,17 @@ describe('BalanceForecastTool', () => {
       expect(response.low_point).toEqual({ date: '2026-02-01', balance: 100 });
     });
 
+    it('takes one account as a plain string, not wrapped in a list', async () => {
+      setScheduled([scheduled('rent', '2026-02-01', 'never', -900000)]);
+      expect(z.object(BalanceForecastTool.inputSchema).safeParse({ accountIds: 'checking' }).success).toBe(true);
+
+      const response = await forecast({ accountIds: 'checking' as any });
+
+      expect(response.accounts).toEqual(['Checking']);
+      expect(response.account_matches).toEqual([{ input: 'checking', account: 'Checking' }]);
+      expect(response.low_point).toEqual({ date: '2026-02-01', balance: 100 });
+    });
+
     it('takes a loose name, and mixes names and ids', async () => {
       // "card" is both the id of Credit Card and a word of its name: the id wins.
       const byId = await forecast({ accountIds: ['card', 'sav'] });
