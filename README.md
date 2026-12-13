@@ -780,8 +780,6 @@ See [LICENSE](./LICENSE).
 
 ## Star History
 
-If this server is useful to you, a star on GitHub helps other YNAB users find it.
-
 [![Star History Chart](https://api.star-history.com/chart?repos=calebl/ynab-mcp-server&type=date&legend=top-left)](https://www.star-history.com/?repos=calebl%2Fynab-mcp-server&type=date&legend=top-left)
 
 ## Not affiliated with YNAB
