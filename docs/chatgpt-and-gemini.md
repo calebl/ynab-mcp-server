@@ -3,7 +3,8 @@
 This page shows how to ask ChatGPT or Gemini about your [YNAB](https://www.ynab.com)
 budget with **ynab-mcp-server**, an open-source [MCP](https://modelcontextprotocol.io)
 server you run yourself. It also explains when YNAB's own hosted MCP server is
-the better choice.
+the better choice. For Claude and other assistants, see
+[How to use YNAB with Claude, ChatGPT or another AI assistant](./ynab-with-ai.md).
 
 > **Not YNAB's server.** ynab-mcp-server is a community project. It is not
 > affiliated with, endorsed by or supported by YNAB. See the

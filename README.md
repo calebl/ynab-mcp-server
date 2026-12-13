@@ -201,7 +201,9 @@ not affiliated with or endorsed by YNAB ([notice](#not-affiliated-with-ynab)).
 YNAB runs its own hosted
 [MCP server](https://support.ynab.com/en_us/mcp-S1wvNaXAMe) for Claude,
 ChatGPT and Gemini, where you sign in with your YNAB account. If you use one
-of those apps and want the quickest setup, start there. This server is for
+of those apps and want the quickest setup, start there.
+[How to use YNAB with Claude, ChatGPT or another AI assistant](./docs/ynab-with-ai.md)
+compares the two and shows how to connect each app. This server is for
 when you want:
 
 - **Open source and under your control.** MIT licensed, and it runs on your
