@@ -284,6 +284,9 @@ export const GitHubHandler = {
         const denied = new URL(authRequest.redirectUri);
         denied.searchParams.set("error", "access_denied");
         if (authRequest.state) denied.searchParams.set("state", authRequest.state);
+        // RFC 9207: the metadata advertises iss on every authorization response,
+        // errors included, and clients such as ChatGPT check it.
+        if (authRequest.issuer) denied.searchParams.set("iss", authRequest.issuer);
         return Response.redirect(denied.href, 302);
       }
 

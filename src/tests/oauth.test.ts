@@ -347,6 +347,7 @@ describe("Worker OAuth flow", () => {
       expect(completed.status).toBe(302);
       const location = completed.headers.get("location")!;
       expect(location.startsWith(`${redirectUri}?`)).toBe(true);
+      expect(new URL(location).searchParams.get("iss")).toBe(ORIGIN);
 
       const token = await exchange(env, clientId, redirectUri, new URL(location).searchParams.get("code")!);
       expect(token.status).toBe(200);
@@ -365,6 +366,7 @@ describe("Worker OAuth flow", () => {
       expect(location.origin + location.pathname).toBe(CLAUDE_CB);
       expect(location.searchParams.get("error")).toBe("access_denied");
       expect(location.searchParams.get("state")).toBe("client-state");
+      expect(location.searchParams.get("iss")).toBe(ORIGIN);
       expect(githubCalls).toEqual([]);
       expect(grants(env)).toEqual([]);
     });
