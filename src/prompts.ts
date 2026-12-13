@@ -102,8 +102,13 @@ function isDayCount(value: string): boolean {
   return /^\d{1,3}$/.test(value.trim()) && Number(value) >= 1 && Number(value) <= 365;
 }
 
+/**
+ * A whole number of months, 3 to 24. Two months hold only one full month
+ * besides the current one, so nothing could be compared and every category
+ * would read as steady.
+ */
 function isMonthCount(value: string): boolean {
-  return /^\d{1,2}$/.test(value.trim()) && Number(value) >= 2 && Number(value) <= 24;
+  return /^\d{1,2}$/.test(value.trim()) && Number(value) >= 3 && Number(value) <= 24;
 }
 
 const monthArg = z.string()
@@ -125,9 +130,9 @@ const daysArg = z.string()
   .describe("How many days ahead to look, 1 to 365 (optional; defaults to 30)");
 
 const monthsArg = z.string()
-  .refine(isMonthCount, "Use a whole number of months from 2 to 24.")
+  .refine(isMonthCount, "Use a whole number of months from 3 to 24.")
   .optional()
-  .describe("How many months to compare, 2 to 24 (optional; defaults to 6)");
+  .describe("How many months to compare, 3 to 24 (optional; defaults to 6)");
 
 /** Prompt text quotes user-given names as JSON strings, so quotes or newlines in them can't break the layout. */
 const quote = (value: string) => JSON.stringify(value.trim());

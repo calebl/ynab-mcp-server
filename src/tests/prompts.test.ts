@@ -184,7 +184,8 @@ describe("check-up prompts", () => {
     ["monthly-review", { month: `${Number(todayUtc().slice(0, 4)) + 1}-01` }, /no later than the current month/],
     ["cash-flow-check", { days: "0" }, /1 to 365/],
     ["cash-flow-check", { days: "a week" }, /1 to 365/],
-    ["spending-trends", { months: "1" }, /2 to 24/],
+    ["spending-trends", { months: "1" }, /3 to 24/],
+    ["spending-trends", { months: "2" }, /3 to 24/],
   ])("refuses %s with %j", async (name, args, message) => {
     const { client } = await connect();
     await expect(client.getPrompt({ name, arguments: args })).rejects.toThrow(message);
