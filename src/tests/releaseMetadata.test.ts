@@ -12,6 +12,7 @@ const manifest = readJson("mcpb/manifest.json");
 const marketplace = readJson(".claude-plugin/marketplace.json");
 const plugin = readJson("plugins/ynab-mcp-server/.claude-plugin/plugin.json");
 const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+const pluginReadme = readFileSync(new URL("../../plugins/ynab-mcp-server/README.md", import.meta.url), "utf8");
 
 describe("MCP registry metadata (server.json)", () => {
   const npmPackage = server.packages.find((p: { registryType: string }) => p.registryType === "npm");
@@ -87,6 +88,8 @@ describe("Claude Code plugin (.claude-plugin/marketplace.json and plugins/ynab-m
   it("lists the plugin in the repository's marketplace, by the install id the README gives", () => {
     expect(entry).toMatchObject({ name: pkg.name, source: "./plugins/ynab-mcp-server" });
     expect(readme).toContain(`/plugin install ${entry.name}@${marketplace.name}`);
+    expect(pluginReadme).toContain(`/plugin install ${entry.name}@${marketplace.name}`);
+    expect(pluginReadme).toContain(`claude plugin install ${entry.name}@${marketplace.name}`);
   });
 
   it("is named after the package", () => {
@@ -102,14 +105,15 @@ describe("Claude Code plugin (.claude-plugin/marketplace.json and plugins/ynab-m
 
   it("never pins a version ahead of package.json", () => {
     // The pin moves only after npm serves the release (RELEASING.md, step 4).
-    const parts = (v: string) => v.split(".").map(Number);
-    const [a, b] = [parts(plugin.version), parts(pkg.version)];
-    const cmp = a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+    // The plugin pin is always a plain x.y.z; package.json may carry a prerelease such as
+    // 0.13.0-rc.1, which comes before 0.13.0.
+    const [core, pre] = pkg.version.split("-");
+    const [a, b] = [plugin.version.split(".").map(Number), core.split(".").map(Number)];
+    const cmp = a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || (pre ? 1 : 0);
     expect(cmp, `plugin ${plugin.version} is ahead of package.json ${pkg.version}`).toBeLessThanOrEqual(0);
   });
 
   it("names the pinned version in both READMEs", () => {
-    const pluginReadme = readFileSync(new URL("../../plugins/ynab-mcp-server/README.md", import.meta.url), "utf8");
     expect(readme).toContain(`npx -y ${pkg.name}@${plugin.version}`);
     expect(pluginReadme).toContain(`npx -y ${pkg.name}@${plugin.version}`);
   });

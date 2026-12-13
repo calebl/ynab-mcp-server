@@ -22,11 +22,13 @@ Inside Claude Code:
 
 Claude Code then asks for your YNAB Personal Access Token (YNAB → Account
 Settings → Developer Settings → New Token), masks it as you type, and keeps it
-in its credential store, not in a settings file. Nothing else is needed: ask
+in its credential store, not in a settings file. The plugin runs the server
+with `npx`, so you also need [Node.js](https://nodejs.org) 22 or 24+. Then ask
 *"What are my YNAB plans?"* to check it is connected.
 
-From a shell, run the same two steps as `claude plugin marketplace add` and
-`claude plugin install`, then set the token with
+From a shell, the same two steps are
+`claude plugin marketplace add calebl/ynab-mcp-server` and
+`claude plugin install ynab-mcp-server@ynab-mcp-server`; then set the token with
 `/plugin configure ynab-mcp-server@ynab-mcp-server` inside Claude Code. Until
 the token is set, the server doesn't start.
 

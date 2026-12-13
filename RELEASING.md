@@ -9,7 +9,7 @@ A release goes out in four places, in this order:
 
 ## 1. Prepare the release pull request
 
-Bump the version to the same value in every place that carries it:
+Bump the version to the same value in every place that carries it, except the Claude Code plugin in `plugins/ynab-mcp-server/`, which moves only after npm serves the release (step 4):
 
 - `package.json` (`version`) and `package-lock.json` (`npm version <new> --no-git-tag-version` does both)
 - `src/index.ts` and `src/worker/mcp.ts` (the server's reported version) and `src/tests/worker.test.ts`
