@@ -35,8 +35,8 @@ plan built into the package: about 13 months of paychecks, bills,
 subscriptions and everyday spending, with dates that move with today. Nothing
 is sent to YNAB. The tools that would change data are listed so you can see
 them, but each one refuses, and every answer says the figures are made up.
-You need [Node.js](https://nodejs.org) 22 or 24+ and a version of this
-package newer than 0.13.0.
+You need [Node.js](https://nodejs.org) 22 or 24+ and version 0.13.0 or newer of
+this package (`npx -y` fetches the newest).
 
 **Claude Code**:
 
