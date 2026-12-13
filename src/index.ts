@@ -4,6 +4,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import * as ynab from "ynab";
 
 import { isReadOnly, registerAll } from "./registry.js";
+import { registerPrompts } from "./prompts.js";
 
 const server = new McpServer({
   name: "ynab-mcp-server",
@@ -15,6 +16,7 @@ const api = new ynab.API(process.env.YNAB_API_TOKEN || "");
 
 const readOnly = isReadOnly(process.env.YNAB_READ_ONLY);
 registerAll(server, api, { readOnly });
+registerPrompts(server);
 
 // Start the server
 async function main() {
