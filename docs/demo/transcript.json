@@ -1,11 +1,11 @@
 {
   "note": "Sample data: a made-up plan served by scripts/demo/mock-ynab.mjs. Not a real budget. Regenerate with scripts/demo/record.mjs; dates move with the day it runs.",
-  "generated_on": "2026-12-12",
+  "generated_on": "2026-12-13",
   "server": {
     "name": "ynab-mcp-server",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
-  "tool_count": 13,
+  "tool_count": 14,
   "calls": [
     {
       "question": "Where is my money going, and what is climbing?",
@@ -17,9 +17,9 @@
       },
       "reply": {
         "since_date": "2026-09-01",
-        "until_date": "2026-12-12",
-        "total_spent": 11737.32,
-        "transaction_count": 134,
+        "until_date": "2026-12-13",
+        "total_spent": 11556.68,
+        "transaction_count": 138,
         "months": [
           "2026-09-01",
           "2026-10-01",
@@ -36,7 +36,7 @@
             "total": 6600,
             "transaction_count": 4,
             "average": 1650,
-            "share_of_total": 56.23,
+            "share_of_total": 57.11,
             "average_monthly": 1650,
             "change_pct": 0,
             "monthly_totals": [
@@ -48,77 +48,77 @@
           },
           {
             "name": "Groceries",
-            "total": 2019.09,
+            "total": 1909.5,
             "transaction_count": 23,
-            "average": 87.79,
-            "share_of_total": 17.2,
-            "average_monthly": 586.12,
-            "change_pct": -11.84,
+            "average": 83.02,
+            "share_of_total": 16.52,
+            "average_monthly": 584.59,
+            "change_pct": 22.09,
             "monthly_totals": [
-              600.56,
-              619.83,
-              537.96,
-              260.74
+              549.28,
+              539.73,
+              664.77,
+              155.72
             ]
           },
           {
             "name": "Dining Out",
-            "total": 823.74,
-            "transaction_count": 50,
-            "average": 16.47,
-            "share_of_total": 7.02,
-            "average_monthly": 250.53,
-            "change_pct": 52.7,
+            "total": 871.07,
+            "transaction_count": 54,
+            "average": 16.13,
+            "share_of_total": 7.54,
+            "average_monthly": 248.79,
+            "change_pct": 54.28,
             "monthly_totals": [
-              218.44,
-              207.75,
-              325.39,
-              72.16
-            ]
-          },
-          {
-            "name": "Shopping",
-            "total": 678.57,
-            "transaction_count": 12,
-            "average": 56.55,
-            "share_of_total": 5.78,
-            "average_monthly": 219.82,
-            "change_pct": 51.45,
-            "monthly_totals": [
-              183.18,
-              192.11,
-              284.18,
-              19.1
+              223.02,
+              198.32,
+              325.03,
+              124.7
             ]
           },
           {
             "name": "Utilities",
-            "total": 621.01,
+            "total": 629.15,
             "transaction_count": 8,
-            "average": 77.63,
-            "share_of_total": 5.29,
-            "average_monthly": 155.83,
-            "change_pct": -0.15,
+            "average": 78.64,
+            "share_of_total": 5.44,
+            "average_monthly": 157.27,
+            "change_pct": -1.33,
             "monthly_totals": [
-              157.13,
-              154.68,
-              155.67,
-              153.53
+              158.33,
+              157.61,
+              155.87,
+              157.34
+            ]
+          },
+          {
+            "name": "Shopping",
+            "total": 560.68,
+            "transaction_count": 13,
+            "average": 43.13,
+            "share_of_total": 4.85,
+            "average_monthly": 150.56,
+            "change_pct": 130.7,
+            "monthly_totals": [
+              98.16,
+              111.58,
+              241.93,
+              109.01
             ]
           },
           {
             "name": "Gas & Transit",
-            "total": 507.5,
-            "transaction_count": 17,
-            "average": 29.85,
+            "total": 498.87,
+            "transaction_count": 16,
+            "average": 31.18,
             "share_of_total": 4.32,
-            "average_monthly": 152.92,
-            "change_pct": 0.15,
+            "average_monthly": 148.4,
+            "change_pct": -2,
             "monthly_totals": [
-              147.18,
-              158.51,
-              153.07,
-              48.74
+              154.48,
+              144.32,
+              146.41,
+              53.66
             ]
           }
         ]
@@ -129,9 +129,9 @@
       "tool": "ynab_detect_recurring",
       "arguments": {},
       "reply": {
-        "since_date": "2025-12-12",
+        "since_date": "2025-12-13",
         "count": 10,
-        "annual_cost_active": 23388,
+        "annual_cost_active": 23433.72,
         "recurring": [
           {
             "payee_name": "Maple Street Apartments",
@@ -154,9 +154,9 @@
             "cadence": "monthly",
             "occurrences": 12,
             "charges": 12,
-            "typical_amount": 95.47,
-            "latest_amount": 93.53,
-            "annual_cost": 1122.36,
+            "typical_amount": 97.27,
+            "latest_amount": 97.34,
+            "annual_cost": 1168.08,
             "first_date": "2026-01-08",
             "last_date": "2026-12-08",
             "next_expected_date": "2027-01-08",
@@ -182,12 +182,12 @@
             "payee_name": "Lakeside Internet",
             "category_name": "Utilities",
             "cadence": "monthly",
-            "occurrences": 13,
-            "charges": 13,
+            "occurrences": 12,
+            "charges": 12,
             "typical_amount": 60,
             "latest_amount": 60,
             "annual_cost": 720,
-            "first_date": "2025-12-12",
+            "first_date": "2026-01-12",
             "last_date": "2026-12-12",
             "next_expected_date": "2027-01-12",
             "possibly_lapsed": false,
@@ -293,8 +293,8 @@
         "days": 30
       },
       "reply": {
-        "from_date": "2026-12-12",
-        "until_date": "2027-01-11",
+        "from_date": "2026-12-13",
+        "until_date": "2027-01-12",
         "accounts": [
           "Checking",
           "Savings",
@@ -303,20 +303,12 @@
         "starting_balance": 2427.79,
         "ending_balance": 4875.79,
         "low_point": {
-          "date": "2026-12-21",
-          "balance": 1762.79
+          "date": "2026-12-22",
+          "balance": 1822.79
         },
         "event_count": 8,
         "events_truncated": false,
         "events": [
-          {
-            "date": "2026-12-12",
-            "payee_name": "Lakeside Internet",
-            "category_name": "Utilities",
-            "account_name": "Visa",
-            "scheduled_transaction_id": "sched-sample-internet",
-            "amount": -60
-          },
           {
             "date": "2026-12-18",
             "payee_name": "Bluecell Mobile",
@@ -326,7 +318,7 @@
             "amount": -65
           },
           {
-            "date": "2026-12-21",
+            "date": "2026-12-22",
             "payee_name": "Harbor Auto Insurance",
             "category_name": "Car Insurance",
             "account_name": "Checking",
@@ -372,35 +364,43 @@
             "account_name": "Checking",
             "scheduled_transaction_id": "sched-sample-payroll",
             "amount": 2450
+          },
+          {
+            "date": "2027-01-12",
+            "payee_name": "Lakeside Internet",
+            "category_name": "Utilities",
+            "account_name": "Visa",
+            "scheduled_transaction_id": "sched-sample-internet",
+            "amount": -60
           }
         ],
         "running_balance": [
           {
-            "date": "2026-12-12",
-            "balance": 2367.79
-          },
-          {
             "date": "2026-12-18",
-            "balance": 2302.79
+            "balance": 2362.79
           },
           {
-            "date": "2026-12-21",
-            "balance": 1762.79
+            "date": "2026-12-22",
+            "balance": 1822.79
           },
           {
             "date": "2026-12-25",
-            "balance": 4212.79
+            "balance": 4272.79
           },
           {
             "date": "2027-01-01",
-            "balance": 2562.79
+            "balance": 2622.79
           },
           {
             "date": "2027-01-03",
-            "balance": 2523.79
+            "balance": 2583.79
           },
           {
             "date": "2027-01-08",
+            "balance": 4935.79
+          },
+          {
+            "date": "2027-01-12",
             "balance": 4875.79
           }
         ],
@@ -416,51 +416,53 @@
       "reply": {
         "month_count": 6,
         "total_income": 29400,
-        "total_spent": 18021.08,
-        "net": 11378.92,
-        "average_monthly_net": 1896.49,
+        "total_spent": 17830.63,
+        "net": 11569.37,
+        "average_monthly_net": 2284.16,
+        "average_months": 5,
         "months": [
           {
             "month": "2026-07-01",
             "income": 4900,
-            "spent": 3048.65,
-            "net": 1851.35,
-            "budgeted": 3150
+            "spent": 3092.38,
+            "net": 1807.62,
+            "budgeted": 3200
           },
           {
             "month": "2026-08-01",
             "income": 4900,
-            "spent": 3235.11,
-            "net": 1664.89,
-            "budgeted": 3350
+            "spent": 3181.57,
+            "net": 1718.43,
+            "budgeted": 3300
           },
           {
             "month": "2026-09-01",
             "income": 4900,
-            "spent": 3101.96,
-            "net": 1798.04,
-            "budgeted": 3200
+            "spent": 2978.74,
+            "net": 1921.26,
+            "budgeted": 3100
           },
           {
             "month": "2026-10-01",
             "income": 7350,
-            "spent": 3128.35,
-            "net": 4221.65,
-            "budgeted": 3250
+            "spent": 2947.03,
+            "net": 4402.97,
+            "budgeted": 3050
           },
           {
             "month": "2026-11-01",
             "income": 4900,
-            "spent": 3251.74,
-            "net": 1648.26,
-            "budgeted": 3350
+            "spent": 3329.48,
+            "net": 1570.52,
+            "budgeted": 3450
           },
           {
             "month": "2026-12-01",
             "income": 2450,
-            "spent": 2255.27,
-            "net": 194.73,
-            "budgeted": 2350
+            "spent": 2301.43,
+            "net": 148.57,
+            "budgeted": 2400,
+            "partial": true
           }
         ]
       }

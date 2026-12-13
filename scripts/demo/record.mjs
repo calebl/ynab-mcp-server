@@ -170,10 +170,9 @@ function formatForecast(r) {
 
 function formatCashFlow(r) {
   const max = Math.max(...r.months.map((m) => Math.abs(m.net)));
-  const current = new Date().toISOString().slice(0, 7);
   const lines = [[[`  ${pad("Month", 10)}`, "head"], [lpad("income", 11), "head"], [lpad("spent", 11), "head"], [lpad("net", 12), "head"]]];
   for (const m of r.months) {
-    const running = m.month.slice(0, 7) === current;
+    const running = m.partial === true;
     lines.push([
       [`  ${pad(`${monthName(m.month)} ${m.month.slice(0, 4)}${running ? "*" : ""}`, 10)}`, ""],
       [lpad(money(m.income), 11), ""],
@@ -183,8 +182,12 @@ function formatCashFlow(r) {
     ]);
   }
   lines.push([]);
-  lines.push([[`  ${r.month_count} months: income $${money(r.total_income)} · spent $${money(r.total_spent)} · net ${signed(r.net, "$")} (${signed(r.average_monthly_net, "$")} a month)`, "dim"]]);
-  lines.push([["  Uses YNAB's own monthly totals. * month still running.", "dim"]]);
+  // The server averages full months only, leaving out the running month.
+  const fullOnly = r.average_months < r.month_count;
+  const over = fullOnly ? ` over the ${r.average_months} full month${r.average_months === 1 ? "" : "s"}` : "";
+  lines.push([[`  ${r.month_count} months: income $${money(r.total_income)} · spent $${money(r.total_spent)} · net ${signed(r.net, "$")}`, "dim"]]);
+  lines.push([[`  Average ${signed(r.average_monthly_net, "$")} a month${over}.`, "dim"]]);
+  lines.push([[`  Uses YNAB's own monthly totals. * month still running${fullOnly ? ", left out of the average" : ""}.`, "dim"]]);
   return lines;
 }
 
