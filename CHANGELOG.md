@@ -17,6 +17,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ynab_balance_forecast` takes account names as well as ids in `accountIds` (e.g. `["checking"]`), and `ynab_get_transactions` and `ynab_list_scheduled_transactions` take a name in `accountId`. Names are scored like the write tools' `accountName`, ignoring case and spacing; a value equal to an account's id always wins, an id-shaped value is never read as a name, and among equally good matches an open account beats a closed one. A name that still matches two accounts equally, or matches none, is an error that names the candidates or lists the accounts. When a name was used, the response says which account it was taken to mean (`account_matches` or `account_match`). An id-shaped `accountId` costs no extra request.
 - A `planId` that is just the name of the setting (`YNAB_PLAN_ID`, `$YNAB_PLAN_ID`, `<YNAB_PLAN_ID>` and the like, or `YNAB_BUDGET_ID`) now means the configured default plan, in every tool. With no default plan configured it is refused with a message saying to pass an id from `ynab_list_plans`, instead of reaching YNAB as an id that does not exist.
 
+### Added
+- A **Deploy to Cloudflare** button for the remote Worker, with a five-step guide in [docs/deploy-to-cloudflare.md](./docs/deploy-to-cloudflare.md). `wrangler.toml` is the button's config (GitHub sign-in, `OAUTH_KV` created on deploy, write tools off, grants only to claude.ai and loopback clients), and `.dev.vars.example` lists the four secrets it asks for. A local `wrangler.jsonc` from the manual route still takes precedence.
+- The Worker's home page shows its GitHub callback and `/mcp` connector addresses and, until setup is finished, which settings are still missing, by name only.
+
+### Changed
+- With GitHub sign-in, the Worker now fails closed while `YNAB_API_TOKEN`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` or `ALLOWED_GITHUB_LOGIN` is unset or blank: every request but the home page gets a 500, including `/mcp`, token refreshes and client registration, so no grant can be issued, refreshed or used. Before, only the sign-in pages checked them, and `YNAB_API_TOKEN` not at all. `ALLOWED_GITHUB_LOGIN` must look like a GitHub username (letters, digits, hyphens and underscores); surrounding whitespace and a leading `@` are ignored, and a value with spaces, an `@` inside, or `<` `>`, such as an email or a `<placeholder>`, counts as unset.
+- `/mcp` now also checks that the caller's token was granted to the login `ALLOWED_GITHUB_LOGIN` names now (ignoring case), so changing that setting cuts off tokens issued to the previous account.
+
 ## [0.12.0] - 2026-12-03
 
 ### Added

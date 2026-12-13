@@ -1,0 +1,16 @@
+# Secrets the remote Worker needs for GitHub sign-in. The "Deploy to
+# Cloudflare" button asks for each of these (guide:
+# docs/deploy-to-cloudflare.md). For `npm run dev:worker`, copy this file to
+# .dev.vars, which git ignores, and fill it in.
+#
+# Until all four are set, the Worker refuses every sign-in.
+
+# Your YNAB Personal Access Token: YNAB → Account Settings → Developer Settings.
+YNAB_API_TOKEN=
+
+# From the GitHub OAuth app you create for this server.
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+
+# Your GitHub username. Only this account can sign in.
+ALLOWED_GITHUB_LOGIN=

@@ -1,0 +1,32 @@
+# Configuration for the "Deploy to Cloudflare" button.
+# Guide: docs/deploy-to-cloudflare.md
+#
+# The button copies this repository into your own GitHub account, creates the
+# OAUTH_KV namespace below in your Cloudflare account, asks for the secrets
+# listed in .dev.vars.example, and deploys with GitHub sign-in in front.
+#
+# Deploying by hand instead? Follow DEPLOY.md: it has you copy
+# wrangler.example.jsonc to a git-ignored wrangler.jsonc, which Wrangler reads
+# in preference to this file, so a local wrangler.jsonc keeps working as is.
+
+name = "ynab-mcp-server"
+main = "src/worker/index.ts"
+compatibility_date = "2026-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+# OAuth clients, grants and pending sign-ins. No id: Cloudflare creates the
+# namespace in your account when you deploy.
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+
+[vars]
+# Write tools are off. Change to "false" to let your assistant create, edit
+# and delete YNAB transactions, categories and other records.
+YNAB_READ_ONLY = "true"
+# Sign-in grants go only to claude.ai and loopback (local) clients. To connect
+# another remote MCP client, add its callback URL here, or clear the value to
+# rely on the approval page alone. See DEPLOY.md, "Restricting redirects".
+ALLOWED_REDIRECT_URIS = "https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback"

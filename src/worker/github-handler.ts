@@ -103,8 +103,85 @@ async function takePending(env: HandlerEnv, key: string, session: string | undef
   return pending;
 }
 
+/**
+ * A GitHub username: letters, digits, hyphens and (for Enterprise Managed
+ * Users, `handle_shortcode`) underscores, not starting with either. Blanks,
+ * spaces, emails and `<placeholders>` never match.
+ */
+const GITHUB_LOGIN_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/;
+
+/**
+ * Reads ALLOWED_GITHUB_LOGIN, ignoring surrounding whitespace and a leading
+ * "@". Returns undefined unless the value can be a GitHub username.
+ */
+export function parseAllowedLogin(value: string | undefined): string | undefined {
+  const login = (value ?? "").trim().replace(/^@/, "");
+  return GITHUB_LOGIN_PATTERN.test(login) ? login : undefined;
+}
+
+/** The settings GitHub sign-in needs, in the order the setup guide sets them. */
+export const GITHUB_SIGN_IN_SETTINGS = [
+  "YNAB_API_TOKEN",
+  "GITHUB_CLIENT_ID",
+  "GITHUB_CLIENT_SECRET",
+  "ALLOWED_GITHUB_LOGIN",
+] as const;
+
+type GitHubSignInSetting = (typeof GITHUB_SIGN_IN_SETTINGS)[number];
+
+/**
+ * The GitHub sign-in settings that are absent, blank, or (for
+ * ALLOWED_GITHUB_LOGIN) not a GitHub username. While any is listed, the Worker
+ * refuses every sign-in, so a deployment with a skipped setting stays closed.
+ */
+export function missingGitHubSettings(env: WorkerEnv): GitHubSignInSetting[] {
+  return GITHUB_SIGN_IN_SETTINGS.filter((name) =>
+    name === "ALLOWED_GITHUB_LOGIN" ? !parseAllowedLogin(env[name]) : !env[name]?.trim(),
+  );
+}
+
 function missingSetting(name: string) {
   return html(`<h1>Server not configured</h1><p>GitHub sign-in needs <code>${name}</code>.</p>`, 500);
+}
+
+const SETTING_HINTS: Record<GitHubSignInSetting, string> = {
+  YNAB_API_TOKEN: "your YNAB Personal Access Token, from YNAB → Account Settings → Developer Settings",
+  GITHUB_CLIENT_ID: "the Client ID of your GitHub OAuth app",
+  GITHUB_CLIENT_SECRET: "a client secret generated in that GitHub OAuth app",
+  ALLOWED_GITHUB_LOGIN: "your GitHub username: the only account that can sign in",
+};
+
+const SETUP_GUIDE_URL = "https://github.com/calebl/ynab-mcp-server/blob/main/docs/deploy-to-cloudflare.md";
+
+/**
+ * The page at `/`: the addresses to paste into the GitHub OAuth app and the
+ * MCP client and, while setup is unfinished, which settings are still
+ * missing. It names settings, never their values.
+ */
+function homePage(request: Request, missing: GitHubSignInSetting[]) {
+  const origin = escapeHtml(new URL(request.url).origin);
+  const setup =
+    missing.length === 0
+      ? "<p>This is a private remote MCP server. Add it as a custom connector in your MCP client; " +
+        "the connector will walk you through approval and GitHub sign-in.</p>"
+      : `<h2>Setup isn't finished</h2>` +
+        `<p>Until these are set, this server refuses every sign-in:</p><ul>` +
+        missing.map((name) => `<li><code>${name}</code>: ${escapeHtml(SETTING_HINTS[name])}</li>`).join("") +
+        `</ul><p>Add each one in the Cloudflare dashboard: <strong>Workers &amp; Pages</strong> → this Worker → ` +
+        `<strong>Settings</strong> → <strong>Variables and Secrets</strong> → <strong>Add</strong>, type ` +
+        `<strong>Secret</strong>, then deploy. Reload this page once it's done.</p>` +
+        `<p>Step-by-step: <a href="${SETUP_GUIDE_URL}">setup guide</a>.</p>`;
+  const body =
+    `<h1>YNAB MCP server</h1>` +
+    setup +
+    `<h2>Addresses</h2>` +
+    `<p>GitHub OAuth app, <strong>Authorization callback URL</strong>:</p><p><code>${origin}/callback</code></p>` +
+    `<p>MCP connector URL, for claude.ai or another MCP client:</p><p><code>${origin}/mcp</code></p>`;
+  return html(body, 200, {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+    "x-frame-options": "DENY",
+  });
 }
 
 const REDIRECT_REFUSED =
@@ -148,18 +225,25 @@ function approvalPage(env: HandlerEnv, authRequest: AuthRequest, clientName: str
  * pending request lives in OAUTH_KV and is bound to the browser by a session
  * cookie; nothing the client or GitHub sends back is trusted as the request.
  *
- * Only the login named by ALLOWED_GITHUB_LOGIN is granted. Every other GitHub
+ * Only the login named by ALLOWED_GITHUB_LOGIN is granted, and nothing is
+ * granted while any of GITHUB_SIGN_IN_SETTINGS is missing. Every other GitHub
  * account is refused, because a grant here means full read/write access to
  * every plan available through YNAB_API_TOKEN.
  */
 export const GitHubHandler = {
   async fetch(request: Request, env: HandlerEnv): Promise<Response> {
-    const { GITHUB_CLIENT_ID: clientId, GITHUB_CLIENT_SECRET: clientSecret, ALLOWED_GITHUB_LOGIN: allowedLogin } = env;
-    if (!clientId) return missingSetting("GITHUB_CLIENT_ID");
-    if (!clientSecret) return missingSetting("GITHUB_CLIENT_SECRET");
-    if (!allowedLogin) return missingSetting("ALLOWED_GITHUB_LOGIN");
-
     const url = new URL(request.url);
+    const missing = missingGitHubSettings(env);
+
+    if (url.pathname === "/" && request.method === "GET") {
+      return homePage(request, missing);
+    }
+    // Fail closed: with any setting absent, blank or malformed, no sign-in starts or completes.
+    if (missing.length > 0) return missingSetting(missing[0]);
+    const clientId = env.GITHUB_CLIENT_ID!.trim();
+    const clientSecret = env.GITHUB_CLIENT_SECRET!.trim();
+    const allowedLogin = parseAllowedLogin(env.ALLOWED_GITHUB_LOGIN)!;
+
     const allowedRedirects = parseAllowedRedirectUris(env.ALLOWED_REDIRECT_URIS);
 
     if (url.pathname === "/authorize" && request.method === "GET") {
@@ -296,13 +380,6 @@ export const GitHubHandler = {
       });
 
       return Response.redirect(redirectTo, 302);
-    }
-
-    if (url.pathname === "/") {
-      return html(
-        "<h1>YNAB MCP server</h1><p>This is a private remote MCP server. Add it as a custom connector in your MCP client; " +
-          "the connector will walk you through approval and GitHub sign-in.</p>",
-      );
     }
 
     return html("<h1>Not found</h1>", 404);
