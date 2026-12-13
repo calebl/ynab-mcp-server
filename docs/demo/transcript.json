@@ -1,11 +1,11 @@
 {
-  "note": "Sample data: a made-up plan served by scripts/demo/mock-ynab.mjs. Not a real budget. Regenerate with scripts/demo/record.mjs; dates move with the day it runs.",
+  "note": "Sample data: a made-up plan served by the server's sample mode (--sample, src/sample/). Not a real budget. Regenerate with scripts/demo/record.mjs; dates move with the day it runs.",
   "generated_on": "2026-12-13",
   "server": {
     "name": "ynab-mcp-server",
     "version": "0.13.0"
   },
-  "tool_count": 14,
+  "tool_count": 29,
   "calls": [
     {
       "question": "Where is my money going, and what is climbing?",
@@ -18,8 +18,8 @@
       "reply": {
         "since_date": "2026-09-01",
         "until_date": "2026-12-13",
-        "total_spent": 11556.68,
-        "transaction_count": 138,
+        "total_spent": 11595.15,
+        "transaction_count": 139,
         "months": [
           "2026-09-01",
           "2026-10-01",
@@ -29,14 +29,14 @@
         "full_month_count": 3,
         "last_full_month": "2026-11-01",
         "change_compares": "2026-11-01 against the mean of 2 earlier full month(s)",
-        "category_count": 9,
+        "category_count": 10,
         "categories": [
           {
             "name": "Rent",
             "total": 6600,
             "transaction_count": 4,
             "average": 1650,
-            "share_of_total": 57.11,
+            "share_of_total": 56.92,
             "average_monthly": 1650,
             "change_pct": 0,
             "monthly_totals": [
@@ -51,7 +51,7 @@
             "total": 1909.5,
             "transaction_count": 23,
             "average": 83.02,
-            "share_of_total": 16.52,
+            "share_of_total": 16.47,
             "average_monthly": 584.59,
             "change_pct": 22.09,
             "monthly_totals": [
@@ -66,7 +66,7 @@
             "total": 871.07,
             "transaction_count": 54,
             "average": 16.13,
-            "share_of_total": 7.54,
+            "share_of_total": 7.51,
             "average_monthly": 248.79,
             "change_pct": 54.28,
             "monthly_totals": [
@@ -81,7 +81,7 @@
             "total": 629.15,
             "transaction_count": 8,
             "average": 78.64,
-            "share_of_total": 5.44,
+            "share_of_total": 5.43,
             "average_monthly": 157.27,
             "change_pct": -1.33,
             "monthly_totals": [
@@ -96,7 +96,7 @@
             "total": 560.68,
             "transaction_count": 13,
             "average": 43.13,
-            "share_of_total": 4.85,
+            "share_of_total": 4.84,
             "average_monthly": 150.56,
             "change_pct": 130.7,
             "monthly_totals": [
@@ -111,7 +111,7 @@
             "total": 498.87,
             "transaction_count": 16,
             "average": 31.18,
-            "share_of_total": 4.32,
+            "share_of_total": 4.3,
             "average_monthly": 148.4,
             "change_pct": -2,
             "monthly_totals": [
@@ -416,52 +416,52 @@
       "reply": {
         "month_count": 6,
         "total_income": 29400,
-        "total_spent": 17830.63,
-        "net": 11569.37,
-        "average_monthly_net": 2284.16,
+        "total_spent": 20669.1,
+        "net": 8730.9,
+        "average_monthly_net": 1724.16,
         "average_months": 5,
         "months": [
           {
             "month": "2026-07-01",
             "income": 4900,
-            "spent": 3092.38,
-            "net": 1807.62,
-            "budgeted": 3200
+            "spent": 5892.38,
+            "net": -992.38,
+            "budgeted": 4850
           },
           {
             "month": "2026-08-01",
             "income": 4900,
             "spent": 3181.57,
             "net": 1718.43,
-            "budgeted": 3300
+            "budgeted": 4850
           },
           {
             "month": "2026-09-01",
             "income": 4900,
             "spent": 2978.74,
             "net": 1921.26,
-            "budgeted": 3100
+            "budgeted": 4850
           },
           {
             "month": "2026-10-01",
             "income": 7350,
             "spent": 2947.03,
             "net": 4402.97,
-            "budgeted": 3050
+            "budgeted": 7300
           },
           {
             "month": "2026-11-01",
             "income": 4900,
             "spent": 3329.48,
             "net": 1570.52,
-            "budgeted": 3450
+            "budgeted": 4850
           },
           {
             "month": "2026-12-01",
             "income": 2450,
-            "spent": 2301.43,
-            "net": 148.57,
-            "budgeted": 2400,
+            "spent": 2339.9,
+            "net": 110.1,
+            "budgeted": 4754,
             "partial": true
           }
         ]
