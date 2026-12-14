@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- An error whose `error` field is `null` (`{ error: null }`) now turns into an error message, instead of throwing a `TypeError` while the message is built.
+
 ## [0.13.0] - 2026-12-14
 
 ### Added
