@@ -17,7 +17,11 @@ On 12 and 13 December 2026, on Linux (4 CPU cores, 16 GB of memory, no GPU):
   from Ollama's official Docker image, started by hand with `ollama serve`;
 - [`ollmcp`](https://github.com/jonigl/mcp-client-for-ollama) 0.35.1, an
   open-source terminal chat app for Ollama that can use MCP servers;
-- `ynab-mcp-server` 0.12.0 from npm, in its default read-only mode;
+- `ynab-mcp-server` 0.12.0 from npm, in its default read-only mode, and for
+  the later runs noted below a development build that takes account names, a
+  change released in 0.13.0. Neither offered `ynab_year_in_review`, which came
+  in 0.13.0, so the model saw 13 tools, not today's 14. The model runs were
+  not repeated on 0.13.0 or later;
 - the model Qwen3 4B Instruct 2507 (Q4_K_M), imported into Ollama from a
   GGUF file (see the note under "Which models work").
 
@@ -33,12 +37,17 @@ You need a YNAB personal access token (YNAB: **Account Settings** →
 
 1. **Install Ollama** from [ollama.com/download](https://ollama.com/download).
 
-2. **Give the model room for the tool list.** The server's read-only
-   tools and a question take about 4,000 tokens before any answer, and
-   Ollama's default context on a machine without a large GPU is 4,096 tokens.
-   With that default the first tool call fit, but the next turn, carrying the
-   tool's result, was refused: `request (5135 tokens) exceeds the available
-   context size (4096 tokens)`. Give Ollama a bigger context, and turn its
+2. **Give the model room for the tool list.** On 0.12.0 the server's
+   read-only tools and a question took about 4,000 tokens before any answer,
+   and Ollama's default context on a machine without a large GPU is 4,096
+   tokens. With that default the first tool call fit, but the next turn,
+   carrying the tool's result, was refused: `request (5135 tokens) exceeds the
+   available context size (4096 tokens)`. The tool list is longer now: on
+   14 December 2026 the read-only tool list the server sends measured about
+   38,200 characters, against about 29,600 on 0.12.0, so expect roughly 5,000
+   tokens before the first answer. That figure is scaled from the size of the
+   list, not counted by a model, so the default 4,096 tokens is likely too
+   small even for the first question. Give Ollama a bigger context, and turn its
    cloud features off (see [What leaves your computer](#what-leaves-your-computer)).
 
    After installing, Ollama is usually already running: as a background
@@ -114,9 +123,9 @@ You need a YNAB personal access token (YNAB: **Account Settings** →
    ollmcp -j ynab-local.json -m qwen3:4b-instruct-2507-q4_K_M
    ```
 
-   It lists the 14 YNAB tools it found. Ask a question in plain words. Before
-   each tool call it shows the tool and its arguments and asks you to approve
-   it; type `y`.
+   It lists the YNAB tools it found (14 from 0.13.0 on). Ask a question in
+   plain words. Before each tool call it shows the tool and its arguments and
+   asks you to approve it; type `y`.
 
 ## What it looked like
 
@@ -153,8 +162,9 @@ and its answer matched what the tool returned.
 | Qwen3 1.7B, `qwen3:1.7b` | wrong | wrong | wrong |
 | Llama 3.2 3B, `llama3.2:3b` | wrong | not asked | not asked |
 
-The checking column was run before the server took account names. Once
-`ynab_balance_forecast` accepted a name such as `"checking"`, the same
+The checking column was run on 0.12.0, before the server took account names.
+Once `ynab_balance_forecast` accepted a name such as `"checking"` (in a
+development build of what became 0.13.0), the same
 question, asked three more times, got checking's real low point ($450.27 on
 22 December in the sample budget) from Qwen3 4B every time, and from Qwen3
 1.7B in its one run. The models still judged the number oddly: Qwen3 4B said

@@ -30,13 +30,15 @@ Put temporary probes, scratch tests and generated output under `/tmp` or a gitig
 This is a **Model Context Protocol (MCP) server** that provides AI tools for interacting with YNAB (You Need A Budget) plans. Built with `@modelcontextprotocol/sdk`.
 
 ### Core Structure
-- **Tool registry**: `src/registry.ts` - the single list of tools, shared by every entry point
+- **Tool registry**: `src/registry.ts` - the single list of tools, shared by all four entry points below
 - **stdio entry**: `src/index.ts` - local server for Claude Code / Claude Desktop
 - **HTTP entry**: `src/http.ts` (server in `src/httpServer.ts`) - stateless streamable HTTP for self-hosting behind a proxy or gateway; no auth of its own, so it refuses foreign `Origin` (and foreign `Host` on loopback) against DNS rebinding
 - **Worker entry**: `src/worker/` - Cloudflare Worker serving the same tools over HTTP behind GitHub OAuth or Cloudflare Access (see `DEPLOY.md`)
 - **Public demo Worker**: `src/worker/demo/` with `wrangler.demo.toml` - the sample plan for anyone, no sign-in, no token, no outbound requests (see `docs/public-demo.md`); kept apart from the real Worker
 - **Auto-budget service**: `src/worker/autobudget/` - Worker-only scheduled job and its MCP tools, with D1 schema in `migrations/` (see `DEPLOY.md`)
 - **Tools**: `src/tools/*.ts` - Each tool is a separate module exporting `name`, `description`, `inputSchema`, and `execute` function
+- **Prompts**: `src/prompts.ts` - the ready-made check-ups (`monthly-review` and others) served as MCP prompts by every entry point; they name only read tools
+- **Sample mode**: `src/sample/` - `--sample` / `YNAB_SAMPLE_DATA=true` swap in a YNAB client that answers the API's GET routes from a made-up plan (`sampleApi.ts`, `samplePlan.ts`); write tools refuse, and the public demo Worker serves the same plan. A read tool that calls a route `sampleApi.ts` doesn't serve fails in sample mode
 - **Tests**: `src/tests/*.test.ts` - Vitest tests for each tool
 
 ### Tool Module Pattern
@@ -44,9 +46,10 @@ Each tool in `src/tools/` exports:
 - `name`: Tool identifier (snake_case)
 - `description`: Tool description
 - `inputSchema`: Zod schema object for input validation
-- `execute(input, api)`: Async handler receiving input and YNAB API client
+- `execute(input, api)`: Async handler receiving input and YNAB API client; it returns JSON text, and on failure `toolError(getErrorMessage(error))` from `src/tools/errorUtils.ts`, which sets `isError: true`
+- Amounts: the API works in milliunits; tools answer in the plan's currency with `toDollars`/`toMilliunits` and `getDecimalDigits` from `src/tools/money.ts`
 
-Tools are listed in `src/registry.ts`; `registerAll` passes the shared YNAB `api` instance to each handler.
+Tools are listed in `src/registry.ts`; `registerAll` passes the shared YNAB `api` instance to each handler. The full template is in `.agents/skills/ynab-tool-development/SKILL.md`.
 
 ### Environment Variables
 

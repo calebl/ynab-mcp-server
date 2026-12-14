@@ -36,7 +36,7 @@ It is not a way to use your own budget. For that, run the server yourself
 
 ## Deploy it
 
-You need Node.js 22 or newer and a Cloudflare account; the free plan is
+You need Node.js 22, or 24 or newer, and a Cloudflare account; the free plan is
 enough.
 
 ```bash

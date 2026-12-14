@@ -119,11 +119,12 @@ Claude Code's credential store. Inside Claude Code:
 }
 ```
 
-Or install it as a **Claude Desktop extension**, with no config file: once a
-[release](https://github.com/calebl/ynab-mcp-server/releases) carries a
-`ynab-mcp-server-<version>.mcpb` file, download it and open it in Claude
-Desktop, then enter your token in the extension's settings. It starts
-read-only, like the server.
+Or install it as a **Claude Desktop extension**, with no config file: download
+`ynab-mcp-server-<version>.mcpb` from the
+[latest release](https://github.com/calebl/ynab-mcp-server/releases/latest),
+open it in Claude Desktop (double-click it, or Settings → Extensions), then
+enter your token in the extension's settings. It starts read-only, like the
+server.
 
 <details>
 <summary><b>Cursor, VS Code and other MCP clients</b></summary>
@@ -312,7 +313,7 @@ than money movement.
 | `ynab_update_payee` | Renames a payee. |
 | `ynab_reconcile_account` | Reconciles an account against a statement balance. Dry run by default; on a mismatch it changes nothing unless `createAdjustment` is set. The adjustment is categorized to Ready to Assign on a budget account and left uncategorized on a tracking account. |
 | `ynab_manage_scheduled_transaction` | Creates, updates or deletes a scheduled transaction with `action`. Create needs `date`, `amount` and an account (`accountId` or `accountName`), with optional `frequency` (default `never`), payee, category, `memo` and `flagColor`; update needs `scheduledTransactionId` and changes only the fields given; delete needs `scheduledTransactionId` and is not undoable. YNAB only accepts a date in the future, at most 5 years ahead, and does not support split scheduled transactions here. |
-| `ynab_bulk_approve_transactions` | Approves an array of transaction IDs in one API call, or un-approves them with `approved: false`. Deprecated: use `ynab_bulk_update_transactions` with `approved`; it will be removed in the following release. |
+| `ynab_bulk_approve_transactions` | Approves an array of transaction IDs in one API call, or un-approves them with `approved: false`. Deprecated: use `ynab_bulk_update_transactions` with `approved` instead. It still works, and no removal date is set. |
 | `ynab_bulk_update_transactions` | Updates amount, memo, category, payee, cleared, approved or flag on up to 500 transactions in one API call, reporting per-transaction results. Changing the category of a split is rejected per item. |
 | `ynab_apply_category_suggestions` | Applies up to 25 explicit category suggestions with refetch and stale-data checks, dry-run support, and a pre-write undo manifest. Never auto-applies or approves transactions. |
 | `ynab_update_category_budget` | Sets the total budgeted amount for one category in a month. Not an increment; use `ynab_move_money` to move money between categories. |
@@ -758,8 +759,10 @@ Each tool is a self-contained module in `src/tools/` exporting `name`,
 the [ynab-tool-development skill](./.agents/skills/ynab-tool-development/SKILL.md)
 for the full template, then add the module to the `tools` array in
 `src/registry.ts` and write a test in `src/tests/`. Registering it there serves
-it from both the stdio server and the Worker; mark `writes: true` if the tool
-changes data, which is what `YNAB_READ_ONLY` filters on.
+it from all four entry points (the stdio server, the HTTP server, the Worker and
+the public demo Worker); mark `writes: true` if the tool changes data, which is
+what `YNAB_READ_ONLY` filters on. A read tool must also work in sample mode,
+which answers only the YNAB routes `src/sample/sampleApi.ts` serves.
 
 Useful references:
 - YNAB SDK types: `node_modules/ynab/dist/index.d.ts`
