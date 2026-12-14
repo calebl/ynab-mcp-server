@@ -1,6 +1,6 @@
 {
   "name": "ynab-mcp-server",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Ask Claude about your YNAB plan: balances, spending, recurring charges, cash flow and forecasts. Read-only by default. Runs the open-source ynab-mcp-server npm package; not affiliated with or endorsed by YNAB.",
   "author": {
     "name": "Caleb LeNoir",
@@ -37,7 +37,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "ynab-mcp-server@0.13.0"
+        "ynab-mcp-server@0.13.1"
       ],
       "env": {
         "YNAB_API_TOKEN": "${user_config.ynab_api_token}"

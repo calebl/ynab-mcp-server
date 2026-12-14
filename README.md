@@ -183,7 +183,7 @@ If this server helps you, a star on GitHub helps others find it.
 
 The repository is also a Claude Code plugin marketplace. The plugin holds no
 code of its own: it starts the published package with `npx`, pinned to the
-latest release (`npx -y ynab-mcp-server@0.13.0`), and each release moves the
+latest release (`npx -y ynab-mcp-server@0.13.1`), and each release moves the
 pin.
 
 1. Inside Claude Code, run `/plugin marketplace add calebl/ynab-mcp-server`,
@@ -195,11 +195,13 @@ pin.
 From a shell, the same steps are `claude plugin marketplace add
 calebl/ynab-mcp-server` and `claude plugin install
 ynab-mcp-server@ynab-mcp-server`; then set the token with
-`/plugin configure ynab-mcp-server@ynab-mcp-server` inside Claude Code. The
-server doesn't start until the token is set. Optional settings such as
-`YNAB_PLAN_ID` and `YNAB_READ_ONLY` are read from the environment Claude Code
-starts in. `/plugin uninstall ynab-mcp-server@ynab-mcp-server` removes the
-plugin and its stored token.
+`/plugin configure ynab-mcp-server@ynab-mcp-server` inside Claude Code. Until
+the token is set, the server can't read your plan: if it starts without one,
+every tool answers that the token is not set and says where to get one.
+Optional settings such as `YNAB_PLAN_ID` and `YNAB_READ_ONLY` are read from the
+environment Claude Code starts in.
+`/plugin uninstall ynab-mcp-server@ynab-mcp-server` removes the plugin and its
+stored token.
 
 Claude Code doesn't update plugins from this marketplace by itself: auto-update
 is off by default for marketplaces outside Anthropic's own. To update, run

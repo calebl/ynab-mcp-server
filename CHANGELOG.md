@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The Claude Code plugin now starts 0.13.1 (`npx -y ynab-mcp-server@0.13.1`), so plugin users get the no-token message, `--help` and `--version`, and the other fixes in 0.13.1. Its README, and the README's *Claude Code plugin* section, no longer say the server doesn't start until the token is set: if it starts without one, every tool says the token is not set and where to get one. Claude Code doesn't update plugins from this marketplace by itself: update it from `/plugin` or with `claude plugin update ynab-mcp-server@ynab-mcp-server`.
+- The Claude Desktop extension's one-line description says what it is for, beside YNAB's own server: balance forecasts, recurring charges and a year in review, read-only by default. It said "Read and manage your YNAB plan", which left out that it starts read-only.
+- The bug report form's version placeholder is 0.13.1.
+
 ## [0.13.1] - 2026-12-14
 
 ### Fixed
