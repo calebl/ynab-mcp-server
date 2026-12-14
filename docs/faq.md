@@ -59,8 +59,8 @@ and per-payee totals, but no balance forecast and no detection of recurring
 charges. This server is open source and you run it yourself, with `npx` on your
 own computer or as your own Cloudflare Worker. It adds a balance forecast from
 your scheduled transactions and finds subscriptions and bills in your history.
-It also has a year in review, imports, reconciles and deletes transactions,
-and a sample mode with no YNAB account; YNAB's pages list none of these.
+It also has a year in review, reconciles accounts and deletes transactions,
+and has a sample mode with no YNAB account; YNAB's pages list none of these.
 YNAB's server lists things this one has no tool for: hiding categories,
 snoozing targets, editing category groups and guides YNAB wrote for tasks such
 as a monthly review. If you just want to ask about your budget in Claude,

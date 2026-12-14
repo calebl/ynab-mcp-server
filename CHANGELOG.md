@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The sample plan adds up the way YNAB does: its accounts, net of the card, now hold Ready to Assign plus every category's balance, with Savings holding what the plan has set aside. Before, the categories held about $33,000 but the accounts about $2,400. This also changes `--sample` mode: the balance forecast over every account now starts from about $33,000.
 - The Dockerfile builds in two stages from the lockfile (with the repository's `.npmrc`), keeps only runtime dependencies (about 300 MB, was about 1 GB), runs as the `node` user and takes arguments, so `docker run -i --rm IMAGE --sample` works. A `.dockerignore` keeps local `node_modules`, builds and secrets such as `.dev.vars` out of the image.
 
+### Deprecated
+- `ynab_import_transactions` imports nothing and will be removed in a following release. YNAB deprecated the API call behind it: YNAB now imports transactions on linked accounts by itself, and the call performs no import and always returns an empty list (the `ynab` library marks `importTransactions` deprecated from 5.0.0). The tool no longer calls YNAB; it returns `deprecated: true`, no transaction ids and a message saying nothing was imported, and its description says the same. Its name and inputs are unchanged, so existing calls still work, and it is still listed only with `YNAB_READ_ONLY=false`.
+
 ## [0.13.0] - 2026-12-13
 
 ### Added

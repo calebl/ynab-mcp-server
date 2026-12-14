@@ -211,7 +211,7 @@ run `claude plugin marketplace update ynab-mcp-server`, then
 
 **Why this server, and not YNAB's own?** For most people, YNAB's hosted [MCP server](https://api.ynab.com/#mcp-tools) is the simpler pick:
 you sign in with YNAB in Claude, ChatGPT or Gemini, with nothing to install. Use this one for what its tool list doesn't show
-(a balance forecast, recurring charges found in your history, a year in review, importing and reconciling), to run
+(a balance forecast, recurring charges found in your history, a year in review, reconciling an account), to run
 open-source code yourself, or to try a made-up budget first. It is a community project, **not YNAB's official server**,
 and is not affiliated with or endorsed by YNAB ([notice](#not-affiliated-with-ynab)).
 
@@ -248,7 +248,7 @@ detail, this server is for when you want:
 | --- | --- |
 | **Reading** (8) | `ynab_list_plans`, `ynab_plan_summary`, `ynab_list_accounts`, `ynab_list_categories`, `ynab_list_payees`, `ynab_list_months`, `ynab_list_scheduled_transactions`, `ynab_get_transactions` |
 | **Reports** (6) | `ynab_spending_by_category`, `ynab_spending_by_payee`, `ynab_cash_flow`, `ynab_balance_forecast`, `ynab_detect_recurring`, `ynab_year_in_review` |
-| **Changes** (15, only with `YNAB_READ_ONLY=false`) | `ynab_create_transaction`, `ynab_update_transaction`, `ynab_delete_transaction`, `ynab_bulk_update_transactions`, `ynab_bulk_approve_transactions` (deprecated), `ynab_update_payee`, `ynab_reconcile_account`, `ynab_manage_scheduled_transaction`, `ynab_import_transactions`, `ynab_update_category_budget`, `ynab_move_money`, `ynab_auto_assign`, `ynab_create_category`, `ynab_update_category`, `ynab_apply_category_suggestions` |
+| **Changes** (15, only with `YNAB_READ_ONLY=false`) | `ynab_create_transaction`, `ynab_update_transaction`, `ynab_delete_transaction`, `ynab_bulk_update_transactions`, `ynab_bulk_approve_transactions` (deprecated), `ynab_update_payee`, `ynab_reconcile_account`, `ynab_manage_scheduled_transaction`, `ynab_import_transactions` (deprecated, imports nothing), `ynab_update_category_budget`, `ynab_move_money`, `ynab_auto_assign`, `ynab_create_category`, `ynab_update_category`, `ynab_apply_category_suggestions` |
 | **AI category suggestions** (1, opt-in) | `ynab_suggest_categories`, see [Category suggestions](#category-suggestions-optional) |
 
 The server also offers five **check-ups**, MCP prompts that tell the
@@ -314,7 +314,7 @@ than money movement.
 | `ynab_update_category_budget` | Sets the total budgeted amount for one category in a month. Not an increment; use `ynab_move_money` to move money between categories. |
 | `ynab_create_category` | Creates a category in a group given as `categoryGroupId` or `categoryGroupName`, with an optional `note`, `goalTarget` and `goalTargetDate`. Group names match exactly (case, spacing and a leading emoji ignored); a miss writes nothing and returns the closest names. `createGroupIfMissing: true` creates the group when no group has that name. Refuses a name already used in the group, and never uses a hidden, internal or ambiguous group found by name. |
 | `ynab_update_category` | Renames a category, moves it to another existing group, or changes its note or target. Finds it by `categoryId` or `categoryName` (exact match; a miss changes nothing and returns the closest names), hidden categories included; only the fields passed change, and `note: ""` clears the note. |
-| `ynab_import_transactions` | Triggers an import from linked institutions, the same as hitting Import in the YNAB app. |
+| `ynab_import_transactions` | Deprecated: imports nothing. YNAB deprecated the API call behind it and now imports transactions on linked accounts by itself, so this tool no longer calls YNAB and only says so. It will be removed in a following release; use `ynab_get_transactions` to see what YNAB imported. |
 | `ynab_move_money` | Moves budgeted money between two categories in a month, for covering overspending. |
 | `ynab_auto_assign` | Spreads Ready to Assign over categories with unmet monthly goals, largest shortfall first. `dryRun` to preview, `maxTotal` to cap it. |
 

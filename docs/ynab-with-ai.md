@@ -19,7 +19,7 @@ This page compares the two, then shows how to connect each assistant.
 
 Checked on 13 December 2026 against this repository's code and YNAB's own
 pages: its [help page on its MCP server](https://support.ynab.com/en_us/mcp-S1wvNaXAMe)
-(updated 9 December 2026) and the [MCP section of its API documentation](https://api.ynab.com/#mcp-tools).
+and the [MCP section of its API documentation](https://api.ynab.com/#mcp-tools).
 Everything this page says about YNAB's server comes from those two pages. If
 they change, they are right and this page is out of date.
 
