@@ -187,4 +187,25 @@ describe("ApplyCategorySuggestionsTool", () => {
     })]);
     expect(api.transactions.updateTransactions).not.toHaveBeenCalled();
   });
+
+  it("fails without writing when the plan's payees can't be loaded", async () => {
+    const currentTransaction = transaction();
+    const expectedFingerprint = await contentFingerprint(currentTransaction as ynab.TransactionDetail);
+    const api = makeApi(currentTransaction);
+    api.payees.getPayees.mockRejectedValue(new Error("payees unavailable"));
+
+    const response = await ApplyTool.execute({
+      planId: "plan-id",
+      suggestions: [{
+        transaction_id: "txn-1",
+        category_id: "cat-grocery",
+        expected_content_fingerprint: expectedFingerprint,
+      }],
+    }, api as unknown as ynab.API);
+    const output = JSON.parse(response.content[0].text);
+
+    expect(api.payees.getPayees).toHaveBeenCalledWith("plan-id");
+    expect(output).toEqual({ success: false, error: expect.stringContaining("payees unavailable") });
+    expect(api.transactions.updateTransactions).not.toHaveBeenCalled();
+  });
 });

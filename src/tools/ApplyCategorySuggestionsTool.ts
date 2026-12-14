@@ -26,7 +26,7 @@ export async function execute(input: Input, api: ynab.API) {
     const planId = resolvePlanId(input);
     const [categoriesResponse, payeesResponse] = await Promise.all([
       api.categories.getCategories(planId),
-      api.payees?.getPayees ? api.payees.getPayees(planId) : Promise.resolve({ data: { payees: [] as ynab.Payee[] } }),
+      api.payees.getPayees(planId),
     ]);
     const eligible = new Map(getEligibleCategories(categoriesResponse.data.category_groups).map(c => [c.id, c]));
     const payeesById = new Map((payeesResponse.data.payees ?? []).map(p => [p.id, p]));
