@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-14
+
 ### Fixed
 - With no YNAB token, the stdio server says so when it starts and every tool answers "YNAB API Token is not set" with a pointer to `--sample` and to where a Personal Access Token comes from (in YNAB, Account Settings → Developer Settings → New Token), without calling YNAB; the HTTP server's refusal to start names both too.
 - `ynab-mcp-server --help` prints short usage (its flags and the settings it reads) and `--version` (or `-v`) prints the version, each on stdout, and exit; before, both started the server, which then waited silently for a client. An option the server doesn't know, such as the typo `--samples`, is named in a warning on stderr; the server still starts as before. Every other launch is unchanged, and stdout still carries only MCP. The stdio server now reports the version from `package.json`.
@@ -15,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - DEPLOY.md names Claude's current menu for adding the connector: Customize → Connectors → Add custom connector.
 - The year in review's biggest one-off purchase names the right payee for a split whose parts have different payees: the transaction's own payee, or, when it has none, every part's payee (largest part first). It named only the largest part's payee.
 - An error whose `error` field is `null` (`{ error: null }`) now turns into an error message, instead of throwing a `TypeError` while the message is built.
+- The README's Claude Desktop extension step links the `.mcpb` file on the latest release, which every release now carries, instead of waiting for one that does.
+- DEPLOY.md no longer says the Worker's tool set includes create, update and delete: write tools have been off by default since 0.11.0. It says what an open endpoint would still expose read-only, and that the write tools come only with `YNAB_READ_ONLY` set to `"false"`.
+- The contributor guidance matches the code: the tool template in the `ynab-tool-development` skill returns errors with `isError: true`, converts milliunits with `toDollars`, names the tool `ynab_…`, and covers the four entry points (stdio, HTTP, Worker and public demo Worker), sample mode and prompts; AGENTS.md's architecture names prompts and sample mode.
+- [docs/local-models.md](./docs/local-models.md) says which server versions its test ran (0.12.0, and a development build with account names) and that the model runs were not repeated since, and gives the read-only tool list's size today (about 38,200 characters, against 29,600 on 0.12.0), so the context it needs is larger.
+- RELEASING.md lists the public demo Worker's version (`DEMO_VERSION`) among the files a release bumps, and `src/tests/releaseMetadata.test.ts` checks both Workers' versions against `package.json`.
+- The public demo guide and the Claude Desktop extension's manifest give the Node.js versions the package supports, 22, or 24 and later; they said 22 or later, which let in Node.js 23.
 
 ### Added
 - An [FAQ](./docs/faq.md): affiliation, how this differs from YNAB's own server, where the token is kept, what data leaves your computer, read-only mode, sample mode, which apps work, local models, prompt injection, cost, and how to report a bug or contribute. The README's Quick start links to it.
@@ -25,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `glama.json` naming the maintainer, so the Glama MCP directory can let them claim the listing.
 
 ### Changed
+- `ynab_bulk_approve_transactions` is still deprecated in favour of `ynab_bulk_update_transactions` with `approved`, but it stays: its description and the README no longer say it will be removed in the following release, as they did from 0.11.0, and no removal date is set.
+- The test workflow runs the tests with coverage, so the coverage upload has the report it sends and the 100% coverage threshold on `src/worker/access.ts` is enforced on every pull request. Before, the upload found no report and the threshold never ran.
 - The Claude Code plugin now starts 0.13.0 (`npx -y ynab-mcp-server@0.13.0`), so plugin users get sample mode, `ynab_year_in_review` and the check-ups. Claude Code doesn't update plugins from this marketplace by itself: update it from `/plugin` or with `claude plugin update ynab-mcp-server@ynab-mcp-server`.
 - The read tools' descriptions say what each returns (fields, amounts in the plan's currency, sign, ordering and defaults) and which sibling tool to use instead, so an assistant picks the right one. `ynab_list_plans` says its ids are what `planId` takes and that the write tools come only with `YNAB_READ_ONLY=false`. No tool's name, inputs, behaviour or read-only status changed. The read-only tool list grows from about 7,600 to 11,800 characters of descriptions.
 - The README says near its top that the server is read-only by default, and links the guide to using YNAB with ChatGPT, Claude or Gemini. The FAQ answers "Does YNAB have an AI assistant?" and "Can ChatGPT read my YNAB budget?". The npm description and keywords and the MCP Registry description name Claude, ChatGPT and read-only by default.

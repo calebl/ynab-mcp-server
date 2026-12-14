@@ -13,10 +13,11 @@ Bump the version to the same value in every place that carries it, except the Cl
 
 - `package.json` (`version`) and `package-lock.json` (`npm version <new> --no-git-tag-version` does both)
 - `src/worker/mcp.ts` (the Worker's reported version) and `src/tests/worker.test.ts`; the stdio server reads its version, for MCP clients and `--version`, from `package.json`
+- `src/worker/demo/server.ts`: `DEMO_VERSION`, the public demo Worker's reported version
 - `server.json`: the top-level `version` **and** `packages[0].version`
 - `mcpb/manifest.json`: `version`
 
-Update `CHANGELOG.md`. `src/tests/releaseMetadata.test.ts` fails unless both versions in `server.json` and the extension manifest's version match `package.json`, and `npm run pack:mcpb` refuses to build when the manifest's version differs.
+Update `CHANGELOG.md`. `src/tests/releaseMetadata.test.ts` fails unless both versions in `server.json`, the extension manifest's version and both Workers' versions match `package.json`, and `npm run pack:mcpb` refuses to build when the manifest's version differs.
 
 Merge to `main`.
 

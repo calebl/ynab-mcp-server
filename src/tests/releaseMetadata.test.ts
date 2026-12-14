@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { DEMO_VERSION } from "../worker/demo/server.js";
 
 // The MCP registry entry (server.json), the Claude Desktop extension manifest
 // (mcpb/manifest.json) and the Claude Code plugin repeat facts from package.json.
@@ -12,6 +13,7 @@ const manifest = readJson("mcpb/manifest.json");
 const marketplace = readJson(".claude-plugin/marketplace.json");
 const plugin = readJson("plugins/ynab-mcp-server/.claude-plugin/plugin.json");
 const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
+const workerMcp = readFileSync(new URL("../worker/mcp.ts", import.meta.url), "utf8");
 const pluginReadme = readFileSync(new URL("../../plugins/ynab-mcp-server/README.md", import.meta.url), "utf8");
 
 describe("MCP registry metadata (server.json)", () => {
@@ -53,6 +55,10 @@ describe("Claude Desktop extension manifest (mcpb/manifest.json)", () => {
     expect(manifest.version).toBe(pkg.version);
   });
 
+  it("allows the same Node.js versions as package.json", () => {
+    expect(manifest.compatibility.runtimes.node).toBe(pkg.engines.node);
+  });
+
   it("starts the stdio entry point that the build produces", () => {
     expect(manifest.server.entry_point).toBe("dist/index.js");
     expect(manifest.server.mcp_config.args).toEqual(["${__dirname}/dist/index.js"]);
@@ -78,6 +84,18 @@ describe("Claude Desktop extension manifest (mcpb/manifest.json)", () => {
   it("only passes environment variables the registry entry also describes", () => {
     const described = new Set(server.packages[0].environmentVariables.map((v: { name: string }) => v.name));
     for (const name of Object.keys(manifest.server.mcp_config.env)) expect(described).toContain(name);
+  });
+});
+
+describe("Workers' reported versions", () => {
+  // The stdio server reads package.json; the Workers can't, so a release bumps them by hand (RELEASING.md).
+  it("reports the package.json version from the Worker", () => {
+    expect(workerMcp).toMatch(/name: "ynab-mcp-server",\s*version: "([^"]+)"/);
+    expect(workerMcp.match(/name: "ynab-mcp-server",\s*version: "([^"]+)"/)![1]).toBe(pkg.version);
+  });
+
+  it("reports the package.json version from the public demo Worker", () => {
+    expect(DEMO_VERSION).toBe(pkg.version);
   });
 });
 

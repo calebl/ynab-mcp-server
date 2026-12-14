@@ -15,9 +15,11 @@ so anyone admitted through the sign-in reaches the
 deployer's YNAB account, money, and every plan available to that token—not
 their own YNAB account.
 `ynab_list_plans` lists all of those plans, and a caller-supplied `planId`
-overrides the optional `YNAB_PLAN_ID` default. That matters: the tool set
-includes create, update and delete, so an unauthenticated endpoint would let
-anyone who finds the URL rewrite those plans.
+overrides the optional `YNAB_PLAN_ID` default. That matters even read-only, the
+default since 0.11.0: an unauthenticated endpoint would let anyone who finds the
+URL read every transaction, balance and payee in those plans. With
+`YNAB_READ_ONLY` set to `"false"` the tool set also includes create, update and
+delete, and they could rewrite those plans.
 
 ## Quickest: the Deploy to Cloudflare button
 
@@ -623,7 +625,7 @@ paths and the OAuth metadata endpoints.
 
 | Path | Purpose |
 | --- | --- |
-| `src/registry.ts` | The one tool list, shared by both entry points |
+| `src/registry.ts` | The one tool list, shared by every entry point: stdio, HTTP, this Worker and the public demo Worker |
 | `src/index.ts` | stdio entry (local Claude Code / Claude Desktop) |
 | `src/worker/index.ts` | Worker entry: GitHub OAuth or Cloudflare Access in front of the MCP handler |
 | `src/worker/mcp.ts` | Builds the MCP server and serves `/mcp` |
