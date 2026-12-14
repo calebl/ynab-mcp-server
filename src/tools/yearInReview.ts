@@ -39,7 +39,10 @@ export interface ReviewInput {
   year: number;
   /** Today's date (UTC), which ends a year that is still running. */
   today: string;
-  /** Transactions from 1 January of the year before, so the two years can be compared. */
+  /**
+   * Transactions from 1 January two years before `year`: the year before is compared,
+   * and a bill paid once a year needs three payments to count as recurring.
+   */
   transactions: ynab.TransactionDetail[];
   /** Null when YNAB did not return them: every account then counts as on budget. */
   accounts: ynab.Account[] | null;
@@ -59,6 +62,11 @@ const INTERNAL_GROUPS = new Set(["Internal Master Category", CREDIT_CARD_PAYMENT
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const DAYS_PER_MONTH = 365.25 / 12;
+/** How far apart, in percent, two charges may be and still be the same bill (as in findRecurring). */
+const RECURRING_TOLERANCE_PCT = 10;
+/** Days between two payments of a yearly bill, as findRecurring's yearly cadence allows. */
+const YEARLY_MIN_DAYS = 350;
+const YEARLY_MAX_DAYS = 380;
 const monthKey = (date: string) => `${date.slice(0, 7)}-01`;
 const monthName = (date: string) => MONTH_NAMES[Number(date.slice(5, 7)) - 1];
 const shortDate = (date: string) => `${monthName(date).slice(0, 3)} ${Number(date.slice(8, 10))}`;
@@ -272,7 +280,7 @@ export function buildYearInReview(input: ReviewInput) {
   const spent = net(current.spending);
   const saved = current.income - spent;
 
-  // --- Recurring charges, found over both years -----------------------------
+  // --- Recurring charges, found over this year and the two before ------------
   // The same outflows as spending, so a categorized mortgage transfer can recur too.
   // Each entry remembers its line, so a series can name the very charges it is made of.
   const lineOf = new Map<SpendingEntry, TransactionLine>();
@@ -292,7 +300,7 @@ export function buildYearInReview(input: ReviewInput) {
       lineOf.set(entry, line);
       return entry;
     });
-  const series = findRecurring(outflows, { minOccurrences: 3, tolerancePct: 10, today: until })
+  const series = findRecurring(outflows, { minOccurrences: 3, tolerancePct: RECURRING_TOLERANCE_PCT, today: until })
     .map((found) => {
       const charges = found.charges.filter((charge) => charge.date >= since);
       return { found, charges, paid: charges.reduce((sum, charge) => sum + charge.amountMilliunits, 0) };
@@ -380,11 +388,39 @@ export function buildYearInReview(input: ReviewInput) {
   }));
   const mostVisited = [...payees].sort((a, b) => b.visits.size - a.visits.size || net(b) - net(a))[0];
 
+  // A yearly bill paid only twice in the history read (a plan under three years old, say) makes no
+  // series, but a similar charge at the same payee about a year apart is still no one-off purchase.
+  const outflowsByPayee = new Map<string, SpendingEntry[]>();
+  for (const entry of outflows) {
+    if (!entry.hasPayee) continue;
+    const key = payeeKey(entry.payeeName);
+    outflowsByPayee.set(key, [...(outflowsByPayee.get(key) ?? []), entry]);
+  }
+  const repeatsYearly = (line: TransactionLine) => line.hasPayee &&
+    (outflowsByPayee.get(payeeKey(line.payeeName)) ?? []).some((other) => {
+      const gap = Math.abs(daysBetween(other.date, line.date));
+      const low = Math.min(other.amountMilliunits, -line.amountMilliunits);
+      const high = Math.max(other.amountMilliunits, -line.amountMilliunits);
+      return gap >= YEARLY_MIN_DAYS && gap <= YEARLY_MAX_DAYS && (high - low) * 100 <= low * RECURRING_TOLERANCE_PCT;
+    });
+
   // A purchase, so not a transfer: one to a mortgage or brokerage (tracking) account is money moved, not bought.
-  const oneOffs = inPeriod
-    .filter((line) => !isIncome(line) && line.amountMilliunits < 0 && !line.transferAccountId && !recurringLines.has(line))
-    .sort((a, b) => a.amountMilliunits - b.amountMilliunits);
-  const biggestOneOff = oneOffs[0];
+  // A split is one purchase: its parts add up, so a big purchase split over categories still counts whole.
+  const purchases = new Map<string, TransactionLine[]>();
+  for (const line of inPeriod) {
+    if (isIncome(line) || line.amountMilliunits >= 0 || line.transferAccountId || recurringLines.has(line) || repeatsYearly(line)) continue;
+    purchases.set(line.transactionId, [...(purchases.get(line.transactionId) ?? []), line]);
+  }
+  const biggestOneOff = [...purchases.values()]
+    .map((parts) => {
+      const largestFirst = [...parts].sort((a, b) => a.amountMilliunits - b.amountMilliunits);
+      return {
+        ...largestFirst[0],
+        amountMilliunits: parts.reduce((sum, part) => sum + part.amountMilliunits, 0),
+        categoryName: [...new Set(largestFirst.map((part) => part.categoryName))].join(", "),
+      };
+    })
+    .sort((a, b) => a.amountMilliunits - b.amountMilliunits)[0];
 
   // --- The plan: assigned against spent, from YNAB's month-end figures --------
   let plan = null;
@@ -661,7 +697,7 @@ export function buildYearInReview(input: ReviewInput) {
       "Spending is money out of budget accounts in any category, less refunds into the same category. Income is money into Ready to Assign. Saved is income minus spending.",
       "Transfers between budget accounts, credit card payments included, are neither; money sent to a tracking account (such as a mortgage) is spending. Tracking accounts, starting balances and balance adjustments are left out. Splits count by their parts.",
       "Plan figures are YNAB's month-end numbers per category, without credit card payment and internal categories; a category is overspent when a month ended below zero.",
-      "Recurring charges are a heuristic: a payee's similar amounts at a regular spacing, found over this year and last.",
+      "Recurring charges are a heuristic: a payee's similar amounts at a regular spacing, found over this year and the two before.",
     ],
   };
 }
