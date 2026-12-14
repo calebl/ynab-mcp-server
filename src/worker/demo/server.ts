@@ -127,6 +127,13 @@ export class DemoResultCache {
     if ((result as { isError?: unknown } | undefined)?.isError === true) return result;
     const bytes = key.length + JSON.stringify(result).length;
     if (bytes > this.maxEntryBytes) return result;
+    // Two calls that missed the same key while both ran: the later one replaces
+    // the earlier entry, so take that entry's size off before adding its own.
+    const earlier = this.entries.get(key);
+    if (earlier) {
+      this.entries.delete(key);
+      this.bytes -= earlier.bytes;
+    }
     this.entries.set(key, { result, bytes });
     this.bytes += bytes;
     while (this.entries.size > this.maxEntries || this.bytes > this.maxBytes) {

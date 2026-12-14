@@ -500,6 +500,24 @@ describe("demo environment and answers", () => {
     expect(cache.size).toBeLessThan(4);
   });
 
+  it("counts an answer's size once when overlapping calls miss the same key", async () => {
+    const cache = new DemoResultCache();
+    const day = new Date("2026-12-13T10:00:00Z");
+    const answer = { content: [{ type: "text", text: "x".repeat(300) }] };
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const run = vi.fn(async () => { await gate; return answer; });
+    const both = Promise.all([cache.get("a", {}, run, day), cache.get("a", {}, run, day)]);
+    release();
+    await both;
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(cache.size).toBe(1);
+
+    const single = new DemoResultCache();
+    await single.get("a", {}, async () => answer, day);
+    expect(cache.totalBytes).toBe(single.totalBytes);
+  });
+
   it("adds the notice to a tool error in a JSON answer too, and leaves other answers alone", async () => {
     const error = { jsonrpc: "2.0", id: 1, result: { isError: true, content: [{ type: "text", text: "bad" }] } };
     const ok = { jsonrpc: "2.0", id: 2, result: { content: [{ type: "text", text: "fine" }] } };
