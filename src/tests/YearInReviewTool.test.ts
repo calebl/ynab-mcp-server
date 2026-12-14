@@ -455,6 +455,20 @@ describe('YearInReviewTool', () => {
       expect(texts).toContain('Money you set aside and never touched: Vacation ($1,200).');
     });
 
+    it('never calls a category untouched when a purchase and its refund cancel out in one month', async () => {
+      // Vacation's month-end activity stays zero all year, but a booking was made and refunded in May.
+      given([
+        txn('2026-05-03', -400_000, 'Seaside Inn', 'cat-vacation'),
+        txn('2026-05-20', 400_000, 'Seaside Inn', 'cat-vacation'),
+      ]);
+
+      const response = await review({ year: 2026 });
+
+      expect(response.plan.untouched).toEqual([]);
+      const texts = response.facts.map((f: any) => f.text);
+      expect(texts.join(' ')).not.toContain('never touched');
+    });
+
     it('leaves the plan out, and says so, when a month cannot be read', async () => {
       given([txn('2026-01-05', -100_000, 'Fresh Market', 'cat-groceries')]);
       mockApi.months.getPlanMonth.mockRejectedValueOnce(new Error('Too many requests'));
@@ -499,6 +513,24 @@ describe('YearInReviewTool', () => {
     expect(texts).toContain('Your biggest one-off purchase was $1,200 at Laptop Store on Jul 4 (Shopping).');
     expect(response.share_card.lines).toContain('4 recurring charges found, 1 stopped');
     expect(response.top_payees.find((p: any) => p.name === 'Transfer : Mortgage').recurring).toBe(true);
+  });
+
+  it('keeps a one-time purchase from a payee that also bills monthly', async () => {
+    const monthly = Array.from({ length: 12 }, (_, i) =>
+      txn(`2026-${String(i + 1).padStart(2, '0')}-08`, -10_000, 'Gadget Hub', 'cat-streaming'));
+    given([
+      ...monthly,
+      txn('2026-06-14', -1_000_000, 'Gadget Hub', 'cat-shopping'),
+      txn('2026-07-04', -300_000, 'Laptop Store', 'cat-shopping'),
+    ]);
+
+    const response = await review({ year: 2026 });
+
+    // The monthly 10 still recurs; the 1,000 at the same payee is not part of that series.
+    expect(response.recurring.top[0]).toMatchObject({ payee: 'Gadget Hub', charges: 12 });
+    expect(response.headline.biggest_one_off).toEqual({ payee: 'Gadget Hub', category: 'Shopping', amount: 1000, date: '2026-06-14' });
+    const texts = response.facts.map((f: any) => f.text);
+    expect(texts).toContain('Your biggest one-off purchase was $1,000 at Gadget Hub on Jun 14 (Shopping).');
   });
 
   it('never calls a one-off transfer to a mortgage or brokerage account a purchase', async () => {

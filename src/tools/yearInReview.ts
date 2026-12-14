@@ -274,18 +274,24 @@ export function buildYearInReview(input: ReviewInput) {
 
   // --- Recurring charges, found over both years -----------------------------
   // The same outflows as spending, so a categorized mortgage transfer can recur too.
+  // Each entry remembers its line, so a series can name the very charges it is made of.
+  const lineOf = new Map<SpendingEntry, TransactionLine>();
   const outflows: SpendingEntry[] = counted
     .filter((line) => !isIncome(line) && line.amountMilliunits < 0)
-    .map((line) => ({
-      date: line.date,
-      amount: amount(-line.amountMilliunits),
-      amountMilliunits: -line.amountMilliunits,
-      categoryId: line.categoryId,
-      categoryName: line.categoryName,
-      payeeName: line.payeeName,
-      hasPayee: line.hasPayee,
-      accountId: line.accountId,
-    }));
+    .map((line) => {
+      const entry: SpendingEntry = {
+        date: line.date,
+        amount: amount(-line.amountMilliunits),
+        amountMilliunits: -line.amountMilliunits,
+        categoryId: line.categoryId,
+        categoryName: line.categoryName,
+        payeeName: line.payeeName,
+        hasPayee: line.hasPayee,
+        accountId: line.accountId,
+      };
+      lineOf.set(entry, line);
+      return entry;
+    });
   const series = findRecurring(outflows, { minOccurrences: 3, tolerancePct: 10, today: until })
     .map((found) => {
       const charges = found.charges.filter((charge) => charge.date >= since);
@@ -294,6 +300,8 @@ export function buildYearInReview(input: ReviewInput) {
     .filter((item) => item.charges.length > 0)
     .sort((a, b) => b.paid - a.paid);
   const recurringKeys = new Set(series.map((item) => item.found.key));
+  // The charges that belong to a series: a one-time purchase from the same payee is not one of them.
+  const recurringLines = new Set(series.flatMap((item) => item.found.charges.map((charge) => lineOf.get(charge)!)));
   const recurringPaid = series.reduce((sum, item) => sum + item.paid, 0);
   const stopped = series
     .filter((item) => item.found.possiblyLapsed)
@@ -374,7 +382,7 @@ export function buildYearInReview(input: ReviewInput) {
 
   // A purchase, so not a transfer: one to a mortgage or brokerage (tracking) account is money moved, not bought.
   const oneOffs = inPeriod
-    .filter((line) => !isIncome(line) && line.amountMilliunits < 0 && !line.transferAccountId && !(line.hasPayee && recurringKeys.has(payeeKey(line.payeeName))))
+    .filter((line) => !isIncome(line) && line.amountMilliunits < 0 && !line.transferAccountId && !recurringLines.has(line))
     .sort((a, b) => a.amountMilliunits - b.amountMilliunits);
   const biggestOneOff = oneOffs[0];
 
@@ -382,6 +390,10 @@ export function buildYearInReview(input: ReviewInput) {
   let plan = null;
   let untouched: Array<{ name: string; group: string | null; assigned: number; balance: number }> = [];
   if (input.monthDetails && monthList.every((month) => details.has(month))) {
+    // A purchase and its refund in one month leave the month's activity at zero: the category was still used.
+    const usedCategories = new Set(budgetLines
+      .filter((line) => line.date >= since && line.categoryId !== null && line.amountMilliunits !== 0)
+      .map((line) => line.categoryId));
     const perCategory = new Map<string, { name: string; group: string | null; assigned: number; activity: number; overspentMonths: number; touched: boolean; balance: number }>();
     for (const month of monthList) {
       for (const category of planCategories(details.get(month)!)) {
@@ -390,7 +402,7 @@ export function buildYearInReview(input: ReviewInput) {
         };
         entry.assigned += category.budgeted;
         entry.activity += category.activity;
-        entry.touched ||= category.activity !== 0;
+        entry.touched ||= category.activity !== 0 || usedCategories.has(category.id);
         if (isComplete(month) && category.balance < 0) entry.overspentMonths += 1;
         entry.balance = category.balance;
         perCategory.set(category.id, entry);
