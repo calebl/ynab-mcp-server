@@ -5,7 +5,7 @@ import { getErrorMessage } from "./errorUtils.js";
 import { getDecimalDigits, toDollars } from "./money.js";
 
 export const name = "ynab_list_months";
-export const description = "Lists every plan month since the plan began, with raw summary fields: income, budgeted, activity, Ready to Assign, age of money and the month note. For income-versus-spending questions over recent months, use ynab_cash_flow instead.";
+export const description = "Lists every plan month since the plan began, with raw summary fields: income, budgeted, activity, to_be_budgeted (Ready to Assign), age_of_money and the month note, amounts in the plan's currency. Months ahead of today appear once money is assigned to them. Use it for a plan's whole history. For income-versus-spending questions over recent months, use ynab_cash_flow instead; for one month's figures and categories, ynab_plan_summary.";
 export const inputSchema = {
   planId: z.string().optional().describe("The plan ID (optional, defaults to YNAB_PLAN_ID; budgetId is a deprecated alias)"),
   budgetId: z.string().optional().describe("Deprecated alias of planId (still accepted)"),

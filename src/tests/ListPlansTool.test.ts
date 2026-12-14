@@ -269,7 +269,9 @@ describe('ListPlansTool', () => {
   describe('tool configuration', () => {
     it('should have correct name and description', () => {
       expect(ListPlansTool.name).toBe('ynab_list_plans');
-      expect(ListPlansTool.description).toBe('Lists all available plans from YNAB API');
+      expect(ListPlansTool.description).toContain('Lists every YNAB plan');
+      expect(ListPlansTool.description).toContain('planId');
+      expect(ListPlansTool.description).toContain('YNAB_READ_ONLY=false');
     });
 
     it('should have empty input schema', () => {
