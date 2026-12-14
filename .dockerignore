@@ -1,0 +1,16 @@
+# Keep local builds, dependencies and secrets out of the image.
+.git
+node_modules
+dist
+build
+coverage
+logs
+data
+*.mcpb
+.dev.vars
+.env*
+.envrc
+wrangler.jsonc
+.wrangler
+.cloudflare-access
+.DS_Store

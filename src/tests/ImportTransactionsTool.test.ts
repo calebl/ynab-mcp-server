@@ -1,147 +1,59 @@
-import { describe, it, expect, beforeEach, vi, Mock } from 'vitest';
-import * as ynab from 'ynab';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import * as ImportTransactionsTool from '../tools/ImportTransactionsTool';
 
-vi.mock('ynab');
-
-describe('ImportTransactionsTool', () => {
-  let mockApi: {
-    transactions: {
-      importTransactions: Mock;
-    };
-  };
+describe('ImportTransactionsTool (deprecated)', () => {
+  const importTransactions = vi.fn();
+  const mockApi = { transactions: { importTransactions } };
 
   beforeEach(() => {
     vi.clearAllMocks();
-
-    mockApi = {
-      transactions: {
-        importTransactions: vi.fn(),
-      },
-    };
-
-    (ynab.API as any).mockImplementation(() => mockApi);
-
-    process.env.YNAB_API_TOKEN = 'test-token';
     process.env.YNAB_BUDGET_ID = 'test-budget-id';
   });
 
   describe('execute', () => {
-    it('should successfully import transactions', async () => {
-      mockApi.transactions.importTransactions.mockResolvedValue({
-        data: {
-          transaction_ids: ['txn-1', 'txn-2', 'txn-3'],
-        },
-      });
-
+    it('makes no request to YNAB and says nothing was imported', async () => {
       const result = await ImportTransactionsTool.execute(
         { budgetId: 'test-budget-id' },
         mockApi as any
       );
 
-      expect(mockApi.transactions.importTransactions).toHaveBeenCalledWith('test-budget-id');
-
+      expect(importTransactions).not.toHaveBeenCalled();
       const response = JSON.parse(result.content[0].text);
-      expect(response.success).toBe(true);
-      expect(response.imported_count).toBe(3);
-      expect(response.transaction_ids).toEqual(['txn-1', 'txn-2', 'txn-3']);
-      expect(response.message).toContain('Successfully imported 3 transaction(s)');
-    });
-
-    it('should handle no new transactions to import', async () => {
-      mockApi.transactions.importTransactions.mockResolvedValue({
-        data: {
-          transaction_ids: [],
-        },
+      expect(response).toEqual({
+        success: true,
+        deprecated: true,
+        imported_count: 0,
+        transaction_ids: [],
+        message: ImportTransactionsTool.DEPRECATION_MESSAGE,
       });
-
-      const result = await ImportTransactionsTool.execute(
-        { budgetId: 'test-budget-id' },
-        mockApi as any
-      );
-
-      const response = JSON.parse(result.content[0].text);
-      expect(response.success).toBe(true);
-      expect(response.imported_count).toBe(0);
-      expect(response.message).toBe('No new transactions to import');
+      expect(response.message).toMatch(/^Nothing was imported\./);
+      expect(response.message).toContain('imports transactions on linked accounts by itself');
+      expect(response.message).toContain('ynab_get_transactions');
     });
 
-    it('should use YNAB_BUDGET_ID from env when budgetId not provided', async () => {
-      mockApi.transactions.importTransactions.mockResolvedValue({
-        data: { transaction_ids: [] },
-      });
-
-      await ImportTransactionsTool.execute({}, mockApi as any);
-
-      expect(mockApi.transactions.importTransactions).toHaveBeenCalledWith('test-budget-id');
-    });
-
-    it('should return error when no plan ID is available', async () => {
+    it('answers the same with no plan ID at all', async () => {
       delete process.env.YNAB_PLAN_ID;
       delete process.env.YNAB_BUDGET_ID;
 
       const result = await ImportTransactionsTool.execute({}, mockApi as any);
 
+      expect(importTransactions).not.toHaveBeenCalled();
       const response = JSON.parse(result.content[0].text);
-      expect(response.success).toBe(false);
-      expect(response.error).toContain('No plan ID provided');
-    });
-
-    it('should handle API error', async () => {
-      mockApi.transactions.importTransactions.mockRejectedValue(
-        new Error('No linked accounts')
-      );
-
-      const result = await ImportTransactionsTool.execute(
-        { budgetId: 'test-budget-id' },
-        mockApi as any
-      );
-
-      const response = JSON.parse(result.content[0].text);
-      expect(response.success).toBe(false);
-      expect(response.error).toBe('No linked accounts');
-    });
-
-    it('should handle rate limit error', async () => {
-      mockApi.transactions.importTransactions.mockRejectedValue(
-        new Error('Rate limit exceeded')
-      );
-
-      const result = await ImportTransactionsTool.execute(
-        { budgetId: 'test-budget-id' },
-        mockApi as any
-      );
-
-      const response = JSON.parse(result.content[0].text);
-      expect(response.success).toBe(false);
-      expect(response.error).toBe('Rate limit exceeded');
-    });
-
-    it('should handle single transaction import', async () => {
-      mockApi.transactions.importTransactions.mockResolvedValue({
-        data: {
-          transaction_ids: ['txn-single'],
-        },
-      });
-
-      const result = await ImportTransactionsTool.execute(
-        { budgetId: 'test-budget-id' },
-        mockApi as any
-      );
-
-      const response = JSON.parse(result.content[0].text);
-      expect(response.imported_count).toBe(1);
-      expect(response.message).toContain('Successfully imported 1 transaction(s)');
+      expect(response.deprecated).toBe(true);
+      expect(response.imported_count).toBe(0);
     });
   });
 
   describe('tool configuration', () => {
-    it('should have correct name and description', () => {
+    it('keeps its name and says it is deprecated and imports nothing', () => {
       expect(ImportTransactionsTool.name).toBe('ynab_import_transactions');
-      expect(ImportTransactionsTool.description).toContain('linked accounts');
+      expect(ImportTransactionsTool.description).toMatch(/^Deprecated: imports nothing/);
+      expect(ImportTransactionsTool.description).toContain('linked accounts by itself');
+      expect(ImportTransactionsTool.description).not.toMatch(/equivalent to clicking/i);
     });
 
-    it('should have optional budgetId in input schema', () => {
+    it('still accepts planId and budgetId so existing calls work', () => {
+      expect(ImportTransactionsTool.inputSchema).toHaveProperty('planId');
       expect(ImportTransactionsTool.inputSchema).toHaveProperty('budgetId');
     });
   });

@@ -6,7 +6,7 @@ MCP server that lets Claude read your YNAB plan: balances, spending, recurring
 charges, cash flow and forecasts. It is read-only unless you opt in.
 
 The plugin holds no code. It starts the published npm package with `npx`,
-pinned to an exact version (`npx -y ynab-mcp-server@0.12.0`). Each release
+pinned to an exact version (`npx -y ynab-mcp-server@0.13.0`). Each release
 moves the pin and the plugin's version; see [Update](#update) to get it.
 The server talks only to the YNAB API (`api.ynab.com`), with your token; `npx`
 fetches the package from the npm registry the first time it runs.
@@ -52,6 +52,10 @@ installed until you update. Either:
 
 To get each release automatically, select the marketplace in the same
 **Marketplaces** tab and turn auto-update on.
+
+If this plugin saves you time, a
+[star on GitHub](https://github.com/calebl/ynab-mcp-server) helps other YNAB
+users find it.
 
 Not affiliated with or endorsed by YNAB. YNAB and You Need A Budget are
 registered trademarks of YNAB.

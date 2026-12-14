@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.calebl/ynab-mcp-server",
   "title": "YNAB MCP Server",
-  "description": "Read and manage your YNAB plan: accounts, transactions, categories, spending and forecasts.",
+  "description": "Ask Claude, ChatGPT or any MCP client about your YNAB spending and forecasts. Read-only by default.",
   "version": "0.13.0",
   "websiteUrl": "https://github.com/calebl/ynab-mcp-server#readme",
   "repository": {

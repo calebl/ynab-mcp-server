@@ -34,7 +34,7 @@ import * as CreateCategoryTool from "./tools/CreateCategoryTool.js";
 import * as UpdateCategoryTool from "./tools/UpdateCategoryTool.js";
 import { getErrorMessage, toolError } from "./tools/errorUtils.js";
 import { configuredPlanId, describeMissingPlan, isPlanIdPlaceholder } from "./tools/planId.js";
-import { sampleWriteRefusal, withSampleNotice } from "./sample/notice.js";
+import { SAMPLE_WRITE_TOOL_NOTE, sampleWriteRefusal, withSampleNotice } from "./sample/notice.js";
 
 /** A tool module as exported by every file in src/tools. */
 interface ToolModule {
@@ -141,6 +141,12 @@ export interface RegisterOptions {
    * API, and tools that send data to outside services are left out.
    */
   sampleData?: boolean;
+  /**
+   * Set when the server has no YNAB token: every tool answers with this error
+   * instead of calling the API. Only the stdio entry, which starts without one,
+   * passes it.
+   */
+  missingTokenError?: string;
 }
 
 interface InputSchema {
@@ -284,12 +290,18 @@ export function registerTools(server: ToolRegistrar, api: ynab.API, entries: Too
     const wrapped = z.object(nullCompatibleInputSchema(module.inputSchema) as z.ZodRawShape);
     const inputSchema = tool.refine ? tool.refine(wrapped) : wrapped;
 
+    // In sample mode a write tool says up front that it refuses, so the assistant doesn't offer it.
+    const description = options.sampleData && tool.writes
+      ? `${SAMPLE_WRITE_TOOL_NOTE} ${module.description}`
+      : module.description;
+
     server.registerTool(module.name, {
       title,
-      description: module.description,
+      description,
       inputSchema,
       annotations: buildAnnotations(tool, options.sampleData),
     }, async (input: any) => {
+      if (options.missingTokenError) return toolError(options.missingTokenError);
       const run = () => executeTool(module, omitNullOptionalInputs(input, module.inputSchema), api);
       if (!options.sampleData) return run();
       // Sample mode: write tools refuse without reaching the API, and every reply says the data is made up.

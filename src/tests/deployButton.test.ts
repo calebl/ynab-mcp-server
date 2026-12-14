@@ -64,3 +64,13 @@ describe("Deploy to Cloudflare button setup", () => {
     }
   });
 });
+
+describe("connector setup wording", () => {
+  it("names Claude's current menu, Customize → Connectors, in every setup guide", () => {
+    for (const path of ["DEPLOY.md", "docs/deploy-to-cloudflare.md", "docs/public-demo.md"]) {
+      const text = read(path);
+      expect(text, path).toContain("Customize → Connectors");
+      expect(text, path).not.toContain("Settings → Connectors");
+    }
+  });
+});

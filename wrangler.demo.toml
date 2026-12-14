@@ -1,0 +1,37 @@
+# The public demo: ynab-mcp-server on its made-up sample plan, open to anyone
+# with no sign-in. Guide: docs/public-demo.md
+#
+#   npm run dev:demo      # run it on this machine
+#   npm run deploy:demo   # deploy it to your Cloudflare account
+#
+# It is a separate Worker with its own entry, src/worker/demo/index.ts, which
+# never reads a YNAB token or any other secret and makes no outbound request.
+# The Deploy to Cloudflare button and DEPLOY.md use wrangler.toml (or your
+# wrangler.jsonc) and src/worker/index.ts instead, which still need a token and
+# a sign-in; nothing here changes them.
+
+name = "ynab-mcp-demo"
+main = "src/worker/demo/index.ts"
+compatibility_date = "2026-09-01"
+# nodejs_compat for the shared tool code; the second flag keeps vars and
+# secrets out of process.env, which the demo also wipes on every request.
+compatibility_flags = ["nodejs_compat", "nodejs_compat_do_not_populate_process_env"]
+workers_dev = true
+
+# No KV, D1, cron, vars or secrets: the demo needs none.
+
+[observability]
+enabled = false
+
+# A per-address limit, counted separately in each Cloudflare location. claude.ai
+# and ChatGPT connect from Anthropic's and OpenAI's servers, so many of their
+# users share an address: keep it generous. Lower it if one address abuses the demo; delete this block
+# if your account cannot create the binding. `namespace_id` is any number of
+# your choosing, unique in your account.
+[[ratelimits]]
+name = "DEMO_RATE_LIMITER"
+namespace_id = "7301"
+
+  [ratelimits.simple]
+  limit = 300
+  period = 60

@@ -6,7 +6,7 @@ import { getDecimalDigits } from "./money.js";
 import { formatCategory } from "./categoryFormat.js";
 
 export const name = "ynab_list_categories";
-export const description = "Lists categories grouped by category group, with goal info. Pass month for that month's budgeted/activity/balance, or includeHidden for hidden groups and categories.";
+export const description = "Lists categories grouped by category group, with goal info: each category's id, name, group, note, budgeted, activity and balance (in the plan's currency) and its goal type, target, date, cadence, percentage complete and amount under funded. Without month the figures are for the current month; pass month for another plan month, or includeHidden for hidden groups and categories. Use it to find a category id (such as ynab_get_transactions' categoryId) or to read every category's goal; for the month's overspent and underfunded categories use ynab_plan_summary, and for spending totals over a date range ynab_spending_by_category.";
 export const inputSchema = {
   planId: z.string().optional().describe("The plan ID (optional, defaults to YNAB_PLAN_ID; budgetId is a deprecated alias)"),
   budgetId: z.string().optional().describe("Deprecated alias of planId (still accepted)"),

@@ -71,6 +71,19 @@ describe("HTTP entry", () => {
     expect(vi.mocked(console.error).mock.calls.join("\n")).toContain("only for the stdio server");
   });
 
+  it.each([undefined, ""])("refuses to start when YNAB_API_TOKEN is %j, and points to the stdio server's sample mode", async (token) => {
+    const exit = vi.spyOn(process, "exit").mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+    await expect(loadHttpEntry({ YNAB_API_TOKEN: token })).rejects.toThrow("exit 1");
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(created).toHaveLength(0);
+    const output = vi.mocked(console.error).mock.calls.join("\n");
+    expect(output).toContain("YNAB_API_TOKEN is not set; refusing to start");
+    expect(output).toContain("npx -y ynab-mcp-server --sample");
+    expect(output).toContain("Account Settings → Developer Settings → New Token");
+  });
+
   it("warns when write tools are enabled on a non-loopback address", async () => {
     const { readOnly, output } = await loadHttpEntry({ YNAB_READ_ONLY: "false", YNAB_MCP_HOST: "0.0.0.0" });
     expect(readOnly).toBe(false);

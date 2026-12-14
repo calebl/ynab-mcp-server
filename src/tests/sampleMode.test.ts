@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as ynab from "ynab";
 
 import { registerAll, tools, type ToolRegistrar } from "../registry.js";
-import { isSampleMode, SAMPLE_NOTICE, sampleWriteRefusal } from "../sample/notice.js";
+import { isSampleMode, MISSING_TOKEN_MESSAGE, SAMPLE_INSTRUCTIONS, SAMPLE_NOTICE, SAMPLE_WRITE_TOOL_NOTE, sampleWriteRefusal } from "../sample/notice.js";
 import { createSampleFetch, SAMPLE_API_BASE, SAMPLE_TOKEN, SampleYnabApi } from "../sample/sampleApi.js";
 import { buildSamplePlan, SAMPLE_PLAN_ID, SAMPLE_PLAN_NAME } from "../sample/samplePlan.js";
 
@@ -78,6 +78,25 @@ describe("sample plan", () => {
       expect(month.categories.length).toBeGreaterThan(10);
       for (const category of month.categories) expect(category.category_group_name).toBeTruthy();
       expect(month.to_be_budgeted).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("adds up the way YNAB does: the accounts hold Ready to Assign plus every category's balance", () => {
+    // Any day of the year, the month's last day and a January included.
+    for (const day of [today, new Date(Date.UTC(2026, 11, 31)), new Date(Date.UTC(2027, 0, 1)), new Date(Date.UTC(2027, 5, 15))]) {
+      const plan = buildSamplePlan(day);
+      const current = plan.months[plan.months.length - 1];
+      const inAccounts = plan.accounts.reduce((sum, account) => sum + (account.balance as number), 0);
+      const inCategories = current.categories.reduce((sum, category) => sum + category.balance, 0);
+      expect(current.categories.find((category) => category.id === "cat-rta")?.balance).toBe(current.to_be_budgeted);
+      expect(inAccounts, day.toISOString()).toBe(inCategories);
+      // The cash accounts hold at least what the categories hold, and every balance is whole cents.
+      const cash = plan.accounts.filter((account) => account.type !== "creditCard").reduce((sum, account) => sum + (account.balance as number), 0);
+      expect(cash).toBeGreaterThanOrEqual(inCategories);
+      for (const account of plan.accounts) {
+        expect(Math.abs((account.balance as number) % 10)).toBe(0);
+        expect(account.cleared_balance).toBe(account.balance);
+      }
     }
   });
 });
@@ -179,6 +198,18 @@ describe("sample mode tools", () => {
     }
   });
 
+  it("says on each write tool, and in its instructions, that changes aren't on offer", () => {
+    expect(SAMPLE_INSTRUCTIONS).toContain("don't offer to create, edit, schedule, move, approve or delete anything");
+    const sample = register(new SampleYnabApi(), { sampleData: true });
+    const normal = register(new SampleYnabApi(), { readOnly: false });
+    for (const tool of tools.filter((t) => !t.requiresAiCategorization)) {
+      const { description } = sample.get(tool.module.name)!.config;
+      if (tool.writes) expect(description, tool.module.name).toBe(`${SAMPLE_WRITE_TOOL_NOTE} ${tool.module.description}`);
+      else expect(description, tool.module.name).toBe(tool.module.description);
+      expect(normal.get(tool.module.name)!.config.description, tool.module.name).toBe(tool.module.description);
+    }
+  });
+
   it("advertises every tool as read-only, since none can change anything", () => {
     const registered = register(new SampleYnabApi(), { sampleData: true });
     for (const [name, { config }] of registered) {
@@ -206,6 +237,19 @@ describe("sample mode tools", () => {
     expect(getPlans).toHaveBeenCalledTimes(1);
     expect(result.content).toHaveLength(1);
     expect(JSON.stringify(result)).not.toContain("Sample data");
+  });
+
+  it("answers every tool with the missing-token error, naming --sample, without calling the API, when there is no token", async () => {
+    const api = new SampleYnabApi(vi.fn(async () => {
+      throw new Error("the API was called");
+    }));
+    const registered = register(api, { readOnly: false, missingTokenError: MISSING_TOKEN_MESSAGE });
+    expect(MISSING_TOKEN_MESSAGE).toContain("--sample");
+    for (const [name, { callback }] of registered) {
+      const result = await callback({});
+      expect(result.isError, name).toBe(true);
+      expect(firstJson(result), name).toEqual({ success: false, error: MISSING_TOKEN_MESSAGE });
+    }
   });
 
   it("keeps the refusal short and names how to use a real plan", () => {

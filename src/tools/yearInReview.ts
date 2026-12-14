@@ -414,10 +414,21 @@ export function buildYearInReview(input: ReviewInput) {
   const biggestOneOff = [...purchases.values()]
     .map((parts) => {
       const largestFirst = [...parts].sort((a, b) => a.amountMilliunits - b.amountMilliunits);
+      // Parts can have payees of their own. When they differ, the purchase is the transaction's,
+      // so name its payee; a split with none names every part's payee, largest part first.
+      const partPayees = new Map<string, string>();
+      for (const part of largestFirst) {
+        if (part.hasPayee && !partPayees.has(payeeKey(part.payeeName))) partPayees.set(payeeKey(part.payeeName), part.payeeName.trim());
+      }
+      const ownPayee = largestFirst[0].transactionPayeeName?.trim();
+      const names = [...partPayees.values()];
+      const payeeName = names.length > 1 ? ownPayee || names.join(", ") : names[0] ?? largestFirst[0].payeeName;
       return {
         ...largestFirst[0],
         amountMilliunits: parts.reduce((sum, part) => sum + part.amountMilliunits, 0),
         categoryName: [...new Set(largestFirst.map((part) => part.categoryName))].join(", "),
+        payeeName,
+        hasPayee: names.length > 0,
       };
     })
     .sort((a, b) => a.amountMilliunits - b.amountMilliunits)[0];

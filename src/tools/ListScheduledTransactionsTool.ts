@@ -6,7 +6,7 @@ import { getDecimalDigits, toDollars } from "./money.js";
 import { resolveAccountFilter } from "./accountRefs.js";
 
 export const name = "ynab_list_scheduled_transactions";
-export const description = "Lists the scheduled transactions set up in YNAB, optionally only those in one account with accountId (an account name such as \"checking\", or its id). Pass scheduledTransactionId to fetch just one (accountId is then ignored). To find recurring charges in transaction history, including ones that are not scheduled, use ynab_detect_recurring. For a projected balance, use ynab_balance_forecast.";
+export const description = "Lists the scheduled transactions set up in YNAB, optionally only those in one account with accountId (an account name such as \"checking\", or its id). Pass scheduledTransactionId to fetch just one (accountId is then ignored). Each row has id, date_first, date_next, frequency, amount (in the plan's currency, negative for money going out), memo, flag_color, and the account, payee and category names and ids; deleted schedules are left out. To find recurring charges in transaction history, including ones that are not scheduled, use ynab_detect_recurring. For a projected balance, use ynab_balance_forecast.";
 export const inputSchema = {
   planId: z.string().optional().describe("The plan ID (optional, defaults to YNAB_PLAN_ID; budgetId is a deprecated alias)"),
   budgetId: z.string().optional().describe("Deprecated alias of planId (still accepted)"),
