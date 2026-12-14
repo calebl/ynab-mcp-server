@@ -1,13 +1,11 @@
-import { resolvePlanId } from "./planId.js";
 import { z } from "zod";
 import * as ynab from "ynab";
-import { getErrorMessage } from "./errorUtils.js";
 
 export const name = "ynab_import_transactions";
-export const description = "Imports available transactions on all linked accounts for the plan. This triggers an import from connected financial institutions (equivalent to clicking 'Import' in the YNAB app).";
+export const description = "Deprecated: imports nothing and will be removed in a following release. YNAB deprecated the API call behind it: YNAB now imports transactions on linked accounts by itself, and the call performs no import. This tool no longer calls YNAB; it only says so. To see transactions YNAB has imported, use ynab_get_transactions.";
 export const inputSchema = {
-  planId: z.string().optional().describe("The plan ID (optional, defaults to YNAB_PLAN_ID; budgetId is a deprecated alias)"),
-  budgetId: z.string().optional().describe("Deprecated alias of planId (still accepted)"),
+  planId: z.string().optional().describe("Ignored; kept so existing calls still work"),
+  budgetId: z.string().optional().describe("Ignored; kept so existing calls still work"),
 };
 
 interface ImportTransactionsInput {
@@ -15,37 +13,26 @@ interface ImportTransactionsInput {
   budgetId?: string;
 }
 
+export const DEPRECATION_MESSAGE =
+  "Nothing was imported. YNAB deprecated its import API call: it now imports transactions on linked accounts by itself, " +
+  "and the call performs no import. This tool is deprecated and will be removed in a following release. " +
+  "Use ynab_get_transactions to see transactions YNAB has already imported.";
 
-export async function execute(input: ImportTransactionsInput, api: ynab.API) {
-  try {
-    const budgetId = resolvePlanId(input);
-
-    console.error(`Importing transactions for budget ${budgetId}`);
-    const response = await api.transactions.importTransactions(budgetId);
-
-    return {
-      content: [{
-        type: "text" as const,
-        text: JSON.stringify({
-          success: true,
-          transaction_ids: response.data.transaction_ids,
-          imported_count: response.data.transaction_ids.length,
-          message: response.data.transaction_ids.length > 0
-            ? `Successfully imported ${response.data.transaction_ids.length} transaction(s)`
-            : "No new transactions to import",
-        }, null, 2),
-      }],
-    };
-  } catch (error) {
-    console.error("Error importing transactions:", error);
-    return {
-      content: [{
-        type: "text" as const,
-        text: JSON.stringify({
-          success: false,
-          error: getErrorMessage(error),
-        }, null, 2),
-      }],
-    };
-  }
+// YNAB's API still accepts the import call for backwards compatibility, but it
+// performs no import and always answers with an empty list (ynab 5.x marks
+// importTransactions @deprecated). So this tool spends none of the token's hourly
+// requests on it and returns the notice, in the shape it always returned.
+export async function execute(_input: ImportTransactionsInput, _api: ynab.API) {
+  return {
+    content: [{
+      type: "text" as const,
+      text: JSON.stringify({
+        success: true,
+        deprecated: true,
+        imported_count: 0,
+        transaction_ids: [],
+        message: DEPRECATION_MESSAGE,
+      }, null, 2),
+    }],
+  };
 }

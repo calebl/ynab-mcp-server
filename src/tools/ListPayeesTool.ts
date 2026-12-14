@@ -4,7 +4,7 @@ import * as ynab from "ynab";
 import { getErrorMessage } from "./errorUtils.js";
 
 export const name = "ynab_list_payees";
-export const description = "Lists all payees in a plan. Useful for finding payee IDs when creating transactions.";
+export const description = "Lists all payees in a plan, with each one's id, name and transfer_account_id (set only on the payees that stand for transfers to one of your accounts); deleted payees are left out. Use it to find the payee id that ynab_get_transactions takes as payeeId. To search transactions by part of a payee name, use ynab_get_transactions with payeeContains instead; for spending per payee, ynab_spending_by_payee.";
 export const inputSchema = {
   planId: z.string().optional().describe("The plan ID (optional, defaults to YNAB_PLAN_ID; budgetId is a deprecated alias)"),
   budgetId: z.string().optional().describe("Deprecated alias of planId (still accepted)"),

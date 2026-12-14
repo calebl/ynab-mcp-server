@@ -2,6 +2,12 @@
 
 **Ask Claude, or any AI assistant that speaks [MCP](https://modelcontextprotocol.io), about your [YNAB](https://ynab.com) budget in plain English, and let it make changes only when you say so.**
 
+**Read-only by default.** It can't change your budget unless you set `YNAB_READ_ONLY=false`: until then, the 15 tools that write to YNAB aren't offered to the assistant at all.
+
+**Using YNAB with ChatGPT, Claude or Gemini?** [How to use YNAB with Claude, ChatGPT or another AI assistant](./docs/ynab-with-ai.md) shows how to connect each app, and when YNAB's own hosted server is the simpler pick. This one is an independent, open-source MCP server that you run yourself, not YNAB's official server ([notice](#not-affiliated-with-ynab)).
+
+No YNAB account? Try it on a made-up budget: `npx -y ynab-mcp-server --sample` ([how](#try-it-with-sample-data-no-ynab-account)).
+
 [![npm version](https://img.shields.io/npm/v/ynab-mcp-server)](https://www.npmjs.com/package/ynab-mcp-server)
 [![npm downloads](https://img.shields.io/npm/dm/ynab-mcp-server)](https://www.npmjs.com/package/ynab-mcp-server)
 [![License: MIT](https://img.shields.io/github/license/calebl/ynab-mcp-server)](./LICENSE)
@@ -22,11 +28,11 @@
 - With changes turned on: "Move $50 from Groceries to Dining Out" or "Add a $12.40 coffee at Blue Bottle on my Chase card."
 - Or skip the typing: pick a ready-made check-up from the / menu in Claude Code or the + menu in Claude Desktop: Monthly review, Overspending check, Subscription audit, Cash-flow check or Spending trends.
 
-A sample exchange (the figures are made up):
+A sample exchange, on the built-in made-up sample plan:
 
-> **You:** What subscriptions am I paying for, and what do they cost me a year?
+> **You:** What am I paying for on repeat?
 >
-> **Claude:** *(calls `ynab_detect_recurring`)* I found 6 recurring charges in the last 12 months, about $1,130 a year in all. The largest are your gym at $45 a month ($540 a year), car insurance at $96 every quarter ($384 a year) and a music service at $11.99 a month. Cloud storage at $2.99 a month looks like it stopped in August. Only the car insurance has a matching scheduled transaction in YNAB.
+> **Claude:** *(calls `ynab_detect_recurring`)* From the made-up sample plan: 9 active recurring charges, about $23,400 a year, most of it rent. Subscriptions come to $41.47 a month: StreamBox $15.49, Daily Ledger News $12, TuneWave Music $10.99 and CloudVault Storage $2.99. None of them is scheduled in YNAB, so they won't show in a forecast. PuzzleDaily ($4.99 a month) looks cancelled: its last charge was months ago.
 
 ## Try it with sample data, no YNAB account
 
@@ -44,6 +50,8 @@ this package (`npx -y` fetches the newest).
 claude mcp add ynab-sample -s user -- npx -y ynab-mcp-server --sample
 ```
 
+Then start a new Claude Code session: one that is already open doesn't load a newly added server.
+
 **Claude Desktop**: open Settings → Developer → Edit Config, add this (or
 just the `ynab-sample` entry, if you already have `mcpServers`), and restart Claude:
 
@@ -55,8 +63,16 @@ just the `ynab-sample` entry, if you already have `mcpServers`), and restart Cla
 }
 ```
 
-**Any other MCP client**: run `npx -y ynab-mcp-server --sample`, or set
-`YNAB_SAMPLE_DATA=true` in its environment.
+**Any other MCP client**: point your client at `npx -y ynab-mcp-server --sample`,
+or set `YNAB_SAMPLE_DATA=true` in its environment. On its own in a terminal it
+just waits for a client; `npx -y ynab-mcp-server --help` lists its options.
+
+**claude.ai or ChatGPT on the web**: these take a remote server. Deploy this
+project's [demo Worker](./docs/public-demo.md) to a free Cloudflare account of
+your own: it serves the same made-up plan with no sign-in ([ChatGPT steps](./docs/chatgpt-and-gemini.md#try-it-in-chatgpt-on-sample-data)).
+In ChatGPT that takes Pro, Business or Enterprise/Edu, as OpenAI's help center
+says; on Free, Go or Plus, use `--sample` above. It is part of this
+open-source project, not YNAB's own server.
 
 Then ask *"What am I paying for on repeat?"* or pick **Monthly review** from
 the / menu (Claude Code) or + menu (Claude Desktop).
@@ -158,13 +174,15 @@ which has a one-click Deploy to Cloudflare button.
 **ChatGPT or Gemini?** See [Use YNAB with ChatGPT or Gemini](./docs/chatgpt-and-gemini.md):
 Antigravity, Gemini CLI, Codex and the ChatGPT desktop app run it locally; ChatGPT and Gemini on the web use your own Cloudflare copy.
 
+**Questions?** The [FAQ](./docs/faq.md) covers where your token goes, what leaves your computer, read-only mode, whether YNAB has its own AI assistant, and how this differs from YNAB's own server.
+
 If this server helps you, a star on GitHub helps others find it.
 
 ### Claude Code plugin
 
 The repository is also a Claude Code plugin marketplace. The plugin holds no
 code of its own: it starts the published package with `npx`, pinned to the
-latest release (`npx -y ynab-mcp-server@0.12.0`), and each release moves the
+latest release (`npx -y ynab-mcp-server@0.13.0`), and each release moves the
 pin.
 
 1. Inside Claude Code, run `/plugin marketplace add calebl/ynab-mcp-server`,
@@ -191,13 +209,15 @@ run `claude plugin marketplace update ynab-mcp-server`, then
 
 ## Why this one
 
-This is a community project, **not YNAB's official MCP server**, and it is
-not affiliated with or endorsed by YNAB ([notice](#not-affiliated-with-ynab)).
-YNAB runs its own hosted
-[MCP server](https://support.ynab.com/en_us/mcp-S1wvNaXAMe) for Claude,
-ChatGPT and Gemini, where you sign in with your YNAB account. If you use one
-of those apps and want the quickest setup, start there. This server is for
-when you want:
+**Why this server, and not YNAB's own?** For most people, YNAB's hosted [MCP server](https://api.ynab.com/#mcp-tools) is the simpler pick:
+you sign in with YNAB in Claude, ChatGPT or Gemini, with nothing to install. Use this one for what its tool list doesn't show
+(a balance forecast, recurring charges found in your history, a year in review, reconciling an account), to run
+open-source code yourself, or to try a made-up budget first. It is a community project, **not YNAB's official server**,
+and is not affiliated with or endorsed by YNAB ([notice](#not-affiliated-with-ynab)).
+
+[How to use YNAB with Claude, ChatGPT or another AI assistant](./docs/ynab-with-ai.md)
+compares the two and shows how to connect each app. You can use both. In more
+detail, this server is for when you want:
 
 - **Open source and under your control.** MIT licensed, and it runs on your
   own machine with `npx`, or as your own Cloudflare Worker. Your YNAB token
@@ -207,7 +227,9 @@ when you want:
   cash flow, a balance forecast from your scheduled transactions, detection
   of subscriptions and bills, and a year in review, on top of plans,
   accounts, categories and transactions, plus five ready-made check-ups.
-  YNAB's own server does not list reports like these.
+  YNAB's own server gives monthly and per-payee totals, but
+  [its tool list](https://api.ynab.com/#mcp-tools) (read 14 December 2026)
+  doesn't list a balance forecast or a recurring-charge finder.
 - **Any MCP client.** Claude Desktop, Claude Code, Cursor, VS Code or any
   other client that runs MCP servers, locally or, through your Worker,
   remotely. Not tied to one AI vendor.
@@ -226,8 +248,12 @@ when you want:
 | --- | --- |
 | **Reading** (8) | `ynab_list_plans`, `ynab_plan_summary`, `ynab_list_accounts`, `ynab_list_categories`, `ynab_list_payees`, `ynab_list_months`, `ynab_list_scheduled_transactions`, `ynab_get_transactions` |
 | **Reports** (6) | `ynab_spending_by_category`, `ynab_spending_by_payee`, `ynab_cash_flow`, `ynab_balance_forecast`, `ynab_detect_recurring`, `ynab_year_in_review` |
-| **Changes** (15, only with `YNAB_READ_ONLY=false`) | `ynab_create_transaction`, `ynab_update_transaction`, `ynab_delete_transaction`, `ynab_bulk_update_transactions`, `ynab_bulk_approve_transactions` (deprecated), `ynab_update_payee`, `ynab_reconcile_account`, `ynab_manage_scheduled_transaction`, `ynab_import_transactions`, `ynab_update_category_budget`, `ynab_move_money`, `ynab_auto_assign`, `ynab_create_category`, `ynab_update_category`, `ynab_apply_category_suggestions` |
+| **Changes** (15, only with `YNAB_READ_ONLY=false`) | `ynab_create_transaction`, `ynab_update_transaction`, `ynab_delete_transaction`, `ynab_bulk_update_transactions`, `ynab_bulk_approve_transactions` (deprecated), `ynab_update_payee`, `ynab_reconcile_account`, `ynab_manage_scheduled_transaction`, `ynab_import_transactions` (deprecated, imports nothing), `ynab_update_category_budget`, `ynab_move_money`, `ynab_auto_assign`, `ynab_create_category`, `ynab_update_category`, `ynab_apply_category_suggestions` |
 | **AI category suggestions** (1, opt-in) | `ynab_suggest_categories`, see [Category suggestions](#category-suggestions-optional) |
+
+Where is your balance heading, and what do you pay for on repeat?
+[See where your YNAB balance is heading, and every recurring charge](./docs/balance-forecast-and-recurring-charges.md)
+shows `ynab_balance_forecast` and `ynab_detect_recurring` answering both on the made-up sample budget.
 
 The server also offers five **check-ups**, MCP prompts that tell the
 assistant which tools to call and how to sum up the result:
@@ -292,7 +318,7 @@ than money movement.
 | `ynab_update_category_budget` | Sets the total budgeted amount for one category in a month. Not an increment; use `ynab_move_money` to move money between categories. |
 | `ynab_create_category` | Creates a category in a group given as `categoryGroupId` or `categoryGroupName`, with an optional `note`, `goalTarget` and `goalTargetDate`. Group names match exactly (case, spacing and a leading emoji ignored); a miss writes nothing and returns the closest names. `createGroupIfMissing: true` creates the group when no group has that name. Refuses a name already used in the group, and never uses a hidden, internal or ambiguous group found by name. |
 | `ynab_update_category` | Renames a category, moves it to another existing group, or changes its note or target. Finds it by `categoryId` or `categoryName` (exact match; a miss changes nothing and returns the closest names), hidden categories included; only the fields passed change, and `note: ""` clears the note. |
-| `ynab_import_transactions` | Triggers an import from linked institutions, the same as hitting Import in the YNAB app. |
+| `ynab_import_transactions` | Deprecated: imports nothing. YNAB deprecated the API call behind it and now imports transactions on linked accounts by itself, so this tool no longer calls YNAB and only says so. It will be removed in a following release; use `ynab_get_transactions` to see what YNAB imported. |
 | `ynab_move_money` | Moves budgeted money between two categories in a month, for covering overspending. |
 | `ynab_auto_assign` | Spreads Ready to Assign over categories with unmet monthly goals, largest shortfall first. `dryRun` to preview, `maxTotal` to cap it. |
 

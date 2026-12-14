@@ -547,6 +547,54 @@ describe('YearInReviewTool', () => {
     expect(texts).toContain('Your biggest one-off purchase was $1,000 at Big Box on Mar 10 (Shopping, Groceries).');
   });
 
+  it("names a split's own payee when its parts have different payees", async () => {
+    given([
+      txn('2026-03-10', -1_000_000, 'Big Box', null, {
+        subtransactions: [sub(-600_000, 'cat-shopping', { payee_name: 'Garden Centre' }), sub(-400_000, 'cat-groceries')],
+      }),
+      txn('2026-07-04', -700_000, 'Laptop Store', 'cat-shopping'),
+    ]);
+
+    const response = await review({ year: 2026 });
+
+    // The largest part's payee is Garden Centre, but the purchase was made at Big Box.
+    expect(response.headline.biggest_one_off).toEqual({ payee: 'Big Box', category: 'Shopping, Groceries', amount: 1000, date: '2026-03-10' });
+    const texts = response.facts.map((f: any) => f.text);
+    expect(texts).toContain('Your biggest one-off purchase was $1,000 at Big Box on Mar 10 (Shopping, Groceries).');
+  });
+
+  it("names every part's payee for a split with no payee of its own", async () => {
+    given([
+      txn('2026-03-10', -1_000_000, null, null, {
+        subtransactions: [
+          sub(-400_000, 'cat-groceries', { payee_name: 'Corner Market' }),
+          sub(-600_000, 'cat-shopping', { payee_name: 'Garden Centre' }),
+        ],
+      }),
+      txn('2026-07-04', -700_000, 'Laptop Store', 'cat-shopping'),
+    ]);
+
+    const response = await review({ year: 2026 });
+
+    // Largest part first, as with the categories.
+    expect(response.headline.biggest_one_off).toEqual({ payee: 'Garden Centre, Corner Market', category: 'Shopping, Groceries', amount: 1000, date: '2026-03-10' });
+    const texts = response.facts.map((f: any) => f.text);
+    expect(texts).toContain('Your biggest one-off purchase was $1,000 at Garden Centre, Corner Market on Mar 10 (Shopping, Groceries).');
+  });
+
+  it("names the one payee of a split with no payee of its own when only one part has a payee", async () => {
+    given([
+      txn('2026-03-10', -1_000_000, null, null, {
+        subtransactions: [sub(-600_000, 'cat-shopping'), sub(-400_000, 'cat-groceries', { payee_name: 'Corner Market' })],
+      }),
+      txn('2026-07-04', -700_000, 'Laptop Store', 'cat-shopping'),
+    ]);
+
+    const response = await review({ year: 2026 });
+
+    expect(response.headline.biggest_one_off).toMatchObject({ payee: 'Corner Market', amount: 1000 });
+  });
+
   it('finds a yearly bill paid in each of the three years it reads', async () => {
     given([
       txn('2024-03-01', -1_500_000, 'Shield Insurance', 'cat-shopping'),

@@ -2,7 +2,7 @@
   "name": "ynab-mcp-server",
   "version": "0.13.0",
   "mcpName": "io.github.calebl/ynab-mcp-server",
-  "description": "MCP server for interacting with a YNAB plan",
+  "description": "Open-source MCP server for YNAB: ask Claude, ChatGPT, Gemini or another AI assistant about your budget. Read-only by default.",
   "author": "Caleb LeNoir <caleb.lenoir@hey.com>",
   "contributors": [
     {
@@ -26,10 +26,16 @@
   "license": "MIT",
   "keywords": [
     "mcp",
+    "mcp-server",
     "model-context-protocol",
     "ynab",
+    "budget",
     "budgeting",
-    "personal-finance"
+    "personal-finance",
+    "ai-assistant",
+    "claude",
+    "chatgpt",
+    "gemini"
   ],
   "engines": {
     "node": "^22 || >=24"
@@ -55,6 +61,8 @@
     "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json",
     "dev:worker": "wrangler dev",
     "deploy": "wrangler deploy",
+    "dev:demo": "wrangler dev -c wrangler.demo.toml",
+    "deploy:demo": "wrangler deploy -c wrangler.demo.toml",
     "cf-access": "node scripts/cloudflare-access.mjs",
     "test:run": "vitest run",
     "pack:mcpb": "npm run build && node scripts/build-mcpb.mjs"

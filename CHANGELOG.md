@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- With no YNAB token, the stdio server says so when it starts and every tool answers "YNAB API Token is not set" with a pointer to `--sample` and to where a Personal Access Token comes from (in YNAB, Account Settings → Developer Settings → New Token), without calling YNAB; the HTTP server's refusal to start names both too.
+- `ynab-mcp-server --help` prints short usage (its flags and the settings it reads) and `--version` (or `-v`) prints the version, each on stdout, and exit; before, both started the server, which then waited silently for a client. An option the server doesn't know, such as the typo `--samples`, is named in a warning on stderr; the server still starts as before. Every other launch is unchanged, and stdout still carries only MCP. The stdio server now reports the version from `package.json`.
+- Sample mode (and the public demo) no longer leads the assistant to offer changes it can't make: each write tool's description starts by saying it isn't available in sample mode, and the instructions ask the assistant to offer analysis, not changes. The tools stay listed and still refuse.
+- `ynab_list_plans` no longer says write mode adds tools that import transactions: YNAB deprecated its import call, and the import tool imports nothing.
+- DEPLOY.md names Claude's current menu for adding the connector: Customize → Connectors → Add custom connector.
+- The year in review's biggest one-off purchase names the right payee for a split whose parts have different payees: the transaction's own payee, or, when it has none, every part's payee (largest part first). It named only the largest part's payee.
+
+### Added
+- An [FAQ](./docs/faq.md): affiliation, how this differs from YNAB's own server, where the token is kept, what data leaves your computer, read-only mode, sample mode, which apps work, local models, prompt injection, cost, and how to report a bug or contribute. The README's Quick start links to it.
+- A guide, [How to use YNAB with Claude, ChatGPT or another AI assistant](./docs/ynab-with-ai.md): when to pick YNAB's own hosted MCP server and when this one, checked against YNAB's own pages, and how to connect each app, with links to sample mode, the public demo and the ChatGPT and Gemini guide. The README and the ChatGPT and Gemini guide link to it.
+- A public demo Worker that serves the made-up sample plan to anyone, with no sign-in, so people can try the server in claude.ai by pasting one address. It is its own Worker (`wrangler.demo.toml`, `src/worker/demo/`), deployed with `npm run deploy:demo`; it reads no token or other setting, makes no outbound request, refuses writes, takes one message of at most 64 KiB per request, and has an optional per-address rate limit. The Deploy to Cloudflare button and `npm run deploy` are unchanged. See [docs/public-demo.md](./docs/public-demo.md).
+- The public demo can be added to ChatGPT on the web as a custom MCP server with **No authentication**, on the plans OpenAI's help center names (Pro, with read/fetch permissions, Business and Enterprise/Edu; in Business, admins and owners); Free, Go and Plus users are pointed to the local `--sample` mode. Its page and [docs/public-demo.md](./docs/public-demo.md) give ChatGPT's steps, and the ChatGPT and Gemini guide has a "Try it in ChatGPT on sample data" path. Its instructions now open, within the first 512 characters that OpenAI asks to be self-contained, with what the assistant must not get wrong: it is ynab-mcp-server's demo, not YNAB's own server, the data is made up, and it can't change anything. Tools, transport and how claude.ai connects are unchanged.
+- A page for YNAB users who want to see where their balance is heading and what they pay on repeat, [docs/balance-forecast-and-recurring-charges.md](./docs/balance-forecast-and-recurring-charges.md): what `ynab_balance_forecast` and `ynab_detect_recurring` answer, with figures from the sample plan, how to try them with `--sample`, and where YNAB's own server fits. The README's tool list, the guide to using YNAB with AI and the ChatGPT and Gemini guide link to it. The README, the FAQ and both guides now say YNAB's tool list doesn't list a balance forecast or a recurring-charge finder, rather than that it has none.
+- A `glama.json` naming the maintainer, so the Glama MCP directory can let them claim the listing.
+
+### Changed
+- The Claude Code plugin now starts 0.13.0 (`npx -y ynab-mcp-server@0.13.0`), so plugin users get sample mode, `ynab_year_in_review` and the check-ups. Claude Code doesn't update plugins from this marketplace by itself: update it from `/plugin` or with `claude plugin update ynab-mcp-server@ynab-mcp-server`.
+- The read tools' descriptions say what each returns (fields, amounts in the plan's currency, sign, ordering and defaults) and which sibling tool to use instead, so an assistant picks the right one. `ynab_list_plans` says its ids are what `planId` takes and that the write tools come only with `YNAB_READ_ONLY=false`. No tool's name, inputs, behaviour or read-only status changed. The read-only tool list grows from about 7,600 to 11,800 characters of descriptions.
+- The README says near its top that the server is read-only by default, and links the guide to using YNAB with ChatGPT, Claude or Gemini. The FAQ answers "Does YNAB have an AI assistant?" and "Can ChatGPT read my YNAB budget?". The npm description and keywords and the MCP Registry description name Claude, ChatGPT and read-only by default.
+- The sample plan adds up the way YNAB does: its accounts, net of the card, now hold Ready to Assign plus every category's balance, with Savings holding what the plan has set aside. Before, the categories held about $33,000 but the accounts about $2,400. This also changes `--sample` mode: the balance forecast over every account now starts from about $33,000.
+- The Dockerfile builds in two stages from the lockfile (with the repository's `.npmrc`), keeps only runtime dependencies (about 300 MB, was about 1 GB), runs as the `node` user and takes arguments, so `docker run -i --rm IMAGE --sample` works. A `.dockerignore` keeps local `node_modules`, builds and secrets such as `.dev.vars` out of the image.
+
+### Deprecated
+- `ynab_import_transactions` imports nothing and will be removed in a following release. YNAB deprecated the API call behind it: YNAB now imports transactions on linked accounts by itself, and the call performs no import and always returns an empty list (the `ynab` library marks `importTransactions` deprecated from 5.0.0). The tool no longer calls YNAB; it returns `deprecated: true`, no transaction ids and a message saying nothing was imported, and its description says the same. Its name and inputs are unchanged, so existing calls still work, and it is still listed only with `YNAB_READ_ONLY=false`.
+
 ## [0.13.0] - 2026-12-14
 
 ### Added
@@ -255,7 +281,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - npm publishing now uses npm Trusted Publishing (OIDC) and staged publishing: the maintainer reviews with `npm stage list` and promotes with `npm stage approve` (2FA). The package does not become public until approval.
 - Categorization reminders now focus on the current month and run at a randomized hour.
 
-## [0.1.2] - 2024-03-26
+## [0.1.2] - 2025-04-21
 
 ### Added
 - New `ApproveTransaction` tool for approving existing transactions in YNAB

@@ -34,6 +34,7 @@ This is a **Model Context Protocol (MCP) server** that provides AI tools for int
 - **stdio entry**: `src/index.ts` - local server for Claude Code / Claude Desktop
 - **HTTP entry**: `src/http.ts` (server in `src/httpServer.ts`) - stateless streamable HTTP for self-hosting behind a proxy or gateway; no auth of its own, so it refuses foreign `Origin` (and foreign `Host` on loopback) against DNS rebinding
 - **Worker entry**: `src/worker/` - Cloudflare Worker serving the same tools over HTTP behind GitHub OAuth or Cloudflare Access (see `DEPLOY.md`)
+- **Public demo Worker**: `src/worker/demo/` with `wrangler.demo.toml` - the sample plan for anyone, no sign-in, no token, no outbound requests (see `docs/public-demo.md`); kept apart from the real Worker
 - **Auto-budget service**: `src/worker/autobudget/` - Worker-only scheduled job and its MCP tools, with D1 schema in `migrations/` (see `DEPLOY.md`)
 - **Tools**: `src/tools/*.ts` - Each tool is a separate module exporting `name`, `description`, `inputSchema`, and `execute` function
 - **Tests**: `src/tests/*.test.ts` - Vitest tests for each tool

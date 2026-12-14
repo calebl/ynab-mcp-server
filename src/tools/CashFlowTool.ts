@@ -6,7 +6,7 @@ import { getDecimalDigits, toDollars } from "./money.js";
 import { todayUtc } from "./dates.js";
 
 export const name = "ynab_cash_flow";
-export const description = "Income versus spending, month by month, so you can see whether you are running a surplus. Uses YNAB's own monthly totals rather than re-adding transactions. The current month (in UTC) is marked partial and left out of average_monthly_net whenever a full month is in the window (average_months says how many months it covers); months after the current one are left out. For a projected balance, use ynab_balance_forecast.";
+export const description = "Income versus spending, month by month, so you can see whether you are running a surplus: each month's income, spent, net and budgeted, then total_income, total_spent, net and average_monthly_net over the window, amounts in the plan's currency. Uses YNAB's own monthly totals rather than re-adding transactions, so spent is the month's category activity, which refunds booked to a category reduce, unlike the gross outflows of ynab_spending_by_category. The current month (in UTC) is marked partial and left out of average_monthly_net whenever a full month is in the window (average_months says how many months it covers); months after the current one are left out. For a projected balance, use ynab_balance_forecast; for where the money went, ynab_spending_by_category or ynab_spending_by_payee.";
 export const inputSchema = {
   planId: z.string().optional().describe("The plan ID (optional, defaults to YNAB_PLAN_ID; budgetId is a deprecated alias)"),
   budgetId: z.string().optional().describe("Deprecated alias of planId (still accepted)"),
