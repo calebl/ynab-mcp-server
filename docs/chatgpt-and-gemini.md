@@ -57,6 +57,7 @@ your budget out of the chat.
 
 | You use | How it connects | Steps |
 | --- | --- | --- |
+| ChatGPT on the web, to try it first | The public demo, made-up data, no account | [4](#try-it-in-chatgpt-on-sample-data) |
 | Antigravity CLI, app or IDE | Local, on your computer | [2](#antigravity-cli-app-or-ide) |
 | Gemini CLI | Local, on your computer | [2](#gemini-cli) |
 | ChatGPT desktop app (its MCP servers setting) or Codex CLI | Local, on your computer | [2](#chatgpt-desktop-app-or-codex) |
@@ -69,7 +70,9 @@ need [Node.js](https://nodejs.org) 22 or 24+.
 
 No YNAB account? In any local path below, add `--sample` to the args (for
 example `npx -y ynab-mcp-server --sample`) and leave the token out: the server
-answers from a made-up sample plan. The web paths need your own account.
+answers from a made-up sample plan. In ChatGPT on the web you can
+[try the public demo](#try-it-in-chatgpt-on-sample-data) on the same made-up
+plan; with your own budget, the web paths need your own account.
 
 ## Gemini
 
@@ -194,6 +197,29 @@ Apps** and add it again.
 
 ## ChatGPT
 
+### Try it in ChatGPT on sample data
+
+The public demo serves this server's made-up sample plan, with no sign-in, no
+YNAB account and nothing to install. It is this open-source project's demo,
+not YNAB's own server, and it can only read the made-up plan.
+
+1. Open the demo's page, {DEMO_URL}, and copy the connector address it shows
+   (it ends in `/mcp`).
+2. In ChatGPT on the web, open [Plugins](https://chatgpt.com/plugins), press
+   the plus button, then **Add custom MCP server**.
+3. Name it `YNAB demo (sample data)` and paste the address as the **Server
+   URL**. Choose **No authentication**, read the risk warning, select **I
+   understand and want to continue**, then **Create as a plugin**, and install
+   it.
+4. In a new chat, type `@`, pick the plugin, and ask *"Review my month"* or
+   *"Which subscriptions am I paying for?"*
+
+ChatGPT asks you to confirm only tools that aren't marked read-only, and
+every demo tool is marked read-only ([OpenAI's custom MCP docs](https://developers.openai.com/api/docs/guides/developer-mode)).
+Which plans and workspaces can add a custom MCP server is OpenAI's to say: if
+yours can't, the local paths below take `--sample` too. To use your own
+budget afterwards, follow one of the paths below.
+
 ### ChatGPT desktop app or Codex
 
 OpenAI says the ChatGPT desktop app, the Codex CLI and the Codex IDE extension
@@ -316,7 +342,7 @@ something runs.
 
 ## What this page was checked against
 
-Checked on 13 December 2026:
+Checked on 13 December 2026, and the ChatGPT demo path on 14 December 2026:
 
 - **This server.** `npx -y ynab-mcp-server` starts and lists its tools, each
   reading tool marked read-only. A local copy of the Worker advertises OAuth
@@ -324,10 +350,15 @@ Checked on 13 December 2026:
   sign-in away with "Client not allowed" while ChatGPT's callback is missing
   from `ALLOWED_REDIRECT_URIS`, and shows the approval page naming
   `chatgpt.com` once it is added.
+- **The public demo, for ChatGPT.** A local copy of the demo Worker answers
+  over streamable HTTP at `/mcp` with no sign-in: it starts a session,
+  lists its tools, each marked read-only, and answers a tool call. Its first
+  512 characters of instructions stand on their own, as OpenAI asks.
 - **The apps' steps** come from OpenAI's, Google's and YNAB's own pages, linked
   above.
 
-**Not tried end to end:** connecting from ChatGPT, the Gemini app,
+**Not tried end to end:** connecting from ChatGPT (to your own server or to
+the public demo), the Gemini app,
 Antigravity, Gemini CLI, Codex or the ChatGPT desktop app with a real account;
 the address Gemini's custom apps sign in at, and whether the Gemini app keeps
 the connection as this server renews its sign-in tokens; reconnecting after

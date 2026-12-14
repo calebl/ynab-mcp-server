@@ -24,8 +24,8 @@ workers_dev = true
 enabled = false
 
 # A per-address limit, counted separately in each Cloudflare location. claude.ai
-# connects from Anthropic's servers, so many claude.ai users share an address:
-# keep it generous. Lower it if one address abuses the demo; delete this block
+# and ChatGPT connect from Anthropic's and OpenAI's servers, so many of their
+# users share an address: keep it generous. Lower it if one address abuses the demo; delete this block
 # if your account cannot create the binding. `namespace_id` is any number of
 # your choosing, unique in your account.
 [[ratelimits]]

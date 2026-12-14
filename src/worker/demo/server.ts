@@ -27,15 +27,26 @@ export const NOT_AFFILIATED =
   "ynab-mcp-server is an open-source project, not affiliated with, endorsed by or supported by YNAB. " +
   "YNAB and You Need A Budget are trademarks of YNAB.";
 
+/**
+ * The server's instructions to the assistant. ChatGPT asks for the first 512
+ * characters of a server's instructions to stand on their own (OpenAI's "Add
+ * custom MCP server" guide), so what the assistant must never get wrong comes
+ * first, in whole lines that fit in 512 characters: that this is
+ * ynab-mcp-server's demo, not YNAB's own server; that the data is made up; and
+ * that it can't change anything. The rest only adds detail.
+ */
 export const DEMO_INSTRUCTIONS = [
-  `This is the public demo of ynab-mcp-server. ${SAMPLE_NOTICE}`,
-  "When you answer, say that the figures come from made-up sample data, so they are never mistaken for the user's own budget.",
-  "This demo is read-only: tools that would change data refuse, so don't offer to create, edit, schedule, move, " +
+  "This is the public demo of ynab-mcp-server, an open-source project, not YNAB's own server. " + SAMPLE_NOTICE,
+  "Say in answers that the figures are made-up sample data.",
+  "The demo is read-only: tools that would change data refuse, so don't offer to create, edit, schedule, move, " +
     "approve or delete anything. Offer more analysis instead.",
   "To use their own YNAB budget, the user runs ynab-mcp-server themselves " +
     `(for example \`npx -y ynab-mcp-server\` with their own YNAB token) or deploys their own copy; see ${REPOSITORY_URL}.`,
   NOT_AFFILIATED,
 ].join("\n");
+
+/** How much of the instructions ChatGPT asks to be self-contained. */
+export const SELF_CONTAINED_INSTRUCTIONS_LENGTH = 512;
 
 /** Adds the notice to the end of a check-up's request text. */
 export function withPromptNotice<T extends { messages?: Array<{ content?: { type?: string; text?: string } }> }>(result: T): T {

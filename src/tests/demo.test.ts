@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { addNoticeToToolErrors, demoWorker, MAX_REQUEST_BODY_SIZE, readBoundedBody, refuseOutboundFetch, type DemoEnv } from "../worker/demo/handler.js";
-import { clearDemoCache, createDemoServer, demoToolRegistrations, DemoResultCache, prepareDemo, rememberJsonSchema, REPOSITORY_URL, resetDemoEnvironment } from "../worker/demo/server.js";
+import { clearDemoCache, createDemoServer, DEMO_INSTRUCTIONS, demoToolRegistrations, DemoResultCache, prepareDemo, rememberJsonSchema, REPOSITORY_URL, resetDemoEnvironment, SELF_CONTAINED_INSTRUCTIONS_LENGTH } from "../worker/demo/server.js";
 import { demoHomePage } from "../worker/demo/page.js";
 import { registerAll, tools } from "../registry.js";
 import { SAMPLE_PLAN_ID } from "../sample/constants.js";
@@ -72,6 +72,26 @@ describe("public demo Worker", () => {
     expect(result.serverInfo.name).toBe("ynab-mcp-server-demo");
     expect(result.instructions).toContain(SAMPLE_NOTICE);
     expect(result.instructions).toContain("not affiliated with");
+  });
+
+  it("says what matters in whole lines within the first 512 characters of its instructions, as ChatGPT asks", async () => {
+    const { result } = await rpc(initialize);
+    expect(result.instructions).toBe(DEMO_INSTRUCTIONS);
+    expect(SELF_CONTAINED_INSTRUCTIONS_LENGTH).toBe(512);
+    const head = result.instructions.slice(0, SELF_CONTAINED_INSTRUCTIONS_LENGTH);
+    // The cut falls at a line break, not mid-sentence.
+    const firstLines = head.slice(0, head.lastIndexOf("\n") + 1);
+    expect(result.instructions.length).toBeGreaterThan(SELF_CONTAINED_INSTRUCTIONS_LENGTH);
+    expect(result.instructions.slice(0, result.instructions.indexOf("Offer more analysis instead.") + "Offer more analysis instead.".length).length)
+      .toBeLessThanOrEqual(SELF_CONTAINED_INSTRUCTIONS_LENGTH);
+    for (const must of [
+      "public demo of ynab-mcp-server",
+      "not YNAB's own server",
+      SAMPLE_NOTICE,
+      "made-up sample data",
+      "read-only",
+      "don't offer to create, edit, schedule, move, approve or delete anything",
+    ]) expect(firstLines, must).toContain(must);
   });
 
   it("tells the assistant not to offer changes, which the demo refuses, and says so on each write tool", async () => {
@@ -344,6 +364,15 @@ describe("public demo Worker", () => {
     expect(html).toContain("Claude asks before it uses each tool");
     expect(html).toContain("can't change anything");
     expect(html).toContain("a free account can have one custom connector");
+    // ChatGPT's steps, in OpenAI's words for its custom MCP server form.
+    expect(html).toContain("<h2>Try it in ChatGPT</h2>");
+    for (const label of ["Add custom MCP server", "Server URL", "No authentication", "I understand and want to continue", "Create as a plugin"]) {
+      expect(html, label).toContain(label);
+    }
+    expect(html).toContain("ChatGPT asks you to confirm only tools that aren't marked read-only");
+    expect(html).toContain("not YNAB's own server");
+    // The address is shown once, for both apps.
+    expect(html.match(/class="address"/g)).toHaveLength(1);
     expect(html).not.toMatch(/<script|<img|<iframe|<link|https?:\/\/(?!demo\.example|github\.com\/calebl|www\.ynab\.com)/);
     // In January the suggested year is the one just ended, as the tool's default.
     expect(demoHomePage("https://x.example/mcp", new Date(Date.UTC(2027, 0, 10)))).toContain("Give me my 2026 year in review");

@@ -7,8 +7,9 @@
 The public demo is a small Cloudflare Worker that serves this server's
 [made-up sample plan](../README.md#try-it-with-sample-data-no-ynab-account)
 to anyone, over streamable HTTP, with no sign-in. Someone can paste its
-address into claude.ai as a custom connector and ask "Review my month" a
-minute later, with nothing installed and no YNAB account.
+address into claude.ai as a custom connector, or into ChatGPT as a custom MCP
+server, and ask "Review my month" a minute later, with nothing installed and
+no YNAB account.
 
 It is not a way to use your own budget. For that, run the server yourself
 ([Quick start](../README.md)) or deploy your own private Worker
@@ -73,6 +74,42 @@ request there (a POST, a DELETE, or a GET asking for an event stream) gets the
 same answer as at `/mcp`, with the same limits, while a browser, a link
 preview or a plain `curl` still gets the page.
 
+## Add it to ChatGPT
+
+OpenAI's guide, [Add custom MCP server](https://developers.openai.com/api/docs/guides/developer-mode),
+describes this for ChatGPT on the web:
+
+1. Open [ChatGPT Plugins](https://chatgpt.com/plugins), press the plus
+   button, then **Add custom MCP server**.
+2. Enter a name, such as `YNAB demo (sample data)`, and paste the `/mcp`
+   address as the **Server URL**.
+3. For authentication, choose **No authentication**. Read the risk warning,
+   select **I understand and want to continue**, then **Create as a plugin**,
+   and install the plugin.
+4. In a new chat, type `@`, pick the plugin, and ask, for example, "Review
+   my month" or "Which subscriptions am I paying for?".
+
+What the demo does for ChatGPT, by OpenAI's guide:
+
+- It speaks streamable HTTP at `/mcp`, one of the two transports the guide
+  lists, and needs no sign-in, so **No authentication** fits.
+- ChatGPT treats a tool as a write action, and asks you to confirm it, unless
+  the tool is marked `readOnlyHint`. Every demo tool is marked read-only: the
+  write tools only refuse, so nothing in the demo changes anything.
+- The guide asks that the first 512 characters of a server's instructions
+  stand on their own. The demo's first lines say, within those 512
+  characters, that it is ynab-mcp-server's demo and not YNAB's own server,
+  that the data is made up, and that it can't change anything.
+- The guide says custom MCP servers don't need the `search` and `fetch`
+  tools. OpenAI asks for those for deep research and company knowledge
+  ([Building MCP servers](https://developers.openai.com/api/docs/mcp)); the
+  demo doesn't offer them, so it is for chats, not deep research.
+
+Which ChatGPT plans and workspaces can add custom MCP servers is OpenAI's to
+say, and workspace settings can turn it off. Adding the demo wasn't tried
+with a real ChatGPT account: the steps above come from OpenAI's guide, and a
+local copy of the demo was checked against what it asks.
+
 ## Cost and limits
 
 The demo uses nothing that Cloudflare bills on the free plan: no KV, D1,
@@ -92,8 +129,9 @@ own: a flood on the demo then can't take your server down for the day.
   1,000 nested elements.
 - **Rate limit:** each client address gets 300 requests a minute, counted
   separately in each Cloudflare location (`DEMO_RATE_LIMITER` in
-  `wrangler.demo.toml`). claude.ai connects from Anthropic's servers, so many
-  claude.ai users share an address; keep the limit generous, and lower it only
+  `wrangler.demo.toml`). claude.ai connects from Anthropic's servers, and
+  ChatGPT from OpenAI's, so many of their users share an address; keep the
+  limit generous, and lower it only
   if one address abuses the demo. If your account can't create the binding,
   delete the `[[ratelimits]]` block: the demo runs without it. The limit runs
   inside the Worker, so a refused request still counts toward the daily

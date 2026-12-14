@@ -67,6 +67,11 @@ just the `ynab-sample` entry, if you already have `mcpServers`), and restart Cla
 or set `YNAB_SAMPLE_DATA=true` in its environment. On its own in a terminal it
 just waits for a client.
 
+**claude.ai or ChatGPT on the web, nothing installed**: open the public demo at
+{DEMO_URL} and follow its steps ([ChatGPT steps](./docs/chatgpt-and-gemini.md#try-it-in-chatgpt-on-sample-data)).
+It serves the same made-up plan with no sign-in. It is part of this
+open-source project, not YNAB's own server.
+
 Then ask *"What am I paying for on repeat?"* or pick **Monthly review** from
 the / menu (Claude Code) or + menu (Claude Desktop).
 
