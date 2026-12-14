@@ -47,8 +47,8 @@ connect. There is no token to create and nothing to host. Follow
   totals, but no balance forecast and no detection of recurring charges.
 - **An assistant YNAB doesn't name.** It works in Cursor, VS Code and any
   other app that runs MCP servers, as well as Claude, ChatGPT and Gemini.
-  YNAB's help page names Claude (including Claude Code), ChatGPT (including
-  Codex) and Gemini (including Antigravity) as the apps it supports.
+  YNAB's API documentation names Claude (including Claude Code), ChatGPT
+  (including Codex) and Gemini (including Antigravity) as the apps it supports.
 
 YNAB's server also does things this one doesn't. Its tool list can hide
 categories, which YNAB's public API doesn't allow, so this server can't, and

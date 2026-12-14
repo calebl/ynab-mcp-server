@@ -5,6 +5,8 @@ to the page with the details. Checked against this repository's code on
 14 December 2026.
 
 - [Is this YNAB's official MCP server?](#is-this-ynabs-official-mcp-server)
+- [Does YNAB have an AI assistant?](#does-ynab-have-an-ai-assistant)
+- [Can ChatGPT read my YNAB budget?](#can-chatgpt-read-my-ynab-budget)
 - [How is it different from YNAB's own MCP server?](#how-is-it-different-from-ynabs-own-mcp-server)
 - [Where is my YNAB token kept, and what can it do?](#where-is-my-ynab-token-kept-and-what-can-it-do)
 - [What data leaves my computer, and to whom?](#what-data-leaves-my-computer-and-to-whom)
@@ -21,7 +23,33 @@ to the page with the details. Checked against this repository's code on
 
 No. It is a community project, MIT licensed, and it is not affiliated with,
 endorsed by or supported by YNAB. YNAB runs its own hosted MCP server; see the
-next question. The full notice is [at the end of this page](#not-affiliated-with-ynab).
+next questions. The full notice is [at the end of this page](#not-affiliated-with-ynab).
+
+## Does YNAB have an AI assistant?
+
+YNAB has an official MCP server, which connects your YNAB account to an AI
+assistant you already use. YNAB hosts it at `https://api.ynab.com/mcp`, and
+[YNAB's API documentation](https://api.ynab.com/#mcp-tools) (read
+13 December 2026) lists Claude (with Claude Code), ChatGPT (with Codex) and
+Gemini (with Antigravity) as the apps it supports. You sign in with your YNAB
+account and choose read-only or read-and-write access as you connect.
+
+This repository is a different thing: an independent, open-source MCP server,
+not made by YNAB, that you run yourself on your own computer or your own
+Cloudflare account. It starts read-only, and can change your budget only once
+you set `YNAB_READ_ONLY=false`. You can use either, or both:
+[how they differ](#how-is-it-different-from-ynabs-own-mcp-server).
+
+## Can ChatGPT read my YNAB budget?
+
+Yes, two ways. YNAB's own MCP server lists ChatGPT as a supported app; you
+sign in with your YNAB account. Or use this server: the ChatGPT desktop app
+and Codex run it on your own computer, and ChatGPT on the web connects to your
+own copy on Cloudflare. [Use YNAB with ChatGPT or Gemini](./chatgpt-and-gemini.md)
+has the steps for each, from OpenAI's own docs; they haven't been tried end to
+end with a real account. Gemini, Antigravity and Gemini CLI are on the same
+page, and [YNAB with Claude, ChatGPT or another AI assistant](./ynab-with-ai.md)
+covers Claude too.
 
 ## How is it different from YNAB's own MCP server?
 

@@ -2,6 +2,10 @@
 
 **Ask Claude, or any AI assistant that speaks [MCP](https://modelcontextprotocol.io), about your [YNAB](https://ynab.com) budget in plain English, and let it make changes only when you say so.**
 
+**Read-only by default.** It can't change your budget unless you set `YNAB_READ_ONLY=false`: until then, the 15 tools that write to YNAB aren't offered to the assistant at all.
+
+**Using YNAB with ChatGPT, Claude or Gemini?** [How to use YNAB with Claude, ChatGPT or another AI assistant](./docs/ynab-with-ai.md) shows how to connect each app, and when YNAB's own hosted server is the simpler pick. This one is an independent, open-source MCP server that you run yourself, not YNAB's official server ([notice](#not-affiliated-with-ynab)).
+
 No YNAB account? Try it on a made-up budget: `npx -y ynab-mcp-server --sample` ([how](#try-it-with-sample-data-no-ynab-account)).
 
 [![npm version](https://img.shields.io/npm/v/ynab-mcp-server)](https://www.npmjs.com/package/ynab-mcp-server)
@@ -163,7 +167,7 @@ which has a one-click Deploy to Cloudflare button.
 **ChatGPT or Gemini?** See [Use YNAB with ChatGPT or Gemini](./docs/chatgpt-and-gemini.md):
 Antigravity, Gemini CLI, Codex and the ChatGPT desktop app run it locally; ChatGPT and Gemini on the web use your own Cloudflare copy.
 
-**Questions?** The [FAQ](./docs/faq.md) covers where your token goes, what leaves your computer, read-only mode, and how this differs from YNAB's own server.
+**Questions?** The [FAQ](./docs/faq.md) covers where your token goes, what leaves your computer, read-only mode, whether YNAB has its own AI assistant, and how this differs from YNAB's own server.
 
 If this server helps you, a star on GitHub helps others find it.
 
