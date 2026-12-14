@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With no YNAB token, the stdio server says so when it starts and every tool answers "YNAB API Token is not set" with a pointer to `--sample`, without calling YNAB; the HTTP server's refusal to start names the stdio server's `--sample` too.
 - Sample mode (and the public demo) no longer leads the assistant to offer changes it can't make: each write tool's description starts by saying it isn't available in sample mode, and the instructions ask the assistant to offer analysis, not changes. The tools stay listed and still refuse.
 - DEPLOY.md names Claude's current menu for adding the connector: Customize → Connectors → Add custom connector.
+- The year in review's biggest one-off purchase names the right payee for a split whose parts have different payees: the transaction's own payee, or, when it has none, every part's payee (largest part first). It named only the largest part's payee.
 
 ### Added
 - An [FAQ](./docs/faq.md): affiliation, how this differs from YNAB's own server, where the token is kept, what data leaves your computer, read-only mode, sample mode, which apps work, local models, prompt injection, cost, and how to report a bug or contribute. The README's Quick start links to it.
