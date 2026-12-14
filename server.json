@@ -1,0 +1,75 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.calebl/ynab-mcp-server",
+  "title": "YNAB MCP Server",
+  "description": "Read and manage your YNAB plan: accounts, transactions, categories, spending and forecasts.",
+  "version": "0.13.0",
+  "websiteUrl": "https://github.com/calebl/ynab-mcp-server#readme",
+  "repository": {
+    "url": "https://github.com/calebl/ynab-mcp-server",
+    "source": "github",
+    "id": "954393326"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "ynab-mcp-server",
+      "version": "0.13.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "YNAB_API_TOKEN",
+          "description": "YNAB Personal Access Token used for every API call. Create one at https://api.ynab.com/#personal-access-tokens. With YNAB_SAMPLE_DATA set to \"true\" it is ignored, so any value works.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "YNAB_PLAN_ID",
+          "description": "Default plan, so tools can omit planId. Find it with ynab_list_plans.",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "YNAB_SAMPLE_DATA",
+          "description": "Set to \"true\" to try the server on a made-up sample plan instead of YNAB: no token needed, any token set is ignored, and write tools refuse.",
+          "isRequired": false,
+          "format": "boolean",
+          "default": "false"
+        },
+        {
+          "name": "YNAB_READ_ONLY",
+          "description": "Read-only by default. Set to \"false\" to also register the tools that write to YNAB.",
+          "isRequired": false,
+          "format": "boolean",
+          "default": "true"
+        },
+        {
+          "name": "TYPESAFE_API_KEY",
+          "description": "Optional TypeSafe credential. Needed, with YNAB_AI_CATEGORIZATION, for the opt-in category suggestion tool.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "YNAB_AI_CATEGORIZATION",
+          "description": "Set to \"true\", together with TYPESAFE_API_KEY, to expose the opt-in category suggestion tool.",
+          "isRequired": false,
+          "format": "boolean",
+          "default": "false"
+        },
+        {
+          "name": "YNAB_AI_TYPICAL_PAYEES",
+          "description": "Set to \"true\" to send each category's most frequent payee names with suggestion requests. Off by default.",
+          "isRequired": false,
+          "format": "boolean",
+          "default": "false"
+        }
+      ]
+    }
+  ]
+}

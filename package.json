@@ -1,6 +1,7 @@
 {
   "name": "ynab-mcp-server",
-  "version": "0.12.0",
+  "version": "0.13.0",
+  "mcpName": "io.github.calebl/ynab-mcp-server",
   "description": "MCP server for interacting with a YNAB plan",
   "author": "Caleb LeNoir <caleb.lenoir@hey.com>",
   "contributors": [
@@ -55,7 +56,8 @@
     "dev:worker": "wrangler dev",
     "deploy": "wrangler deploy",
     "cf-access": "node scripts/cloudflare-access.mjs",
-    "test:run": "vitest run"
+    "test:run": "vitest run",
+    "pack:mcpb": "npm run build && node scripts/build-mcpb.mjs"
   },
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "^0.10.3",
@@ -76,5 +78,27 @@
   },
   "overrides": {
     "undici": "^7.30.1"
+  },
+  "cloudflare": {
+    "bindings": {
+      "YNAB_API_TOKEN": {
+        "description": "Your YNAB Personal Access Token: in YNAB, **Account Settings → Developer Settings → New Token**. It stays on your Worker and is never sent to your MCP client."
+      },
+      "GITHUB_CLIENT_ID": {
+        "description": "The **Client ID** of the GitHub OAuth app you made for this server ([guide](https://github.com/calebl/ynab-mcp-server/blob/main/docs/deploy-to-cloudflare.md))."
+      },
+      "GITHUB_CLIENT_SECRET": {
+        "description": "A client secret from that GitHub OAuth app: **Generate a new client secret**, then copy it."
+      },
+      "ALLOWED_GITHUB_LOGIN": {
+        "description": "Your GitHub username. Only this account can sign in; the server refuses everyone else."
+      },
+      "YNAB_READ_ONLY": {
+        "description": "`true` serves read tools only. Set `false` to let your assistant create, edit and delete YNAB records."
+      },
+      "ALLOWED_REDIRECT_URIS": {
+        "description": "Where sign-in may send access: claude.ai and local clients by default. Add another MCP client's callback URL to use it too."
+      }
+    }
   }
 }

@@ -4,6 +4,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type * as ynab from "ynab";
 
 import { registerAll } from "./registry.js";
+import { registerPrompts } from "./prompts.js";
 
 // Tool calls are small JSON-RPC messages; refuse anything far larger.
 export const MAX_BODY_BYTES = 1024 * 1024;
@@ -185,6 +186,7 @@ export function createHttpServer(options: HttpServerOptions): Server {
 
     const server = new McpServer({ name: "ynab-mcp-server", version });
     registerAll(server, api, { readOnly });
+    registerPrompts(server);
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,

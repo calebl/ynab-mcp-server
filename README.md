@@ -1,242 +1,240 @@
-# ynab-mcp-server
+# YNAB MCP Server
 
-A Model Context Protocol (MCP) server for interacting with your YNAB plans at https://ynab.com
+**Ask Claude, or any AI assistant that speaks [MCP](https://modelcontextprotocol.io), about your [YNAB](https://ynab.com) budget in plain English, and let it make changes only when you say so.**
 
-In order to have an AI interact with this tool, you will need to get your Personal Access Token
-from YNAB: https://api.ynab.com/#personal-access-tokens. When adding this MCP server to any
-client, you will need to provide your personal access token as YNAB_API_TOKEN. **This token
-is never directly sent to the LLM.** It is stored privately in an environment variable for
-use with the YNAB api.
+[![npm version](https://img.shields.io/npm/v/ynab-mcp-server)](https://www.npmjs.com/package/ynab-mcp-server)
+[![npm downloads](https://img.shields.io/npm/dm/ynab-mcp-server)](https://www.npmjs.com/package/ynab-mcp-server)
+[![License: MIT](https://img.shields.io/github/license/calebl/ynab-mcp-server)](./LICENSE)
+[![Tests](https://github.com/calebl/ynab-mcp-server/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/calebl/ynab-mcp-server/actions/workflows/test.yml)
+[![GitHub stars](https://img.shields.io/github/stars/calebl/ynab-mcp-server?style=flat)](https://github.com/calebl/ynab-mcp-server/stargazers)
 
-A [Model Context Protocol](https://modelcontextprotocol.io) server that lets an AI
-assistant read and modify a [YNAB](https://ynab.com) plan.
+<p align="center"><img src="docs/demo/demo.gif" alt="The server answering four questions about a made-up YNAB plan: spending trends, recurring charges, a balance forecast and cash flow" width="720"></p>
+<p align="center"><sub>The real server on a made-up sample plan, not anyone's budget. <a href="docs/demo/README.md">How the demo was made</a>.</sub></p>
 
-The server talks to the YNAB API through the official
-[`ynab` SDK](https://github.com/ynab/ynab-sdk-js). Your Personal Access Token
-lives in an environment variable and is never sent to the model.
+## What you can ask
 
-It runs two ways from one codebase:
+- "Which categories am I overspent in this month, and what's left in Ready to Assign?"
+- "How much did I spend on dining out each month this year, and is it going up?"
+- "What subscriptions and bills am I paying, and what do they cost me a year?"
+- "Will my checking account dip below $500 in the next 30 days?"
+- "Show me this week's uncategorized transactions."
+- "Give me my 2026 budget year in review."
+- With changes turned on: "Move $50 from Groceries to Dining Out" or "Add a $12.40 coffee at Blue Bottle on my Chase card."
+- Or skip the typing: pick a ready-made check-up from the / menu in Claude Code or the + menu in Claude Desktop: Monthly review, Overspending check, Subscription audit, Cash-flow check or Spending trends.
 
-- **Local (stdio)** — a child process of Claude Code or Claude Desktop on your
-  own machine. Simplest, but only works on that machine while it is running.
-- **Remote (Cloudflare Worker)** — deployed behind a sign-in of your choice,
-  Cloudflare Access or GitHub, and added to any MCP client that supports remote
-  servers, such as claude.ai as a custom connector, so it works from the web
-  and your phone with your computer switched off. See [DEPLOY.md](./DEPLOY.md).
+A sample exchange (the figures are made up):
 
-Both entry points register the shared tools from `src/registry.ts`. The Worker
-can also run an optional scheduled auto-budget service that records what it
-would categorize, approve and assign without changing your plan and delivers
-spending alerts; see
-[Auto-budget service](./DEPLOY.md#auto-budget-service-optional).
+> **You:** What subscriptions am I paying for, and what do they cost me a year?
+>
+> **Claude:** *(calls `ynab_detect_recurring`)* I found 6 recurring charges in the last 12 months, about $1,130 a year in all. The largest are your gym at $45 a month ($540 a year), car insurance at $96 every quarter ($384 a year) and a music service at $11.99 a month. Cloud storage at $2.99 a month looks like it stopped in August. Only the car insurance has a matching scheduled transaction in YNAB.
 
-Other providers:
+## Try it with sample data, no YNAB account
 
-<a href="https://glama.ai/mcp/servers/@calebl/ynab-mcp-server">
-  <img width="380" height="200" src="https://glama.ai/mcp/servers/@calebl/ynab-mcp-server/badge" alt="YNAB Server MCP server" />
-</a>
+No YNAB account or token? Add `--sample` and the server answers from a made-up
+plan built into the package: about 13 months of paychecks, bills,
+subscriptions and everyday spending, with dates that move with today. Nothing
+is sent to YNAB. The tools that would change data are listed so you can see
+them, but each one refuses, and every answer says the figures are made up.
+You need [Node.js](https://nodejs.org) 22 or 24+ and version 0.13.0 or newer of
+this package (`npx -y` fetches the newest).
 
-[![LightNow](https://lightnow.ai/badge/io.github.calebl/ynab-mcp-server)](https://lightnow.ai/servers/io.github.calebl/ynab-mcp-server)
-
-
-## Setup
-
-Get a Personal Access Token from <https://api.ynab.com/#personal-access-tokens>, then:
+**Claude Code**:
 
 ```bash
-npm install
-npm run build
+claude mcp add ynab-sample -s user -- npx -y ynab-mcp-server --sample
 ```
 
-Environment variables:
+**Claude Desktop**: open Settings → Developer → Edit Config, add this (or
+just the `ynab-sample` entry, if you already have `mcpServers`), and restart Claude:
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `YNAB_API_TOKEN` | yes | Personal Access Token used for every API call |
-| `YNAB_PLAN_ID` | no | Default plan, so tools can omit `planId`. Find it with `ynab_list_plans`. |
-| `TYPESAFE_API_KEY` | no | Operator-owned TypeSafe credential. Required, but not sufficient, to enable category suggestions. |
-| `YNAB_AI_CATEGORIZATION` | no | Set to `"true"` together with `TYPESAFE_API_KEY` to expose the opt-in suggestion tool. |
-| `YNAB_AI_TYPICAL_PAYEES` | no | Set to `"true"` to send each category's most frequent payee names from the last 12 months with each model request. Off by default because it discloses aggregated payee history to TypeSafe. |
-| `YNAB_READ_ONLY` | no | Read-only by default: tools that write to YNAB are registered only when this is `"false"` (case-insensitive; surrounding whitespace is ignored). Unset, empty or any other value leaves them out, in the stdio server, the HTTP server and the Worker. |
-| `YNAB_MCP_HOST`, `PORT` | no | HTTP server only. Address and port to listen on; default `127.0.0.1` and `3000`. |
-| `YNAB_MCP_ALLOWED_ORIGINS` | no | HTTP server only. Comma-separated browser origins allowed to call `/mcp` (e.g. `https://app.example.com`). Each entry is reduced to scheme, host and port, so a trailing slash is ignored. Empty by default, which refuses every request that carries an `Origin` header. |
-| `YNAB_MCP_ALLOWED_HOSTS` | no | HTTP server only. Comma-separated extra `Host` hostnames accepted while listening on a loopback address, for a reverse proxy on the same machine that forwards the client's `Host` (e.g. `mcp.example.com`). |
-| `ALLOWED_GITHUB_LOGIN` | no | Worker only. The single GitHub login allowed through [GitHub sign-in](./DEPLOY.md#github-sign-in). Required for GitHub sign-in. |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | no | Worker only. The GitHub OAuth app's credentials. Required for GitHub sign-in. |
-| `ALLOWED_REDIRECT_URIS` | no | Worker only. Exact OAuth callback URIs that GitHub sign-in may deliver grants to. See [Restricting redirects](./DEPLOY.md#restricting-redirects-optional). Must be unset with Cloudflare Access. |
-| `CF_ACCESS_TEAM_DOMAIN` | no | Worker only. Your Cloudflare Access team domain (`<team>.cloudflareaccess.com`). Setting any `CF_ACCESS_*` value replaces GitHub sign-in with [Cloudflare Access](./DEPLOY.md#cloudflare-access), which needs all three. |
-| `CF_ACCESS_AUD` | no | Worker only. The Access application's Audience (AUD) tag. |
-| `CF_ACCESS_ALLOWED_EMAIL` | no | Worker only. The single email allowed through Access. Any other identity, including a service token, is refused. |
+```json
+{
+  "mcpServers": {
+    "ynab-sample": { "command": "npx", "args": ["-y", "ynab-mcp-server", "--sample"] }
+  }
+}
+```
 
-### Local: Claude Desktop / Claude Code
+**Any other MCP client**: run `npx -y ynab-mcp-server --sample`, or set
+`YNAB_SAMPLE_DATA=true` in its environment.
+
+Then ask *"What am I paying for on repeat?"* or pick **Monthly review** from
+the / menu (Claude Code) or + menu (Claude Desktop).
+
+**Switch to your own budget**: remove the sample server (`claude mcp remove
+ynab-sample` in Claude Code, or delete its entry from the Desktop config) and
+follow [Quick start](#quick-start) with your token. Sample mode ignores a token
+while `--sample` is passed or `YNAB_SAMPLE_DATA` is set to `true`.
+
+## Quick start
+
+You need [Node.js](https://nodejs.org) 22 or 24+ and a YNAB
+[Personal Access Token](https://api.ynab.com/#personal-access-tokens)
+(YNAB → Account Settings → Developer Settings → New Token). Nothing to clone or build.
+
+**Claude Code**, in one line:
+
+```bash
+claude mcp add ynab -s user -e YNAB_API_TOKEN=your-token -- npx -y ynab-mcp-server
+```
+
+Or as a **Claude Code plugin**, which asks for your token and keeps it in
+Claude Code's credential store. Inside Claude Code:
+
+```text
+/plugin marketplace add calebl/ynab-mcp-server
+/plugin install ynab-mcp-server@ynab-mcp-server
+```
+
+**Claude Desktop**: open Settings → Developer → Edit Config
+(`claude_desktop_config.json`), add this, and restart Claude:
 
 ```json
 {
   "mcpServers": {
     "ynab": {
-      "command": "node",
-      "args": ["/absolute/path/to/ynab-mcp-server/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "ynab-mcp-server"],
       "env": {
-        "YNAB_API_TOKEN": "your-token",
-        "YNAB_PLAN_ID": "your-plan-id"
+        "YNAB_API_TOKEN": "your-token"
       }
     }
   }
 }
 ```
 
-The server is read-only by default. To enable tools that write to YNAB, add
-this entry to `env` explicitly:
+Or install it as a **Claude Desktop extension**, with no config file: once a
+[release](https://github.com/calebl/ynab-mcp-server/releases) carries a
+`ynab-mcp-server-<version>.mcpb` file, download it and open it in Claude
+Desktop, then enter your token in the extension's settings. It starts
+read-only, like the server.
+
+<details>
+<summary><b>Cursor, VS Code and other MCP clients</b></summary>
+
+**Cursor**: put the same `mcpServers` block as Claude Desktop in
+`~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project).
+
+**VS Code** (Copilot): put the same `mcpServers` block in
+`~/.copilot/mcp-config.json`, or in `.mcp.json` at the root of a workspace.
+To keep the token out of the file, set `YNAB_API_TOKEN` in the environment
+VS Code runs in and refer to it:
 
 ```json
-"YNAB_READ_ONLY": "false"
+{
+  "mcpServers": {
+    "ynab": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "ynab-mcp-server"],
+      "env": { "YNAB_API_TOKEN": "${YNAB_API_TOKEN}" }
+    }
+  }
+}
 ```
 
-### Self-hosted: streamable HTTP
+The older `.vscode/mcp.json` file, with a top-level `servers` key, still
+works but VS Code now marks it deprecated.
 
-To run the server in a container or behind your own reverse proxy or MCP
-gateway, start the HTTP entry point instead of the stdio one.
+**Any other client** that runs local (stdio) MCP servers: the command is
+`npx -y ynab-mcp-server`, with `YNAB_API_TOKEN` in its environment.
 
-> **It does no authentication of its own.** Anyone who can reach `/mcp` uses
-> your YNAB token with every tool you expose, including the write tools
-> if you set `YNAB_READ_ONLY=false`. It listens on `127.0.0.1` unless you set
-> `YNAB_MCP_HOST`; only widen that on a private network or behind a proxy
-> that authenticates callers. For a hosted endpoint with sign-in built in,
-> use the Worker below.
+</details>
 
-On this machine only:
+Then ask your assistant *"What are my YNAB plans?"* to check it is connected.
 
-```sh
-npm run build
-YNAB_API_TOKEN=your-token npm run start:http
-```
+**Optional settings**, in the same `env` block:
 
-Outside a checkout, name the package as well as the command, so npm never
-looks up a package called `ynab-mcp-server-http`:
+- `"YNAB_PLAN_ID": "your-plan-id"` sets a default plan. Without it the
+  assistant finds your plans with `ynab_list_plans` and passes a plan ID itself.
+- `"YNAB_READ_ONLY": "false"` turns on the 15 tools that change your plan
+  (create, edit and categorize transactions, move money, and so on). Leave it
+  out to stay read-only.
 
-```sh
-YNAB_API_TOKEN=your-token npx --package ynab-mcp-server ynab-mcp-server-http
-```
+Every setting is in [Configuration](#configuration). To use it from claude.ai
+or your phone, see [Remote: Cloudflare Worker](#remote-cloudflare-worker),
+which has a one-click Deploy to Cloudflare button.
 
-In a container, where it must listen on every interface, leave it read-only
-(the default) unless whatever sits in front of it authenticates callers:
+**ChatGPT or Gemini?** See [Use YNAB with ChatGPT or Gemini](./docs/chatgpt-and-gemini.md):
+Antigravity, Gemini CLI, Codex and the ChatGPT desktop app run it locally; ChatGPT and Gemini on the web use your own Cloudflare copy.
 
-```sh
-YNAB_API_TOKEN=your-token YNAB_MCP_HOST=0.0.0.0 PORT=3000 node dist/http.js
-```
+If this server helps you, a star on GitHub helps others find it.
 
-It serves stateless [streamable HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#streamable-http)
-at `POST /mcp` and a health check at `GET /healthz`, with the same tools and
-environment variables as the stdio server. It holds one YNAB client for the
-life of the process, so the plan-settings cache is shared across requests.
-Bound to a non-loopback address with the write tools on, it prints a warning
-at startup.
+### Claude Code plugin
 
-To stop a web page reaching it through DNS rebinding, `/mcp` refuses with a
-403 any request that carries an `Origin` header not listed in
-`YNAB_MCP_ALLOWED_ORIGINS`. Browsers always send `Origin` on a POST;
-gateways and server-side MCP clients do not, so they are unaffected. While it
-listens on a loopback address it also refuses any request whose `Host` is not
-`localhost`, `127.0.0.1` or `[::1]`.
+The repository is also a Claude Code plugin marketplace. The plugin holds no
+code of its own: it starts the published package with `npx`, pinned to the
+latest release (`npx -y ynab-mcp-server@0.12.0`), and each release moves the
+pin.
 
-A reverse proxy on the same machine usually forwards the client's `Host`
-(Caddy and Traefik by default, nginx with `proxy_set_header Host $host`), which
-that check refuses with `403 Host not allowed`. Either have the proxy send the
-upstream address as `Host` (Caddy: `header_up Host {upstream_hostport}`;
-nginx's default `$proxy_host` already does), or list the public hostname in
-`YNAB_MCP_ALLOWED_HOSTS`.
+1. Inside Claude Code, run `/plugin marketplace add calebl/ynab-mcp-server`,
+   then `/plugin install ynab-mcp-server@ynab-mcp-server`.
+2. Enter your YNAB token when Claude Code asks. It is masked as you type and
+   kept in Claude Code's credential store, not in a settings file.
+3. `/mcp` lists the server as `plugin:ynab-mcp-server:ynab`.
 
-### Remote: Cloudflare Worker
+From a shell, the same steps are `claude plugin marketplace add
+calebl/ynab-mcp-server` and `claude plugin install
+ynab-mcp-server@ynab-mcp-server`; then set the token with
+`/plugin configure ynab-mcp-server@ynab-mcp-server` inside Claude Code. The
+server doesn't start until the token is set. Optional settings such as
+`YNAB_PLAN_ID` and `YNAB_READ_ONLY` are read from the environment Claude Code
+starts in. `/plugin uninstall ynab-mcp-server@ynab-mcp-server` removes the
+plugin and its stored token.
 
-The stdio server above cannot be reached from a phone. To use these tools from
-claude.ai, the Claude mobile app, or another MCP client that supports remote
-servers, deploy `src/worker/` to Cloudflare Workers and add its `/mcp` URL to
-the client. The Worker is not tied to Claude. [DEPLOY.md](./DEPLOY.md) has the
-full walk through; the shape of it:
+Claude Code doesn't update plugins from this marketplace by itself: auto-update
+is off by default for marketplaces outside Anthropic's own. To update, run
+`/plugin`, open **Marketplaces**, select `ynab-mcp-server` and choose
+**Update marketplace**, or turn auto-update on in the same menu. From a shell,
+run `claude plugin marketplace update ynab-mcp-server`, then
+`claude plugin update ynab-mcp-server@ynab-mcp-server`.
 
-1. Copy `wrangler.example.jsonc` to the git-ignored `wrangler.jsonc`, remove
-   the optional placeholder `AUTOBUDGET_DB` block unless you are configuring
-   the [auto-budget service](./DEPLOY.md#auto-budget-service-optional), and
-   run `npx wrangler login`
-2. Set up one of the two sign-ins below
-3. Use `npx wrangler secret put` for `YNAB_API_TOKEN`, and optionally
-   `YNAB_PLAN_ID`. `TYPESAFE_API_KEY` is optional too, needed only for
-   [category suggestions](./DEPLOY.md#3-set-deployment-values-and-secrets)
-4. Run `npm run deploy`
-5. Add `https://<host>/mcp` to your MCP client, for example as a custom
-   connector in claude.ai, and complete the sign-in it opens
+## Why this one
 
-#### Sign-in: Cloudflare Access
+This is a community project, **not YNAB's official MCP server**, and it is
+not affiliated with or endorsed by YNAB ([notice](#not-affiliated-with-ynab)).
+YNAB runs its own hosted
+[MCP server](https://support.ynab.com/en_us/mcp-S1wvNaXAMe) for Claude,
+ChatGPT and Gemini, where you sign in with your YNAB account. If you use one
+of those apps and want the quickest setup, start there. This server is for
+when you want:
 
-For a Cloudflare account that uses Access. Access signs the client in at
-Cloudflare's edge, so no GitHub OAuth app or `OAUTH_KV` namespace is needed.
-Full steps: [Cloudflare Access](./DEPLOY.md#cloudflare-access).
-
-1. Remove the `kv_namespaces` block from `wrangler.jsonc`, and deploy once
-   so the Worker exists
-2. Create an Access application for the Worker with an Allow policy for your
-   email and Managed OAuth on, listing each client's callback URI, with
-   `npm run cf-access` ([setup script](./DEPLOY.md#setup-script)) or in the
-   dashboard
-3. Use `npx wrangler secret put` for `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`,
-   and `CF_ACCESS_ALLOWED_EMAIL`, and leave `ALLOWED_REDIRECT_URIS` unset
-
-#### Sign-in: GitHub
-
-The Worker runs its own OAuth flow with GitHub as the identity provider.
-Full steps: [GitHub sign-in](./DEPLOY.md#github-sign-in).
-
-1. Create the `OAUTH_KV` namespace and put its ID in `wrangler.jsonc`
-2. `npm run deploy` once to learn your `*.workers.dev` hostname
-3. Create a GitHub OAuth app whose callback is `https://<host>/callback`
-4. Use `npx wrangler secret put` for `ALLOWED_GITHUB_LOGIN`,
-   `GITHUB_CLIENT_ID`, and `GITHUB_CLIENT_SECRET`
-
-#### Who may connect
-
-The YNAB token stays a Worker secret and never reaches the client. The sign-in
-controls **who may connect** to the remote Worker; the YNAB Personal Access
-Token controls **which YNAB account it reaches**. They answer different
-questions, and neither substitutes for the other. The Worker uses one
-server-wide YNAB token, so anyone admitted through the sign-in reaches the
-deployer's YNAB account, money, and every plan available to that token—not
-their own YNAB account.
-`ynab_list_plans` lists all of those plans, and a caller-supplied `planId`
-overrides the optional `YNAB_PLAN_ID` default. This matters because the tool
-set can create and delete transactions—an unauthenticated endpoint would grant
-access to those plans to anyone who found the URL. Each sign-in admits one
-account:
-
-- **Cloudflare Access** admits only `CF_ACCESS_ALLOWED_EMAIL`; the Access
-  application's allowed redirect URIs decide which clients can connect. See
-  [Cloudflare Access](./DEPLOY.md#cloudflare-access) for its configuration and
-  client compatibility notes.
-- **GitHub** admits only `ALLOWED_GITHUB_LOGIN`. Each sign-in shows an approval
-  page naming the client and callback address, and `ALLOWED_REDIRECT_URIS` can
-  restrict clients to exact callbacks. See
-  [Approving MCP clients](./DEPLOY.md#approving-mcp-clients).
-
-Any MCP client that supports remote servers with OAuth can connect, for
-example Claude, ChatGPT connectors, Claude Code, or the MCP Inspector.
-
-## Why not YNAB OAuth?
-
-YNAB OAuth is deliberately not supported. Its token exchange requires a client
-secret even with PKCE; an open-source package cannot ship a secret, so a local
-package cannot honestly implement the authorization-code flow
-([OAuth application requirements](https://api.ynab.com/#oauth-applications)).
-The only secretless flow YNAB documents is the implicit grant, which expires in
-two hours with no refresh
-([OAuth application requirements](https://api.ynab.com/#oauth-applications)).
-YNAB recommends a Personal Access Token for an individual accessing their own
-account
-([Personal Access Tokens](https://api.ynab.com/#personal-access-tokens)).
-
-The server is read-only unless you opt in: every YNAB write tool is left out
-of the tool list until you set `YNAB_READ_ONLY` to `"false"`. Keeping it
-read-only is worth considering for a connector you will mostly use on a phone.
+- **Open source and under your control.** MIT licensed, and it runs on your
+  own machine with `npx`, or as your own Cloudflare Worker. Your YNAB token
+  stays in your environment (or a Worker secret) and goes only to YNAB's API,
+  never to the model.
+- **Reports built in.** Spending by category or payee with monthly trends,
+  cash flow, a balance forecast from your scheduled transactions, detection
+  of subscriptions and bills, and a year in review, on top of plans,
+  accounts, categories and transactions, plus five ready-made check-ups.
+  YNAB's own server does not list reports like these.
+- **Any MCP client.** Claude Desktop, Claude Code, Cursor, VS Code or any
+  other client that runs MCP servers, locally or, through your Worker,
+  remotely. Not tied to one AI vendor.
+- **Read-only by default.** The tools that change your plan are not even
+  offered to the assistant until you set `YNAB_READ_ONLY=false`, and every tool
+  tells the client whether it reads, writes, or can't be undone.
+- **Speaks money and names.** Amounts go in and out as plain currency, never
+  YNAB's milliunits, and adding a transaction or a category takes names like
+  "Ally Checking" or "Groceries", not just IDs.
+- **Actively maintained.** A release every week or two since October 2026; see
+  the [changelog](./CHANGELOG.md).
 
 ## Tools
+
+| Group | Tools |
+| --- | --- |
+| **Reading** (8) | `ynab_list_plans`, `ynab_plan_summary`, `ynab_list_accounts`, `ynab_list_categories`, `ynab_list_payees`, `ynab_list_months`, `ynab_list_scheduled_transactions`, `ynab_get_transactions` |
+| **Reports** (6) | `ynab_spending_by_category`, `ynab_spending_by_payee`, `ynab_cash_flow`, `ynab_balance_forecast`, `ynab_detect_recurring`, `ynab_year_in_review` |
+| **Changes** (15, only with `YNAB_READ_ONLY=false`) | `ynab_create_transaction`, `ynab_update_transaction`, `ynab_delete_transaction`, `ynab_bulk_update_transactions`, `ynab_bulk_approve_transactions` (deprecated), `ynab_update_payee`, `ynab_reconcile_account`, `ynab_manage_scheduled_transaction`, `ynab_import_transactions`, `ynab_update_category_budget`, `ynab_move_money`, `ynab_auto_assign`, `ynab_create_category`, `ynab_update_category`, `ynab_apply_category_suggestions` |
+| **AI category suggestions** (1, opt-in) | `ynab_suggest_categories`, see [Category suggestions](#category-suggestions-optional) |
+
+The server also offers five **check-ups**, MCP prompts that tell the
+assistant which tools to call and how to sum up the result:
+`monthly-review`, `overspending-check`, `subscription-audit`,
+`cash-flow-check` and `spending-trends`. Each of their settings, such as the
+month or the account, can be left out, and they only read, so they work in
+read-only mode.
 
 Plan-scoped tools take an optional `planId` that falls back to
 `YNAB_PLAN_ID`. Optional tool inputs may be `null`; the server treats `null`
@@ -245,6 +243,9 @@ plain currency amounts, never YNAB's milliunits. Reported amounts use the
 plan currency's precision (three decimals for currencies such as the Kuwaiti
 dinar) and fall back to two decimals if its settings cannot be read; conversion
 happens in `src/tools/money.ts`.
+
+<details>
+<summary><b>Full tool reference</b>: every input and behaviour</summary>
 
 ### Reading
 
@@ -260,7 +261,125 @@ happens in `src/tools/money.ts`.
 | `ynab_get_transactions` | Transactions optionally filtered to `sinceDate`–`untilDate`, a plan `month` (`YYYY-MM-01` or `current`; not combinable with `accountId`/`categoryId`/`payeeId`), by `type` (`all`/`uncategorized`/`unapproved`), and by at most one of `accountId`, `categoryId` or `payeeId` (the first in that order wins). To search, add `payeeContains`, `memoContains` (case-insensitive), `minAmount`/`maxAmount` (ignoring sign) or `direction` (`outflow`/`inflow`/`any`); any search option or `untilDate` adds a `totals` block (`count`, `inflow`, `outflow`, `net`) over every match, including transfers between accounts, and `totalsOnly: true` returns only that. Without `categoryId` or `payeeId`, splits are matched leg by leg and the totals count only the matching legs; with them, rows are matched as YNAB returns them, so a split's parent row in the payee listing counts at its full amount. Imported rows also carry `import_payee_name` (YNAB's cleaned-up payee) and `import_payee_name_original` (the bank's raw text). Rows include `account_id`, `payee_id`, `category_id` and `import_id`. Pass `transactionId` to get just that one transaction; every other filter is ignored and a missing or deleted transaction is an error. Rows come back newest first; `limit` defaults to 100, keeps the most recent rows, and does not affect the totals. |
 | `ynab_suggest_categories` | Opt-in, read-only category previews for unapproved, uncategorized ordinary outflows. Deleted and categorized rows are dropped in default mode; approved, reconciled, balance-adjustment, transfer, split, and inflow rows are skipped as applicable. |
 
+### Reporting
+
+In the spending reports, splits are counted through their subtransactions and
+transfers between your own accounts are excluded, so they report spending rather
+than money movement.
+
+| Tool | What it does |
+| --- | --- |
+| `ynab_spending_by_category` | Total spend per category over a date range, biggest first, with share of total. Defaults to the last 30 days. With `monthly: true`, each category also gets spend per calendar month, its mean over the full months, and its last full month's change against the earlier full months, over the last `months` months (default 6, at most 24) or from `sinceDate`, which overrides `months`; `untilDate` then defaults to today. Totals are gross outflows, so refunds aren't netted. |
+| `ynab_spending_by_payee` | The same, grouped by merchant, including `monthly`. |
+| `ynab_cash_flow` | Income vs spending per month with the running net, from YNAB's own monthly totals. Defaults to the last 6 months, the current one included and marked `partial`; `average_monthly_net` averages only the full months among them. |
+| `ynab_balance_forecast` | The combined balance of your accounts over the next `days` (default 30, max 365, from today in UTC), projected from scheduled transactions only: starting balance, the scheduled events, the end-of-day running balance, the lowest point and the ending balance. `accountIds` picks the accounts; the default is every open on-budget account. `limit` caps the events (default 100, `0` leaves them out); `event_count`, the running balance, low point and ending balance always cover every event. Transfers between two included accounts (credit card payments too) net to zero; a transfer to an account outside the forecast counts as money leaving, and one from such an account as money arriving. Splits are counted leg by leg. Occurrences whose date has passed but that YNAB hasn't entered yet count on the first day, marked `overdue` with their `scheduled_date` and summarised in `overdue_schedules`. A twice-a-month schedule's second date is approximated as 15 days after the first when YNAB doesn't give it, and marked `approximate`. |
+| `ynab_year_in_review` | A year of one plan in one call: income, spending and savings, top categories and payees, best and toughest months, plan against actual, recurring charges, the same period a year earlier, plain-language facts and a share card without amounts or payee names. Any year, including the one still running. At most 16 YNAB requests. See [an example on sample data](./docs/year-in-review-example.md). |
+| `ynab_detect_recurring` | Recurring outflows such as subscriptions and bills: a payee's charges of a similar amount at a regular interval (weekly to yearly), with typical amount, yearly cost at the latest amount, next expected date, whether it seems to have stopped, and whether a scheduled transaction has the same payee name. Loan and mortgage payments are transfers, so they are not included, and refunds are not netted. A heuristic; defaults to the last 365 days. |
+
+### Writing
+
+| Tool | What it does |
+| --- | --- |
+| `ynab_create_transaction` | Creates a transaction. Needs `date`, `amount`, an account (`accountId` or `accountName`) and a payee (`payeeId` or `payeeName`); category optional as `categoryId` or `categoryName`, or `subtransactions` to split it. |
+| `ynab_update_transaction` | Updates any subset of an existing transaction's fields, or splits an unsplit one with `subtransactions`. |
+| `ynab_delete_transaction` | Deletes a transaction. Not undoable. |
+| `ynab_update_payee` | Renames a payee. |
+| `ynab_reconcile_account` | Reconciles an account against a statement balance. Dry run by default; on a mismatch it changes nothing unless `createAdjustment` is set. The adjustment is categorized to Ready to Assign on a budget account and left uncategorized on a tracking account. |
+| `ynab_manage_scheduled_transaction` | Creates, updates or deletes a scheduled transaction with `action`. Create needs `date`, `amount` and an account (`accountId` or `accountName`), with optional `frequency` (default `never`), payee, category, `memo` and `flagColor`; update needs `scheduledTransactionId` and changes only the fields given; delete needs `scheduledTransactionId` and is not undoable. YNAB only accepts a date in the future, at most 5 years ahead, and does not support split scheduled transactions here. |
+| `ynab_bulk_approve_transactions` | Approves an array of transaction IDs in one API call, or un-approves them with `approved: false`. Deprecated: use `ynab_bulk_update_transactions` with `approved`; it will be removed in the following release. |
+| `ynab_bulk_update_transactions` | Updates amount, memo, category, payee, cleared, approved or flag on up to 500 transactions in one API call, reporting per-transaction results. Changing the category of a split is rejected per item. |
+| `ynab_apply_category_suggestions` | Applies up to 25 explicit category suggestions with refetch and stale-data checks, dry-run support, and a pre-write undo manifest. Never auto-applies or approves transactions. |
+| `ynab_update_category_budget` | Sets the total budgeted amount for one category in a month. Not an increment; use `ynab_move_money` to move money between categories. |
+| `ynab_create_category` | Creates a category in a group given as `categoryGroupId` or `categoryGroupName`, with an optional `note`, `goalTarget` and `goalTargetDate`. Group names match exactly (case, spacing and a leading emoji ignored); a miss writes nothing and returns the closest names. `createGroupIfMissing: true` creates the group when no group has that name. Refuses a name already used in the group, and never uses a hidden, internal or ambiguous group found by name. |
+| `ynab_update_category` | Renames a category, moves it to another existing group, or changes its note or target. Finds it by `categoryId` or `categoryName` (exact match; a miss changes nothing and returns the closest names), hidden categories included; only the fields passed change, and `note: ""` clears the note. |
+| `ynab_import_transactions` | Triggers an import from linked institutions, the same as hitting Import in the YNAB app. |
+| `ynab_move_money` | Moves budgeted money between two categories in a month, for covering overspending. |
+| `ynab_auto_assign` | Spreads Ready to Assign over categories with unmet monthly goals, largest shortfall first. `dryRun` to preview, `maxTotal` to cap it. |
+
+YNAB's API cannot hide, delete or reorder categories or groups, so those still happen in the YNAB app.
+
+#### Names instead of IDs
+
+`ynab_create_transaction` and `ynab_manage_scheduled_transaction` accept
+`accountName` and `categoryName` and match them loosely against the plan, so
+"ally checking" finds *Ally Checking*. Closed accounts and hidden categories are
+never matched. If a name is ambiguous or unrecognised the call fails and names
+the near misses rather than guessing, and successful calls echo back
+`matchedAccount` / `matchedCategory` so a wrong guess is visible.
+
+Three read tools take account names too: `ynab_balance_forecast` in `accountIds`
+(a list, or one name as plain text), and `ynab_get_transactions` and
+`ynab_list_scheduled_transactions` in `accountId`. A value equal to an
+account's ID always wins, and the reply says which account a name was taken
+to mean.
+
+#### Split transactions
+
+`ynab_create_transaction` and `ynab_update_transaction` split a transaction
+across categories when given `subtransactions`: two or more entries of
+`{ amount, category_name, payee_name, memo }`, the same shape
+`ynab_get_transactions` returns for a split. Amounts are in dollars and must add
+up to the transaction amount exactly (on update, the new `amount` if given,
+otherwise the current one); categories go on the splits, not on the parent.
+Split category names are matched like `categoryName` and echoed back as
+`matchedSplitCategories`.
+
+YNAB cannot change the splits of a transaction that is already split, so
+`ynab_update_transaction` refuses rather than silently dropping the change.
+Delete and recreate the transaction to re-split it.
+
+#### Writes that can half-succeed
+
+YNAB has no endpoint for moving money between categories, so `ynab_move_money`
+rewrites both categories' budgeted amounts in two calls. It takes from the
+source first, so a failure in between leaves the money in Ready to Assign rather
+than double-counted. When that happens the response sets `partial: true` and
+carries a `recovery` line with the original amount to restore. `ynab_auto_assign`
+behaves the same way: on failure it reports which categories were already funded
+and which were left alone.
+
+`ynab_reconcile_account` with `createAdjustment` creates the adjustment first,
+then marks transactions reconciled. If the second step fails the response sets
+`partial: true` and names the adjustment; running the same call again finds no
+difference and only finishes the reconciliation. If creating the adjustment
+fails, it re-reads the account and marks nothing reconciled. If the balance now
+matches the statement the adjustment was likely created; otherwise the outcome is
+reported as unknown, so check YNAB or run a dry run before retrying.
+
+Tools never throw at the protocol level. Failures come back as an MCP error
+result (`isError: true`) with `{ "success": false, "error": "..." }` in the
+text content, so a failed write is never mistaken for a successful one.
+
+#### Tool annotations
+
+Every tool advertises MCP annotations (`readOnlyHint`, `destructiveHint`,
+`idempotentHint`, `openWorldHint`) alongside its schema. Tools that change
+neither YNAB nor the Worker's service state are `readOnlyHint: true`; among the
+YNAB writing tools, only `ynab_delete_transaction` and
+`ynab_manage_scheduled_transaction` (whose `delete` action cannot be undone) set
+`destructiveHint: true`.
+A client may use these hints to decide which calls need a confirmation prompt.
+
+#### `cleared` and `flagColor`
+
+`ynab_create_transaction`, `ynab_update_transaction` and
+`ynab_bulk_update_transactions` accept `cleared` as
+one of `cleared`, `uncleared`, or `reconciled`. They and
+`ynab_manage_scheduled_transaction` accept `flagColor` as one of `red`,
+`orange`, `yellow`, `green`, `blue`, `purple`, or `""` to clear an existing
+flag.
+
+</details>
+
 ### Category suggestions (optional)
+
+An opt-in, read-only preview that proposes categories for uncategorized
+transactions from your plan's own history first, and only then from a
+third-party model. Off by default; applying a suggestion is always a separate,
+explicit step.
+
+<details>
+<summary>How it works, what it sends, and how to turn it on</summary>
 
 `ynab_apply_category_suggestions` is a separate write tool that is available
 without enabling the TypeSafe preview. Provide up to 25 explicit
@@ -279,6 +398,11 @@ provide IDs to inspect only those transactions. In default mode, the tool
 checks every retained row for deterministic eligibility and then applies
 `limit` to the first eligible outflows in YNAB's returned order. Skipped rows
 do not consume the limit.
+
+This tool sends the transactions it can't place from your own history to
+TypeSafe's hosted model. To keep your transactions away from any hosted model,
+leave it off and run the server with a model on your own computer: see
+[Using a local model](./docs/local-models.md).
 
 The tool is a dry-run preview: it never writes to YNAB, approves a transaction,
 or changes the behavior of `ynab_update_transaction`. It first handles exact
@@ -376,110 +500,207 @@ The prototype is intentionally narrow and not default-on. Its original
 from 40 synthetic, single-evaluator fixtures, not a production accuracy claim.
 Real household history is much harder, as described above.
 
-### Reporting
+</details>
 
-In the spending reports, splits are counted through their subtransactions and
-transfers between your own accounts are excluded, so they report spending rather
-than money movement.
+## Other ways to run it
 
-| Tool | What it does |
-| --- | --- |
-| `ynab_spending_by_category` | Total spend per category over a date range, biggest first, with share of total. Defaults to the last 30 days. With `monthly: true`, each category also gets spend per calendar month, its mean over the full months, and its last full month's change against the earlier full months, over the last `months` months (default 6, at most 24) or from `sinceDate`, which overrides `months`; `untilDate` then defaults to today. Totals are gross outflows, so refunds aren't netted. |
-| `ynab_spending_by_payee` | The same, grouped by merchant, including `monthly`. |
-| `ynab_cash_flow` | Income vs spending per month with the running net, from YNAB's own monthly totals. Defaults to the last 6 months. |
-| `ynab_balance_forecast` | The combined balance of your accounts over the next `days` (default 30, max 365, from today in UTC), projected from scheduled transactions only: starting balance, the scheduled events, the end-of-day running balance, the lowest point and the ending balance. `accountIds` picks the accounts; the default is every open on-budget account. `limit` caps the events (default 100, `0` leaves them out); `event_count`, the running balance, low point and ending balance always cover every event. Transfers between two included accounts (credit card payments too) net to zero; a transfer to an account outside the forecast counts as money leaving, and one from such an account as money arriving. Splits are counted leg by leg. Occurrences whose date has passed but that YNAB hasn't entered yet count on the first day, marked `overdue` with their `scheduled_date` and summarised in `overdue_schedules`. A twice-a-month schedule's second date is approximated as 15 days after the first when YNAB doesn't give it, and marked `approximate`. |
-| `ynab_detect_recurring` | Recurring outflows such as subscriptions and bills: a payee's charges of a similar amount at a regular interval (weekly to yearly), with typical amount, yearly cost at the latest amount, next expected date, whether it seems to have stopped, and whether a scheduled transaction has the same payee name. Loan and mortgage payments are transfers, so they are not included, and refunds are not netted. A heuristic; defaults to the last 365 days. |
+The Quick start runs the server on your own machine as a child process of your
+MCP client (stdio). It only works on that machine while it is running. Two
+other entry points ship in the same package and repository:
 
-### Writing
+- **Self-hosted streamable HTTP**, for a container or your own reverse proxy
+  or MCP gateway.
+- **Remote Cloudflare Worker**, behind a sign-in of your choice, so it works
+  from claude.ai, the Claude mobile app or any MCP client that supports remote
+  servers, with your computer switched off. The Worker can also run an optional
+  scheduled [auto-budget service](./DEPLOY.md#auto-budget-service-optional)
+  that records what it would categorize, approve and assign without changing
+  your plan, and delivers spending alerts.
 
-| Tool | What it does |
-| --- | --- |
-| `ynab_create_transaction` | Creates a transaction. Needs `date`, `amount`, an account (`accountId` or `accountName`) and a payee (`payeeId` or `payeeName`); category optional as `categoryId` or `categoryName`, or `subtransactions` to split it. |
-| `ynab_update_transaction` | Updates any subset of an existing transaction's fields, or splits an unsplit one with `subtransactions`. |
-| `ynab_delete_transaction` | Deletes a transaction. Not undoable. |
-| `ynab_update_payee` | Renames a payee. |
-| `ynab_reconcile_account` | Reconciles an account against a statement balance. Dry run by default; on a mismatch it changes nothing unless `createAdjustment` is set. The adjustment is categorized to Ready to Assign on a budget account and left uncategorized on a tracking account. |
-| `ynab_manage_scheduled_transaction` | Creates, updates or deletes a scheduled transaction with `action`. Create needs `date`, `amount` and an account (`accountId` or `accountName`), with optional `frequency` (default `never`), payee, category, `memo` and `flagColor`; update needs `scheduledTransactionId` and changes only the fields given; delete needs `scheduledTransactionId` and is not undoable. YNAB only accepts a date in the future, at most 5 years ahead, and does not support split scheduled transactions here. |
-| `ynab_bulk_approve_transactions` | Approves an array of transaction IDs in one API call, or un-approves them with `approved: false`. Deprecated: use `ynab_bulk_update_transactions` with `approved`; it will be removed in the following release. |
-| `ynab_bulk_update_transactions` | Updates amount, memo, category, payee, cleared, approved or flag on up to 500 transactions in one API call, reporting per-transaction results. Changing the category of a split is rejected per item. |
-| `ynab_apply_category_suggestions` | Applies up to 25 explicit category suggestions with refetch and stale-data checks, dry-run support, and a pre-write undo manifest. Never auto-applies or approves transactions. |
-| `ynab_update_category_budget` | Sets the total budgeted amount for one category in a month. Not an increment; use `ynab_move_money` to move money between categories. |
-| `ynab_create_category` | Creates a category in a group given as `categoryGroupId` or `categoryGroupName`, with an optional `note`, `goalTarget` and `goalTargetDate`. Group names match exactly (case, spacing and a leading emoji ignored); a miss writes nothing and returns the closest names. `createGroupIfMissing: true` creates the group when no group has that name. Refuses a name already used in the group, and never uses a hidden, internal or ambiguous group found by name. |
-| `ynab_update_category` | Renames a category, moves it to another existing group, or changes its note or target. Finds it by `categoryId` or `categoryName` (exact match; a miss changes nothing and returns the closest names), hidden categories included; only the fields passed change, and `note: ""` clears the note. |
-| `ynab_import_transactions` | Triggers an import from linked institutions, the same as hitting Import in the YNAB app. |
-| `ynab_move_money` | Moves budgeted money between two categories in a month, for covering overspending. |
-| `ynab_auto_assign` | Spreads Ready to Assign over categories with unmet monthly goals, largest shortfall first. `dryRun` to preview, `maxTotal` to cap it. |
+### Self-hosted: streamable HTTP
 
-YNAB's API cannot hide, delete or reorder categories or groups, so those still happen in the YNAB app.
+To run the server in a container or behind your own reverse proxy or MCP
+gateway, start the HTTP entry point instead of the stdio one.
 
-#### Names instead of IDs
+> **It does no authentication of its own.** Anyone who can reach `/mcp` uses
+> your YNAB token with every tool you expose, including the write tools
+> if you set `YNAB_READ_ONLY=false`. It listens on `127.0.0.1` unless you set
+> `YNAB_MCP_HOST`; only widen that on a private network or behind a proxy
+> that authenticates callers. For a hosted endpoint with sign-in built in,
+> use the Worker below.
 
-`ynab_create_transaction` and `ynab_manage_scheduled_transaction` accept
-`accountName` and `categoryName` and match them loosely against the plan, so
-"ally checking" finds *Ally Checking*. Closed accounts and hidden categories are
-never matched. If a name is ambiguous or unrecognised the call fails and names
-the near misses rather than guessing, and successful calls echo back
-`matchedAccount` / `matchedCategory` so a wrong guess is visible.
+On this machine only, in a clone of this repository:
 
-#### Split transactions
+```sh
+npm install
+npm run build
+YNAB_API_TOKEN=your-token npm run start:http
+```
 
-`ynab_create_transaction` and `ynab_update_transaction` split a transaction
-across categories when given `subtransactions`: two or more entries of
-`{ amount, category_name, payee_name, memo }`, the same shape
-`ynab_get_transactions` returns for a split. Amounts are in dollars and must add
-up to the transaction amount exactly (on update, the new `amount` if given,
-otherwise the current one); categories go on the splits, not on the parent.
-Split category names are matched like `categoryName` and echoed back as
-`matchedSplitCategories`.
+Outside a checkout, name the package as well as the command, so npm never
+looks up a package called `ynab-mcp-server-http`:
 
-YNAB cannot change the splits of a transaction that is already split, so
-`ynab_update_transaction` refuses rather than silently dropping the change.
-Delete and recreate the transaction to re-split it.
+```sh
+YNAB_API_TOKEN=your-token npx --package ynab-mcp-server ynab-mcp-server-http
+```
 
-#### Writes that can half-succeed
+In a container, where it must listen on every interface, leave it read-only
+(the default) unless whatever sits in front of it authenticates callers:
 
-YNAB has no endpoint for moving money between categories, so `ynab_move_money`
-rewrites both categories' budgeted amounts in two calls. It takes from the
-source first, so a failure in between leaves the money in Ready to Assign rather
-than double-counted. When that happens the response sets `partial: true` and
-carries a `recovery` line with the original amount to restore. `ynab_auto_assign`
-behaves the same way: on failure it reports which categories were already funded
-and which were left alone.
+```sh
+YNAB_API_TOKEN=your-token YNAB_MCP_HOST=0.0.0.0 PORT=3000 node dist/http.js
+```
 
-`ynab_reconcile_account` with `createAdjustment` creates the adjustment first,
-then marks transactions reconciled. If the second step fails the response sets
-`partial: true` and names the adjustment; running the same call again finds no
-difference and only finishes the reconciliation. If creating the adjustment
-fails, it re-reads the account and marks nothing reconciled. If the balance now
-matches the statement the adjustment was likely created; otherwise the outcome is
-reported as unknown, so check YNAB or run a dry run before retrying.
+It serves stateless [streamable HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#streamable-http)
+at `POST /mcp` and a health check at `GET /healthz`, with the same tools and
+environment variables as the stdio server. It holds one YNAB client for the
+life of the process, so the plan-settings cache is shared across requests.
+Bound to a non-loopback address with the write tools on, it prints a warning
+at startup.
 
-Tools never throw at the protocol level. Failures come back as an MCP error
-result (`isError: true`) with `{ "success": false, "error": "..." }` in the
-text content, so a failed write is never mistaken for a successful one.
+To stop a web page reaching it through DNS rebinding, `/mcp` refuses with a
+403 any request that carries an `Origin` header not listed in
+`YNAB_MCP_ALLOWED_ORIGINS`. Browsers always send `Origin` on a POST;
+gateways and server-side MCP clients do not, so they are unaffected. While it
+listens on a loopback address it also refuses any request whose `Host` is not
+`localhost`, `127.0.0.1` or `[::1]`.
 
-#### Tool annotations
+A reverse proxy on the same machine usually forwards the client's `Host`
+(Caddy and Traefik by default, nginx with `proxy_set_header Host $host`), which
+that check refuses with `403 Host not allowed`. Either have the proxy send the
+upstream address as `Host` (Caddy: `header_up Host {upstream_hostport}`;
+nginx's default `$proxy_host` already does), or list the public hostname in
+`YNAB_MCP_ALLOWED_HOSTS`.
 
-Every tool advertises MCP annotations (`readOnlyHint`, `destructiveHint`,
-`idempotentHint`, `openWorldHint`) alongside its schema. Tools that change
-neither YNAB nor the Worker's service state are `readOnlyHint: true`; among the
-YNAB writing tools, only `ynab_delete_transaction` and
-`ynab_manage_scheduled_transaction` (whose `delete` action cannot be undone) set
-`destructiveHint: true`.
-A client may use these hints to decide which calls need a confirmation prompt.
+### Remote: Cloudflare Worker
 
-#### `cleared` and `flagColor`
+The stdio server above cannot be reached from a phone. To use these tools from
+claude.ai, the Claude mobile app, or another MCP client that supports remote
+servers, deploy `src/worker/` to Cloudflare Workers and add its `/mcp` URL to
+the client. The Worker is not tied to Claude.
 
-`ynab_create_transaction`, `ynab_update_transaction` and
-`ynab_bulk_update_transactions` accept `cleared` as
-one of `cleared`, `uncleared`, or `reconciled`. They and
-`ynab_manage_scheduled_transaction` accept `flagColor` as one of `red`,
-`orange`, `yellow`, `green`, `blue`, `purple`, or `""` to clear an existing
-flag.
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/calebl/ynab-mcp-server)
+
+The quickest way is the button: follow the five steps in
+[Deploy to Cloudflare](./docs/deploy-to-cloudflare.md). It puts your own copy
+of the server on your Cloudflare account, with GitHub sign-in and the write
+tools off, in about ten minutes.
+
+The manual route gives you every option. [DEPLOY.md](./DEPLOY.md) has the
+full walk through; the shape of it:
+
+1. Copy `wrangler.example.jsonc` to the git-ignored `wrangler.jsonc`, remove
+   the optional placeholder `AUTOBUDGET_DB` block unless you are configuring
+   the [auto-budget service](./DEPLOY.md#auto-budget-service-optional), and
+   run `npx wrangler login`
+2. Set up one of the two sign-ins below
+3. Use `npx wrangler secret put` for `YNAB_API_TOKEN`, and optionally
+   `YNAB_PLAN_ID`. `TYPESAFE_API_KEY` is optional too, needed only for
+   [category suggestions](./DEPLOY.md#3-set-deployment-values-and-secrets)
+4. Run `npm run deploy`
+5. Add `https://<host>/mcp` to your MCP client, for example as a custom
+   connector in claude.ai, and complete the sign-in it opens
+
+#### Sign-in: Cloudflare Access
+
+For a Cloudflare account that uses Access. Access signs the client in at
+Cloudflare's edge, so no GitHub OAuth app or `OAUTH_KV` namespace is needed.
+Full steps: [Cloudflare Access](./DEPLOY.md#cloudflare-access).
+
+1. Remove the `kv_namespaces` block from `wrangler.jsonc`, and deploy once
+   so the Worker exists
+2. Create an Access application for the Worker with an Allow policy for your
+   email and Managed OAuth on, listing each client's callback URI, with
+   `npm run cf-access` ([setup script](./DEPLOY.md#setup-script)) or in the
+   dashboard
+3. Use `npx wrangler secret put` for `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`,
+   and `CF_ACCESS_ALLOWED_EMAIL`, and leave `ALLOWED_REDIRECT_URIS` unset
+
+#### Sign-in: GitHub
+
+The Worker runs its own OAuth flow with GitHub as the identity provider.
+Full steps: [GitHub sign-in](./DEPLOY.md#github-sign-in).
+
+1. Create the `OAUTH_KV` namespace and put its ID in `wrangler.jsonc`
+2. `npm run deploy` once to learn your `*.workers.dev` hostname
+3. Create a GitHub OAuth app whose callback is `https://<host>/callback`
+4. Use `npx wrangler secret put` for `ALLOWED_GITHUB_LOGIN`,
+   `GITHUB_CLIENT_ID`, and `GITHUB_CLIENT_SECRET`
+
+#### Who may connect
+
+The YNAB token stays a Worker secret and never reaches the client. The sign-in
+controls **who may connect** to the remote Worker; the YNAB Personal Access
+Token controls **which YNAB account it reaches**. They answer different
+questions, and neither substitutes for the other. The Worker uses one
+server-wide YNAB token, so anyone admitted through the sign-in reaches the
+deployer's YNAB account, money, and every plan available to that token—not
+their own YNAB account.
+`ynab_list_plans` lists all of those plans, and a caller-supplied `planId`
+overrides the optional `YNAB_PLAN_ID` default. This matters because the tool
+set can create and delete transactions—an unauthenticated endpoint would grant
+access to those plans to anyone who found the URL. Each sign-in admits one
+account:
+
+- **Cloudflare Access** admits only `CF_ACCESS_ALLOWED_EMAIL`; the Access
+  application's allowed redirect URIs decide which clients can connect. See
+  [Cloudflare Access](./DEPLOY.md#cloudflare-access) for its configuration and
+  client compatibility notes.
+- **GitHub** admits only `ALLOWED_GITHUB_LOGIN`. Each sign-in shows an approval
+  page naming the client and callback address, and `ALLOWED_REDIRECT_URIS` can
+  restrict clients to exact callbacks. See
+  [Approving MCP clients](./DEPLOY.md#approving-mcp-clients).
+
+Any MCP client that supports remote servers with OAuth can connect, for
+example Claude, ChatGPT connectors, Claude Code, or the MCP Inspector.
+
+## Configuration
+
+Only `YNAB_API_TOKEN` is required (none at all in sample mode). Rows marked *HTTP server only* or
+*Worker only* matter only for those ways of running it; Worker-specific
+settings are in [DEPLOY.md](./DEPLOY.md).
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `YNAB_API_TOKEN` | yes | Personal Access Token used for every API call |
+| `YNAB_PLAN_ID` | no | Default plan, so tools can omit `planId`. Find it with `ynab_list_plans`. |
+| `TYPESAFE_API_KEY` | no | Operator-owned TypeSafe credential. Required, but not sufficient, to enable category suggestions. |
+| `YNAB_AI_CATEGORIZATION` | no | Set to `"true"` together with `TYPESAFE_API_KEY` to expose the opt-in suggestion tool. |
+| `YNAB_AI_TYPICAL_PAYEES` | no | Set to `"true"` to send each category's most frequent payee names from the last 12 months with each model request. Off by default because it discloses aggregated payee history to TypeSafe. |
+| `YNAB_SAMPLE_DATA` | no | stdio server only; the HTTP server refuses to start with it. `"true"` (or `1`, `yes`, `on`), like the `--sample` flag, serves a made-up sample plan instead of YNAB: no token needed, any token set is ignored, YNAB is never called, and write tools refuse. See [Try it with sample data](#try-it-with-sample-data-no-ynab-account). |
+| `YNAB_READ_ONLY` | no | Read-only by default: tools that write to YNAB are registered only when this is `"false"` (case-insensitive; surrounding whitespace is ignored). Unset, empty or any other value leaves them out, in the stdio server, the HTTP server and the Worker. |
+| `YNAB_MCP_HOST`, `PORT` | no | HTTP server only. Address and port to listen on; default `127.0.0.1` and `3000`. |
+| `YNAB_MCP_ALLOWED_ORIGINS` | no | HTTP server only. Comma-separated browser origins allowed to call `/mcp` (e.g. `https://app.example.com`). Each entry is reduced to scheme, host and port, so a trailing slash is ignored. Empty by default, which refuses every request that carries an `Origin` header. |
+| `YNAB_MCP_ALLOWED_HOSTS` | no | HTTP server only. Comma-separated extra `Host` hostnames accepted while listening on a loopback address, for a reverse proxy on the same machine that forwards the client's `Host` (e.g. `mcp.example.com`). |
+| `ALLOWED_GITHUB_LOGIN` | no | Worker only. The single GitHub login allowed through [GitHub sign-in](./DEPLOY.md#github-sign-in). Required for GitHub sign-in. |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | no | Worker only. The GitHub OAuth app's credentials. Required for GitHub sign-in. |
+| `ALLOWED_REDIRECT_URIS` | no | Worker only. Exact OAuth callback URIs that GitHub sign-in may deliver grants to. See [Restricting redirects](./DEPLOY.md#restricting-redirects-optional). Must be unset with Cloudflare Access. |
+| `CF_ACCESS_TEAM_DOMAIN` | no | Worker only. Your Cloudflare Access team domain (`<team>.cloudflareaccess.com`). Setting any `CF_ACCESS_*` value replaces GitHub sign-in with [Cloudflare Access](./DEPLOY.md#cloudflare-access), which needs all three. |
+| `CF_ACCESS_AUD` | no | Worker only. The Access application's Audience (AUD) tag. |
+| `CF_ACCESS_ALLOWED_EMAIL` | no | Worker only. The single email allowed through Access. Any other identity, including a service token, is refused. |
+
+## Why not YNAB OAuth?
+
+YNAB OAuth is deliberately not supported. Its token exchange requires a client
+secret even with PKCE; an open-source package cannot ship a secret, so a local
+package cannot honestly implement the authorization-code flow
+([OAuth application requirements](https://api.ynab.com/#oauth-applications)).
+The only secretless flow YNAB documents is the implicit grant, which expires in
+two hours with no refresh
+([OAuth application requirements](https://api.ynab.com/#oauth-applications)).
+YNAB recommends a Personal Access Token for an individual accessing their own
+account
+([Personal Access Tokens](https://api.ynab.com/#personal-access-tokens)).
+
+The server is read-only unless you opt in: every YNAB write tool is left out
+of the tool list until you set `YNAB_READ_ONLY` to `"false"`. Keeping it
+read-only is worth considering for a connector you will mostly use on a phone.
 
 ## Development
 
 ```bash
+npm install            # install dependencies (run this first)
+npm run build          # compile to dist/
 npm run watch          # rebuild on change
 npm test               # vitest (watch mode)
 npm run test:run       # vitest, single run
@@ -490,17 +711,26 @@ npm run dev:worker     # run the Worker locally with wrangler
 npm run deploy         # deploy the Worker to Cloudflare
 ```
 
+The server talks to the YNAB API through the official
+[`ynab` SDK](https://github.com/ynab/ynab-sdk-js). Every entry point (stdio,
+HTTP and the Worker) registers the same tools from `src/registry.ts`.
+
 `dist/` is a build artifact and is not tracked in git; `npm run build` regenerates it.
+
+To try your checkout in an MCP client, build it and point the client at the
+built file instead of `npx`: `"command": "node"` with
+`"args": ["/absolute/path/to/ynab-mcp-server/dist/index.js"]`.
 
 ### Releasing
 
-Bump the version in `package.json` and update `CHANGELOG.md`, then merge to `main` and create a GitHub release tagged in the existing `0.2.0` style (without a `v` prefix). The workflow stages that release with npm; it does not make the package public. The maintainer must run `npm stage list`, review it, and run `npm stage approve` with 2FA to promote it live. Configure a Trusted Publisher on npmjs.com for `ynab-mcp-server`, pointing at GitHub repository `calebl/ynab-mcp-server` and the exact workflow filename `.github/workflows/publish.yml` (the filename must match exactly); under Allowed actions select only `npm stage publish`.
+Follow [RELEASING.md](./RELEASING.md): it lists every file whose version changes with `package.json`, and the Claude Desktop extension and MCP Registry steps. In short: bump those versions and update `CHANGELOG.md`, then merge to `main` and create a GitHub release tagged in the existing `0.2.0` style (without a `v` prefix). The workflow stages that release with npm; it does not make the package public. The maintainer must run `npm stage list`, review it, and run `npm stage approve` with 2FA to promote it live. Configure a Trusted Publisher on npmjs.com for `ynab-mcp-server`, pointing at GitHub repository `calebl/ynab-mcp-server` and the exact workflow filename `.github/workflows/publish.yml` (the filename must match exactly); under Allowed actions select only `npm stage publish`.
 
 ### Adding a tool
 
 Each tool is a self-contained module in `src/tools/` exporting `name`,
 `description`, `inputSchema` (a Zod shape) and `execute(input, api)`. See
-`CLAUDE.md` for the full template, then add the module to the `tools` array in
+the [ynab-tool-development skill](./.agents/skills/ynab-tool-development/SKILL.md)
+for the full template, then add the module to the `tools` array in
 `src/registry.ts` and write a test in `src/tests/`. Registering it there serves
 it from both the stdio server and the Worker; mark `writes: true` if the tool
 changes data, which is what `YNAB_READ_ONLY` filters on.
@@ -512,7 +742,9 @@ Useful references:
 ## Contributing
 
 Pull requests are welcome. For a new tool or a larger change, please open an
-issue first so we can agree on the scope.
+issue first so we can agree on the scope. [CONTRIBUTING.md](./CONTRIBUTING.md)
+has the details, and security problems are reported privately as
+[SECURITY.md](./SECURITY.md) says.
 
 1. Fork the repository and create a branch from `main`.
 2. Make your change and add or update tests in `src/tests/`. New tools follow
@@ -525,6 +757,14 @@ issue first so we can agree on the scope.
 Every pull request runs the test suite on Node.js 22, 24 and 26 and receives an
 automated code review. Both checks must pass and review conversations must be
 resolved before the pull request can be merged.
+
+## Listed on
+
+<a href="https://glama.ai/mcp/servers/@calebl/ynab-mcp-server">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/@calebl/ynab-mcp-server/badge" alt="YNAB Server MCP server" />
+</a>
+
+[![LightNow](https://lightnow.ai/badge/io.github.calebl/ynab-mcp-server)](https://lightnow.ai/servers/io.github.calebl/ynab-mcp-server)
 
 ## Compatibility
 
@@ -539,3 +779,12 @@ See [LICENSE](./LICENSE).
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/chart?repos=calebl/ynab-mcp-server&type=date&legend=top-left)](https://www.star-history.com/?repos=calebl%2Fynab-mcp-server&type=date&legend=top-left)
+
+## Not affiliated with YNAB
+
+We are not affiliated, associated, or in any way officially connected with
+YNAB or any of its subsidiaries or affiliates. The official YNAB website can
+be found at [https://www.ynab.com](https://www.ynab.com).
+
+The names YNAB and You Need A Budget, as well as related names, tradenames,
+marks, trademarks, emblems, and images are registered trademarks of YNAB.

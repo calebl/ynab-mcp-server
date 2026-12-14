@@ -19,10 +19,83 @@ export interface SpendingEntry {
   payeeName: string;
   /** False when neither the outflow nor its split has a payee, so `payeeName` is a placeholder. */
   hasPayee: boolean;
+  accountId: string;
 }
 
-const UNCATEGORIZED = "Uncategorized";
+export const UNCATEGORIZED = "Uncategorized";
 const UNKNOWN_PAYEE = "Unknown payee";
+
+/**
+ * One line of a transaction: the transaction itself, or one part of a split.
+ * Amounts keep YNAB's sign: outflows are negative, inflows positive.
+ */
+export interface TransactionLine {
+  transactionId: string;
+  date: string;
+  amountMilliunits: number;
+  categoryId: string | null;
+  /** The category's name, or "Uncategorized" when it has none. */
+  categoryName: string;
+  /** The line's payee, falling back to the split's own payee, then to a placeholder. */
+  payeeName: string;
+  /** False when neither the line nor its split has a payee, so `payeeName` is a placeholder. */
+  hasPayee: boolean;
+  /** The payee of the whole transaction, for YNAB's built-in payees such as "Starting Balance". */
+  transactionPayeeName: string | null;
+  accountId: string;
+  /** Set when the line moves money to or from another of your accounts. */
+  transferAccountId: string | null;
+}
+
+/**
+ * Flattens transactions into lines up to untilDate, dropping deleted rows and
+ * deleted split parts. A split's own amount duplicates its parts, so only the
+ * parts are kept; a split whose parts are all deleted counts as a plain transaction.
+ */
+export function flattenTransactions(transactions: ynab.TransactionDetail[], untilDate?: string): TransactionLine[] {
+  const lines: TransactionLine[] = [];
+
+  for (const transaction of transactions) {
+    if (transaction.deleted) continue;
+    if (untilDate && transaction.date > untilDate) continue;
+
+    const payeeName = transaction.payee_name || UNKNOWN_PAYEE;
+    const common = {
+      transactionId: transaction.id,
+      date: transaction.date,
+      transactionPayeeName: transaction.payee_name ?? null,
+      accountId: transaction.account_id,
+    };
+    const subtransactions = (transaction.subtransactions ?? []).filter((sub) => !sub.deleted);
+
+    if (subtransactions.length > 0) {
+      for (const sub of subtransactions) {
+        lines.push({
+          ...common,
+          amountMilliunits: sub.amount,
+          categoryId: sub.category_id ?? null,
+          categoryName: sub.category_name || UNCATEGORIZED,
+          payeeName: sub.payee_name || payeeName,
+          hasPayee: Boolean(sub.payee_name || transaction.payee_name),
+          transferAccountId: sub.transfer_account_id ?? null,
+        });
+      }
+      continue;
+    }
+
+    lines.push({
+      ...common,
+      amountMilliunits: transaction.amount,
+      categoryId: transaction.category_id ?? null,
+      categoryName: transaction.category_name || UNCATEGORIZED,
+      payeeName,
+      hasPayee: Boolean(transaction.payee_name),
+      transferAccountId: transaction.transfer_account_id ?? null,
+    });
+  }
+
+  return lines;
+}
 
 /**
  * Flattens transactions into individual outflows within [sinceDate, untilDate],
@@ -33,49 +106,18 @@ export function collectSpending(
   untilDate?: string,
   decimalDigits?: number
 ): SpendingEntry[] {
-  const entries: SpendingEntry[] = [];
-
-  for (const transaction of transactions) {
-    if (transaction.deleted) continue;
-    if (untilDate && transaction.date > untilDate) continue;
-
-    const payeeName = transaction.payee_name || UNKNOWN_PAYEE;
-    const subtransactions = (transaction.subtransactions ?? []).filter((sub) => !sub.deleted);
-
-    if (subtransactions.length > 0) {
-      // A split's own amount duplicates its children, so only the children count.
-      for (const sub of subtransactions) {
-        if (sub.transfer_account_id) continue;
-        if (sub.amount >= 0) continue;
-
-        entries.push({
-          date: transaction.date,
-          amount: toDollars(-sub.amount, decimalDigits),
-          amountMilliunits: -sub.amount,
-          categoryId: sub.category_id ?? null,
-          categoryName: sub.category_name || UNCATEGORIZED,
-          payeeName: sub.payee_name || payeeName,
-          hasPayee: Boolean(sub.payee_name || transaction.payee_name),
-        });
-      }
-      continue;
-    }
-
-    if (transaction.transfer_account_id) continue;
-    if (transaction.amount >= 0) continue;
-
-    entries.push({
-      date: transaction.date,
-      amount: toDollars(-transaction.amount, decimalDigits),
-      amountMilliunits: -transaction.amount,
-      categoryId: transaction.category_id ?? null,
-      categoryName: transaction.category_name || UNCATEGORIZED,
-      payeeName,
-      hasPayee: Boolean(transaction.payee_name),
-    });
-  }
-
-  return entries;
+  return flattenTransactions(transactions, untilDate)
+    .filter((line) => !line.transferAccountId && line.amountMilliunits < 0)
+    .map((line) => ({
+      date: line.date,
+      amount: toDollars(-line.amountMilliunits, decimalDigits),
+      amountMilliunits: -line.amountMilliunits,
+      categoryId: line.categoryId,
+      categoryName: line.categoryName,
+      payeeName: line.payeeName,
+      hasPayee: line.hasPayee,
+      accountId: line.accountId,
+    }));
 }
 
 export interface SpendingGroup {

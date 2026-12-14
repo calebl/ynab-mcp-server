@@ -27,12 +27,14 @@ import * as SpendingByPayeeTool from "./tools/SpendingByPayeeTool.js";
 import * as CashFlowTool from "./tools/CashFlowTool.js";
 import * as BalanceForecastTool from "./tools/BalanceForecastTool.js";
 import * as DetectRecurringTool from "./tools/DetectRecurringTool.js";
+import * as YearInReviewTool from "./tools/YearInReviewTool.js";
 import * as SuggestCategoriesTool from "./tools/SuggestCategoriesTool.js";
 import * as ApplyCategorySuggestionsTool from "./tools/ApplyCategorySuggestionsTool.js";
 import * as CreateCategoryTool from "./tools/CreateCategoryTool.js";
 import * as UpdateCategoryTool from "./tools/UpdateCategoryTool.js";
 import { getErrorMessage, toolError } from "./tools/errorUtils.js";
-import { configuredPlanId, describeMissingPlan } from "./tools/planId.js";
+import { configuredPlanId, describeMissingPlan, isPlanIdPlaceholder } from "./tools/planId.js";
+import { sampleWriteRefusal, withSampleNotice } from "./sample/notice.js";
 
 /** A tool module as exported by every file in src/tools. */
 interface ToolModule {
@@ -107,6 +109,7 @@ export const tools: ToolEntry[] = [
   { title: "Cash Flow", module: CashFlowTool, writes: false },
   { title: "Balance Forecast", module: BalanceForecastTool, writes: false },
   { title: "Detect Recurring", module: DetectRecurringTool, writes: false },
+  { title: "Year In Review", module: YearInReviewTool, writes: false },
   { title: "Suggest Categories", module: SuggestCategoriesTool, writes: false, requiresAiCategorization: true },
   { title: "Apply Category Suggestions", module: ApplyCategorySuggestionsTool, writes: true, idempotent: true },
 ];
@@ -132,6 +135,12 @@ export function isReadOnly(value: string | undefined): boolean {
 export interface RegisterOptions {
   /** Omit tools that write to YNAB. */
   readOnly?: boolean;
+  /**
+   * Sample mode: `api` serves the made-up sample plan. Every reply ends with a
+   * notice that the data is made up, write tools refuse without calling the
+   * API, and tools that send data to outside services are left out.
+   */
+  sampleData?: boolean;
 }
 
 interface InputSchema {
@@ -166,12 +175,16 @@ function nullCompatibleInputSchema(inputSchema: Record<string, unknown>) {
   ]));
 }
 
-/** Derives the MCP ToolAnnotations advertised for a tool from its registry entry. */
-function buildAnnotations(tool: ToolEntry) {
+/**
+ * Derives the MCP ToolAnnotations advertised for a tool from its registry entry.
+ * In sample mode no tool changes anything (write tools only refuse), so every
+ * tool is advertised as read-only and clients don't ask to approve a refusal.
+ */
+function buildAnnotations(tool: ToolEntry, sampleData = false) {
   return {
     title: tool.title,
-    readOnlyHint: !tool.writes && !tool.changesServerState,
-    destructiveHint: Boolean(tool.destructive),
+    readOnlyHint: sampleData || (!tool.writes && !tool.changesServerState),
+    destructiveHint: !sampleData && Boolean(tool.destructive),
     idempotentHint: Boolean(tool.idempotent),
     openWorldHint: true,
   };
@@ -216,8 +229,12 @@ const planChecks = new WeakMap<ynab.API, Map<string, Promise<string | null>>>();
  */
 async function explainDefaultPlanFailure(module: ToolModule, input: unknown, api: ynab.API): Promise<string | null> {
   const given = input as { planId?: unknown; budgetId?: unknown } | undefined;
+  // A placeholder such as "YNAB_PLAN_ID" resolves to the configured plan, so
+  // it relied on that plan as much as leaving planId out does.
+  const passed = (value: unknown) =>
+    Boolean(value) && !(typeof value === "string" && isPlanIdPlaceholder(value));
   const planId = configuredPlanId();
-  if (!("planId" in module.inputSchema) || given?.planId || given?.budgetId || !planId) return null;
+  if (!("planId" in module.inputSchema) || passed(given?.planId) || passed(given?.budgetId) || !planId) return null;
 
   const checks = planChecks.get(api) ?? new Map<string, Promise<string | null>>();
   planChecks.set(api, checks);
@@ -250,7 +267,7 @@ async function executeTool(module: ToolModule, input: unknown, api: ynab.API) {
 /** Register every tool, optionally omitting YNAB write tools, against a server instance. */
 export function registerAll(server: ToolRegistrar, api: ynab.API, options: RegisterOptions = {}) {
   const selected = tools.filter((tool) =>
-    !tool.requiresAiCategorization || SuggestCategoriesTool.isCategorySuggestionEnabled()
+    !tool.requiresAiCategorization || (!options.sampleData && SuggestCategoriesTool.isCategorySuggestionEnabled())
   );
   return registerTools(server, api, selected, options);
 }
@@ -271,8 +288,13 @@ export function registerTools(server: ToolRegistrar, api: ynab.API, entries: Too
       title,
       description: module.description,
       inputSchema,
-      annotations: buildAnnotations(tool),
-    }, async (input: any) => executeTool(module, omitNullOptionalInputs(input, module.inputSchema), api));
+      annotations: buildAnnotations(tool, options.sampleData),
+    }, async (input: any) => {
+      const run = () => executeTool(module, omitNullOptionalInputs(input, module.inputSchema), api);
+      if (!options.sampleData) return run();
+      // Sample mode: write tools refuse without reaching the API, and every reply says the data is made up.
+      return withSampleNotice(tool.writes ? sampleWriteRefusal(module.name) : await run());
+    });
   }
 
   return selected.length;

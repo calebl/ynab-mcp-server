@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 
 import worker from "../worker/index.js";
-import { isAllowedRedirectUri, parseAllowedRedirectUris } from "../worker/github-handler.js";
+import {
+  isAllowedRedirectUri,
+  missingGitHubSettings,
+  parseAllowedLogin,
+  parseAllowedRedirectUris,
+} from "../worker/github-handler.js";
 
 /**
  * Drives the real Worker entry (OAuth provider + GitHub handler + MCP handler)
@@ -342,6 +347,7 @@ describe("Worker OAuth flow", () => {
       expect(completed.status).toBe(302);
       const location = completed.headers.get("location")!;
       expect(location.startsWith(`${redirectUri}?`)).toBe(true);
+      expect(new URL(location).searchParams.get("iss")).toBe(ORIGIN);
 
       const token = await exchange(env, clientId, redirectUri, new URL(location).searchParams.get("code")!);
       expect(token.status).toBe(200);
@@ -360,6 +366,7 @@ describe("Worker OAuth flow", () => {
       expect(location.origin + location.pathname).toBe(CLAUDE_CB);
       expect(location.searchParams.get("error")).toBe("access_denied");
       expect(location.searchParams.get("state")).toBe("client-state");
+      expect(location.searchParams.get("iss")).toBe(ORIGIN);
       expect(githubCalls).toEqual([]);
       expect(grants(env)).toEqual([]);
     });
@@ -458,7 +465,7 @@ describe("Worker OAuth flow", () => {
     });
   });
 
-  describe.each(["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "ALLOWED_GITHUB_LOGIN"])("when %s is missing", (setting) => {
+  describe.each(["YNAB_API_TOKEN", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "ALLOWED_GITHUB_LOGIN"])("when %s is missing", (setting) => {
     let response: Response;
 
     beforeEach(async () => {
@@ -475,5 +482,228 @@ describe("Worker OAuth flow", () => {
     it("names the missing setting", async () => {
       expect(await response.text()).toContain(setting);
     });
+  });
+
+  describe("a deployment with settings skipped or left as placeholders", () => {
+    // The Deploy to Cloudflare button can deploy before every secret is filled
+    // in. Whatever is skipped, nobody may get a grant or reach /mcp.
+    const cases: Array<[string, Record<string, string | undefined>]> = [
+      ["nothing set", { YNAB_API_TOKEN: undefined, GITHUB_CLIENT_ID: undefined, GITHUB_CLIENT_SECRET: undefined, ALLOWED_GITHUB_LOGIN: undefined }],
+      ["blank values", { GITHUB_CLIENT_ID: "", GITHUB_CLIENT_SECRET: "  ", ALLOWED_GITHUB_LOGIN: "" }],
+      ["a placeholder login", { ALLOWED_GITHUB_LOGIN: "<your GitHub username>" }],
+      ["an email as the login", { ALLOWED_GITHUB_LOGIN: "owner@example.com" }],
+      ["a blank YNAB token", { YNAB_API_TOKEN: " " }],
+    ];
+
+    it.each(cases)("with %s, refuses every step of sign-in and /mcp", async (_label, overrides) => {
+      const env = makeEnv();
+      const clientId = await register(env, CLAUDE_CB);
+      for (const [name, value] of Object.entries(overrides)) {
+        if (value === undefined) delete env[name];
+        else env[name] = value;
+      }
+
+      expect((await authorize(env, clientId, CLAUDE_CB)).status).toBe(500);
+      expect((await decide(env, "a".repeat(43), "approve", `__Host-ynab_mcp_session=${"b".repeat(43)}`)).status).toBe(500);
+      expect((await callback(env, "a".repeat(43), `__Host-ynab_mcp_session=${"b".repeat(43)}`)).status).toBe(500);
+      const mcp = await worker.fetch(
+        new Request(`${ORIGIN}/mcp`, {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+        }),
+        env,
+        ctx,
+      );
+      expect(mcp.status).toBe(500);
+      const registration = await worker.fetch(
+        new Request(`${ORIGIN}/register`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ redirect_uris: [CLAUDE_CB], token_endpoint_auth_method: "none" }),
+        }),
+        env,
+        ctx,
+      );
+      expect(registration.status).toBe(500);
+      expect((await exchange(env, clientId, CLAUDE_CB, "a:b:c")).status).toBe(500);
+      expect(githubCalls).toEqual([]);
+      expect(grants(env)).toEqual([]);
+    });
+
+    it("stops serving /mcp to an earlier grant once a setting is removed", async () => {
+      const env = makeEnv();
+      const { clientId, cookie, state } = await approveUpToGitHub(env, CLAUDE_CB);
+      const completed = await callback(env, state, cookie);
+      const code = new URL(completed.headers.get("location")!).searchParams.get("code")!;
+      const { access_token } = (await (await exchange(env, clientId, CLAUDE_CB, code)).json()) as { access_token: string };
+      const callMcp = () =>
+        worker.fetch(
+          new Request(`${ORIGIN}/mcp`, {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${access_token}`,
+              "content-type": "application/json",
+              accept: "application/json, text/event-stream",
+            },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+          }),
+          env,
+          ctx,
+        );
+      expect((await callMcp()).status).toBe(200);
+
+      delete env.ALLOWED_GITHUB_LOGIN;
+
+      expect((await callMcp()).status).toBe(500);
+    });
+
+    it("stops serving /mcp to an earlier grant once ALLOWED_GITHUB_LOGIN names someone else", async () => {
+      const env = makeEnv();
+      const { clientId, cookie, state } = await approveUpToGitHub(env, CLAUDE_CB);
+      const completed = await callback(env, state, cookie);
+      const code = new URL(completed.headers.get("location")!).searchParams.get("code")!;
+      const { access_token } = (await (await exchange(env, clientId, CLAUDE_CB, code)).json()) as { access_token: string };
+      const callMcp = () =>
+        worker.fetch(
+          new Request(`${ORIGIN}/mcp`, {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${access_token}`,
+              "content-type": "application/json",
+              accept: "application/json, text/event-stream",
+            },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+          }),
+          env,
+          ctx,
+        );
+      env.ALLOWED_GITHUB_LOGIN = "OWNER";
+      expect((await callMcp()).status).toBe(200);
+
+      env.ALLOWED_GITHUB_LOGIN = "someone-else";
+
+      expect((await callMcp()).status).toBe(403);
+    });
+
+    it("refuses a sign-in that was approved before a setting was removed", async () => {
+      const env = makeEnv();
+      const { cookie, state } = await approveUpToGitHub(env, CLAUDE_CB);
+      delete env.GITHUB_CLIENT_SECRET;
+
+      expect((await callback(env, state, cookie)).status).toBe(500);
+      expect(githubCalls).toEqual([]);
+      expect(grants(env)).toEqual([]);
+    });
+  });
+
+  describe("ALLOWED_GITHUB_LOGIN", () => {
+    it("accepts the username with surrounding spaces or a leading @", async () => {
+      const env = makeEnv({ ALLOWED_GITHUB_LOGIN: " @Owner\n" });
+      const { cookie, state } = await approveUpToGitHub(env, CLAUDE_CB);
+
+      expect((await callback(env, state, cookie)).status).toBe(302);
+      expect(grants(env)).toHaveLength(1);
+    });
+
+    it("still refuses every other GitHub account", async () => {
+      const env = makeEnv({ ALLOWED_GITHUB_LOGIN: "someone-else" });
+      const { cookie, state } = await approveUpToGitHub(env, CLAUDE_CB);
+
+      expect((await callback(env, state, cookie)).status).toBe(403);
+      expect(grants(env)).toEqual([]);
+    });
+  });
+
+  describe("home page", () => {
+    function home(env: any) {
+      return worker.fetch(new Request(`${ORIGIN}/`), env, ctx);
+    }
+
+    it("lists every missing setting by name and refuses sign-in meanwhile", async () => {
+      const env = { OAUTH_KV: new MemoryKV() } as any;
+      const response = await home(env);
+      const page = await response.text();
+
+      expect(response.status).toBe(200);
+      expect(page).toContain("Setup isn't finished");
+      for (const name of ["YNAB_API_TOKEN", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "ALLOWED_GITHUB_LOGIN"]) {
+        expect(page).toContain(`<code>${name}</code>`);
+      }
+      expect(page).toContain(`<code>${ORIGIN}/callback</code>`);
+      expect(page).toContain(`<code>${ORIGIN}/mcp</code>`);
+    });
+
+    it("lists only what is still missing", async () => {
+      const page = await (await home(makeEnv({ ALLOWED_GITHUB_LOGIN: "<your GitHub username>" }))).text();
+
+      expect(page).toContain("<code>ALLOWED_GITHUB_LOGIN</code>");
+      expect(page).not.toContain("<code>GITHUB_CLIENT_ID</code>");
+      expect(page).not.toContain("<code>YNAB_API_TOKEN</code>");
+    });
+
+    it("shows the addresses and no setup list once configured", async () => {
+      const response = await home(makeEnv());
+      const page = await response.text();
+
+      expect(response.status).toBe(200);
+      expect(page).not.toContain("Setup isn't finished");
+      expect(page).toContain(`<code>${ORIGIN}/callback</code>`);
+      expect(page).toContain(`<code>${ORIGIN}/mcp</code>`);
+      expect(response.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    });
+
+    it("never shows a setting's value", async () => {
+      const env = makeEnv({
+        YNAB_API_TOKEN: "ynab-token-value",
+        GITHUB_CLIENT_ID: "client-id-value",
+        GITHUB_CLIENT_SECRET: "client-secret-value",
+        ALLOWED_GITHUB_LOGIN: "login-value",
+      });
+      const configured = await (await home(env)).text();
+      delete env.GITHUB_CLIENT_ID;
+      const unfinished = await (await home(env)).text();
+
+      for (const page of [configured, unfinished]) {
+        for (const value of ["ynab-token-value", "client-id-value", "client-secret-value", "login-value"]) {
+          expect(page).not.toContain(value);
+        }
+      }
+    });
+  });
+});
+
+describe("parseAllowedLogin", () => {
+  it.each([
+    ["octocat", "octocat"],
+    ["  octocat\n", "octocat"],
+    ["@octocat", "octocat"],
+    ["Octo-Cat-2", "Octo-Cat-2"],
+    ["a".repeat(39), "a".repeat(39)],
+    ["octocat_acme", "octocat_acme"],
+  ])("reads %j as %j", (value, login) => {
+    expect(parseAllowedLogin(value)).toBe(login);
+  });
+
+  it.each([undefined, "", "   ", "@", "<your GitHub username>", "me@example.com", "-octocat", "_octocat", "octo cat", "a".repeat(101)])(
+    "refuses %j",
+    (value) => {
+      expect(parseAllowedLogin(value)).toBeUndefined();
+    },
+  );
+});
+
+describe("missingGitHubSettings", () => {
+  it("lists all four, in setup order, when nothing is set", () => {
+    expect(missingGitHubSettings({} as any)).toEqual([
+      "YNAB_API_TOKEN",
+      "GITHUB_CLIENT_ID",
+      "GITHUB_CLIENT_SECRET",
+      "ALLOWED_GITHUB_LOGIN",
+    ]);
+  });
+
+  it("lists nothing when every setting is usable", () => {
+    expect(missingGitHubSettings(makeEnv())).toEqual([]);
   });
 });

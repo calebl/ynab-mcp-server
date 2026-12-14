@@ -4,11 +4,12 @@ import * as ynab from "ynab";
 import { getErrorMessage } from "./errorUtils.js";
 import { getDecimalDigits, toDollars } from "./money.js";
 import { mapSubtransactions } from "./splits.js";
+import { resolveAccountFilter } from "./accountRefs.js";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const name = "ynab_get_transactions";
-export const description = "Gets transactions from a plan, optionally between a start and end date and by type (all, uncategorized or unapproved). Filter by at most one of account, category or payee: they cannot be combined, and if several are given only the first in that order is applied. month (a plan month) cannot be combined with any of them. Pass transactionId to get just that one transaction: it overrides every other filter, which are all ignored, and a missing or deleted transaction is an error. To search, add payee or memo text, an amount range or a direction. Any search option (or untilDate) adds inflow, outflow and net totals over every match; the totals include transfers between accounts, such as credit card payments. totalsOnly returns just the totals (e.g. categoryId with a year's dates and totalsOnly). Without categoryId or payeeId, split transactions are matched leg by leg and the totals count only the matching legs. With categoryId or payeeId, rows are matched as YNAB returns them, so a split's parent row in the payee listing counts at its full amount.";
+export const description = "Gets transactions from a plan, optionally between a start and end date and by type (all, uncategorized or unapproved). Filter by at most one of account, category or payee (the account by name, e.g. \"checking\", or by id): they cannot be combined, and if several are given only the first in that order is applied. month (a plan month) cannot be combined with any of them. Pass transactionId to get just that one transaction: it overrides every other filter, which are all ignored, and a missing or deleted transaction is an error. To search, add payee or memo text, an amount range or a direction. Any search option (or untilDate) adds inflow, outflow and net totals over every match; the totals include transfers between accounts, such as credit card payments. totalsOnly returns just the totals (e.g. categoryId with a year's dates and totalsOnly). Without categoryId or payeeId, split transactions are matched leg by leg and the totals count only the matching legs. With categoryId or payeeId, rows are matched as YNAB returns them, so a split's parent row in the payee listing counts at its full amount.";
 export const inputSchema = {
   planId: z.string().optional().describe("The plan ID (optional, defaults to YNAB_PLAN_ID; budgetId is a deprecated alias)"),
   budgetId: z.string().optional().describe("Deprecated alias of planId (still accepted)"),
@@ -16,7 +17,7 @@ export const inputSchema = {
   untilDate: isoDate.optional().describe("Only return transactions on or before this date (ISO format: 2024-12-31)"),
   month: z.string().regex(/^(current|\d{4}-\d{2}-01)$/).optional().describe("Only return transactions in this plan month: the first day of the month (e.g. 2024-03-01) or 'current'. Cannot be combined with accountId, categoryId or payeeId; can be combined with sinceDate/untilDate."),
   type: z.enum(["all", "uncategorized", "unapproved"]).optional().describe("Filter by transaction type. Defaults to 'all'."),
-  accountId: z.string().optional().describe("Filter to only transactions in this account"),
+  accountId: z.string().optional().describe("Filter to only transactions in this account: its name (e.g. \"checking\", matched loosely like the write tools' accountName) or its id. An id always wins; a name that matches two accounts equally is an error naming them, and an unknown name is an error listing the accounts."),
   categoryId: z.string().optional().describe("Filter to only transactions in this category"),
   payeeId: z.string().optional().describe("Filter to only transactions with this payee"),
   transactionId: z.string().optional().describe("Return only this transaction. Overrides every other filter (accountId, categoryId, payeeId, month, sinceDate, untilDate, type, search options, limit), which are ignored."),
@@ -216,6 +217,8 @@ export async function execute(input: GetTransactionsInput, api: ynab.API) {
 
     const decimalDigitsLookup = getDecimalDigits(api, budgetId);
     let rawTransactions: TransactionData[];
+    // Set when accountId was a name, to show which account it was taken to mean.
+    let accountMatch: { input: string; account: string } | undefined;
 
     if (input.month !== undefined && (input.accountId || input.categoryId || input.payeeId)) {
       throw new Error("month cannot be combined with accountId, categoryId, or payeeId");
@@ -232,9 +235,11 @@ export async function execute(input: GetTransactionsInput, api: ynab.API) {
       );
       rawTransactions = response.data.transactions;
     } else if (input.accountId) {
+      const account = await resolveAccountFilter(input.accountId, budgetId, api);
+      if (account.matchedName) accountMatch = { input: input.accountId, account: account.matchedName };
       const response = await api.transactions.getTransactionsByAccount(
         budgetId,
-        input.accountId,
+        account.id,
         input.sinceDate,
         input.untilDate,
         mapTransactionType(input.type) as ynab.GetTransactionsByAccountTypeEnum
@@ -313,7 +318,7 @@ export async function execute(input: GetTransactionsInput, api: ynab.API) {
       return {
         content: [{
           type: "text" as const,
-          text: JSON.stringify({ totals }, null, 2),
+          text: JSON.stringify({ ...(accountMatch ? { account_match: accountMatch } : {}), totals }, null, 2),
         }],
       };
     }
@@ -329,6 +334,7 @@ export async function execute(input: GetTransactionsInput, api: ynab.API) {
       content: [{
         type: "text" as const,
         text: JSON.stringify({
+          ...(accountMatch ? { account_match: accountMatch } : {}),
           transactions,
           transaction_count: transactions.length,
           total_available: matches.length,

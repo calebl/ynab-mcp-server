@@ -2,6 +2,7 @@ import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
 import * as ynab from "ynab";
 
 import { isReadOnly, registerAll, registerTools } from "../registry.js";
+import { registerPrompts } from "../prompts.js";
 import { autobudgetTools } from "./autobudget/tools.js";
 import type { WorkerEnv } from "./env.js";
 
@@ -36,7 +37,7 @@ export function createServer(env: WorkerEnv) {
 
   const server = new McpServer({
     name: "ynab-mcp-server",
-    version: "0.12.0",
+    version: "0.13.0",
   }, {
     maxToolInputElements: MAX_TOOL_INPUT_ELEMENTS,
   });
@@ -46,6 +47,7 @@ export function createServer(env: WorkerEnv) {
   registerAll(server, api, { readOnly });
   // The auto-budget tools keep their state in D1, which only the Worker has.
   if (env.AUTOBUDGET_DB) registerTools(server, api, autobudgetTools(env), { readOnly });
+  registerPrompts(server);
 
   return server;
 }

@@ -1,0 +1,471 @@
+{
+  "note": "Sample data: a made-up plan served by the server's sample mode (--sample, src/sample/). Not a real budget. Regenerate with scripts/demo/record.mjs; dates move with the day it runs.",
+  "generated_on": "2026-12-13",
+  "server": {
+    "name": "ynab-mcp-server",
+    "version": "0.13.0"
+  },
+  "tool_count": 29,
+  "calls": [
+    {
+      "question": "Where is my money going, and what is climbing?",
+      "tool": "ynab_spending_by_category",
+      "arguments": {
+        "monthly": true,
+        "months": 4,
+        "limit": 6
+      },
+      "reply": {
+        "since_date": "2026-09-01",
+        "until_date": "2026-12-13",
+        "total_spent": 11595.15,
+        "transaction_count": 139,
+        "months": [
+          "2026-09-01",
+          "2026-10-01",
+          "2026-11-01",
+          "2026-12-01"
+        ],
+        "full_month_count": 3,
+        "last_full_month": "2026-11-01",
+        "change_compares": "2026-11-01 against the mean of 2 earlier full month(s)",
+        "category_count": 10,
+        "categories": [
+          {
+            "name": "Rent",
+            "total": 6600,
+            "transaction_count": 4,
+            "average": 1650,
+            "share_of_total": 56.92,
+            "average_monthly": 1650,
+            "change_pct": 0,
+            "monthly_totals": [
+              1650,
+              1650,
+              1650,
+              1650
+            ]
+          },
+          {
+            "name": "Groceries",
+            "total": 1909.5,
+            "transaction_count": 23,
+            "average": 83.02,
+            "share_of_total": 16.47,
+            "average_monthly": 584.59,
+            "change_pct": 22.09,
+            "monthly_totals": [
+              549.28,
+              539.73,
+              664.77,
+              155.72
+            ]
+          },
+          {
+            "name": "Dining Out",
+            "total": 871.07,
+            "transaction_count": 54,
+            "average": 16.13,
+            "share_of_total": 7.51,
+            "average_monthly": 248.79,
+            "change_pct": 54.28,
+            "monthly_totals": [
+              223.02,
+              198.32,
+              325.03,
+              124.7
+            ]
+          },
+          {
+            "name": "Utilities",
+            "total": 629.15,
+            "transaction_count": 8,
+            "average": 78.64,
+            "share_of_total": 5.43,
+            "average_monthly": 157.27,
+            "change_pct": -1.33,
+            "monthly_totals": [
+              158.33,
+              157.61,
+              155.87,
+              157.34
+            ]
+          },
+          {
+            "name": "Shopping",
+            "total": 560.68,
+            "transaction_count": 13,
+            "average": 43.13,
+            "share_of_total": 4.84,
+            "average_monthly": 150.56,
+            "change_pct": 130.7,
+            "monthly_totals": [
+              98.16,
+              111.58,
+              241.93,
+              109.01
+            ]
+          },
+          {
+            "name": "Gas & Transit",
+            "total": 498.87,
+            "transaction_count": 16,
+            "average": 31.18,
+            "share_of_total": 4.3,
+            "average_monthly": 148.4,
+            "change_pct": -2,
+            "monthly_totals": [
+              154.48,
+              144.32,
+              146.41,
+              53.66
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "question": "What am I paying for on repeat?",
+      "tool": "ynab_detect_recurring",
+      "arguments": {},
+      "reply": {
+        "since_date": "2025-12-13",
+        "count": 10,
+        "annual_cost_active": 23433.72,
+        "recurring": [
+          {
+            "payee_name": "Maple Street Apartments",
+            "category_name": "Rent",
+            "cadence": "monthly",
+            "occurrences": 12,
+            "charges": 12,
+            "typical_amount": 1650,
+            "latest_amount": 1650,
+            "annual_cost": 19800,
+            "first_date": "2026-01-01",
+            "last_date": "2026-12-01",
+            "next_expected_date": "2027-01-01",
+            "possibly_lapsed": false,
+            "already_scheduled": true
+          },
+          {
+            "payee_name": "City Power & Light",
+            "category_name": "Utilities",
+            "cadence": "monthly",
+            "occurrences": 12,
+            "charges": 12,
+            "typical_amount": 97.27,
+            "latest_amount": 97.34,
+            "annual_cost": 1168.08,
+            "first_date": "2026-01-08",
+            "last_date": "2026-12-08",
+            "next_expected_date": "2027-01-08",
+            "possibly_lapsed": false,
+            "already_scheduled": true
+          },
+          {
+            "payee_name": "Bluecell Mobile",
+            "category_name": "Phone",
+            "cadence": "monthly",
+            "occurrences": 12,
+            "charges": 12,
+            "typical_amount": 65,
+            "latest_amount": 65,
+            "annual_cost": 780,
+            "first_date": "2025-12-18",
+            "last_date": "2026-11-18",
+            "next_expected_date": "2026-12-18",
+            "possibly_lapsed": false,
+            "already_scheduled": true
+          },
+          {
+            "payee_name": "Lakeside Internet",
+            "category_name": "Utilities",
+            "cadence": "monthly",
+            "occurrences": 12,
+            "charges": 12,
+            "typical_amount": 60,
+            "latest_amount": 60,
+            "annual_cost": 720,
+            "first_date": "2026-01-12",
+            "last_date": "2026-12-12",
+            "next_expected_date": "2027-01-12",
+            "possibly_lapsed": false,
+            "already_scheduled": true
+          },
+          {
+            "payee_name": "FitLife Gym",
+            "category_name": "Fitness",
+            "cadence": "monthly",
+            "occurrences": 12,
+            "charges": 12,
+            "typical_amount": 39,
+            "latest_amount": 39,
+            "annual_cost": 468,
+            "first_date": "2026-01-03",
+            "last_date": "2026-12-03",
+            "next_expected_date": "2027-01-03",
+            "possibly_lapsed": false,
+            "already_scheduled": true
+          },
+          {
+            "payee_name": "StreamBox",
+            "category_name": "Subscriptions",
+            "cadence": "monthly",
+            "occurrences": 12,
+            "charges": 12,
+            "typical_amount": 15.49,
+            "latest_amount": 15.49,
+            "annual_cost": 185.88,
+            "first_date": "2025-12-14",
+            "last_date": "2026-11-14",
+            "next_expected_date": "2026-12-14",
+            "possibly_lapsed": false,
+            "already_scheduled": false
+          },
+          {
+            "payee_name": "Daily Ledger News",
+            "category_name": "Subscriptions",
+            "cadence": "monthly",
+            "occurrences": 12,
+            "charges": 12,
+            "typical_amount": 12,
+            "latest_amount": 12,
+            "annual_cost": 144,
+            "first_date": "2026-01-09",
+            "last_date": "2026-12-09",
+            "next_expected_date": "2027-01-09",
+            "possibly_lapsed": false,
+            "already_scheduled": false
+          },
+          {
+            "payee_name": "TuneWave Music",
+            "category_name": "Subscriptions",
+            "cadence": "monthly",
+            "occurrences": 12,
+            "charges": 12,
+            "typical_amount": 10.99,
+            "latest_amount": 10.99,
+            "annual_cost": 131.88,
+            "first_date": "2025-12-22",
+            "last_date": "2026-11-22",
+            "next_expected_date": "2026-12-22",
+            "possibly_lapsed": false,
+            "already_scheduled": false
+          },
+          {
+            "payee_name": "PuzzleDaily",
+            "category_name": "Subscriptions",
+            "cadence": "monthly",
+            "occurrences": 8,
+            "charges": 8,
+            "typical_amount": 4.99,
+            "latest_amount": 4.99,
+            "annual_cost": 59.88,
+            "first_date": "2026-01-05",
+            "last_date": "2026-08-05",
+            "next_expected_date": "2026-09-05",
+            "possibly_lapsed": true,
+            "already_scheduled": false
+          },
+          {
+            "payee_name": "CloudVault Storage",
+            "category_name": "Subscriptions",
+            "cadence": "monthly",
+            "occurrences": 12,
+            "charges": 12,
+            "typical_amount": 2.99,
+            "latest_amount": 2.99,
+            "annual_cost": 35.88,
+            "first_date": "2025-12-27",
+            "last_date": "2026-11-27",
+            "next_expected_date": "2026-12-27",
+            "possibly_lapsed": false,
+            "already_scheduled": false
+          }
+        ]
+      }
+    },
+    {
+      "question": "Will my balance dip before the next paycheck?",
+      "tool": "ynab_balance_forecast",
+      "arguments": {
+        "days": 30
+      },
+      "reply": {
+        "from_date": "2026-12-13",
+        "until_date": "2027-01-12",
+        "accounts": [
+          "Checking",
+          "Savings",
+          "Visa"
+        ],
+        "starting_balance": 2427.79,
+        "ending_balance": 4875.79,
+        "low_point": {
+          "date": "2026-12-22",
+          "balance": 1822.79
+        },
+        "event_count": 8,
+        "events_truncated": false,
+        "events": [
+          {
+            "date": "2026-12-18",
+            "payee_name": "Bluecell Mobile",
+            "category_name": "Phone",
+            "account_name": "Visa",
+            "scheduled_transaction_id": "sched-sample-phone",
+            "amount": -65
+          },
+          {
+            "date": "2026-12-22",
+            "payee_name": "Harbor Auto Insurance",
+            "category_name": "Car Insurance",
+            "account_name": "Checking",
+            "scheduled_transaction_id": "sched-sample-insurance",
+            "amount": -540
+          },
+          {
+            "date": "2026-12-25",
+            "payee_name": "Example Co Payroll",
+            "category_name": "Inflow: Ready to Assign",
+            "account_name": "Checking",
+            "scheduled_transaction_id": "sched-sample-payroll",
+            "amount": 2450
+          },
+          {
+            "date": "2027-01-01",
+            "payee_name": "Maple Street Apartments",
+            "category_name": "Rent",
+            "account_name": "Checking",
+            "scheduled_transaction_id": "sched-sample-rent",
+            "amount": -1650
+          },
+          {
+            "date": "2027-01-03",
+            "payee_name": "FitLife Gym",
+            "category_name": "Fitness",
+            "account_name": "Visa",
+            "scheduled_transaction_id": "sched-sample-gym",
+            "amount": -39
+          },
+          {
+            "date": "2027-01-08",
+            "payee_name": "City Power & Light",
+            "category_name": "Utilities",
+            "account_name": "Checking",
+            "scheduled_transaction_id": "sched-sample-power",
+            "amount": -98
+          },
+          {
+            "date": "2027-01-08",
+            "payee_name": "Example Co Payroll",
+            "category_name": "Inflow: Ready to Assign",
+            "account_name": "Checking",
+            "scheduled_transaction_id": "sched-sample-payroll",
+            "amount": 2450
+          },
+          {
+            "date": "2027-01-12",
+            "payee_name": "Lakeside Internet",
+            "category_name": "Utilities",
+            "account_name": "Visa",
+            "scheduled_transaction_id": "sched-sample-internet",
+            "amount": -60
+          }
+        ],
+        "running_balance": [
+          {
+            "date": "2026-12-18",
+            "balance": 2362.79
+          },
+          {
+            "date": "2026-12-22",
+            "balance": 1822.79
+          },
+          {
+            "date": "2026-12-25",
+            "balance": 4272.79
+          },
+          {
+            "date": "2027-01-01",
+            "balance": 2622.79
+          },
+          {
+            "date": "2027-01-03",
+            "balance": 2583.79
+          },
+          {
+            "date": "2027-01-08",
+            "balance": 4935.79
+          },
+          {
+            "date": "2027-01-12",
+            "balance": 4875.79
+          }
+        ],
+        "note": "Only scheduled transactions are projected. Income or spending that is not scheduled in YNAB is missing."
+      }
+    },
+    {
+      "question": "Am I spending less than I earn?",
+      "tool": "ynab_cash_flow",
+      "arguments": {
+        "months": 6
+      },
+      "reply": {
+        "month_count": 6,
+        "total_income": 29400,
+        "total_spent": 20669.1,
+        "net": 8730.9,
+        "average_monthly_net": 1724.16,
+        "average_months": 5,
+        "months": [
+          {
+            "month": "2026-07-01",
+            "income": 4900,
+            "spent": 5892.38,
+            "net": -992.38,
+            "budgeted": 4850
+          },
+          {
+            "month": "2026-08-01",
+            "income": 4900,
+            "spent": 3181.57,
+            "net": 1718.43,
+            "budgeted": 4850
+          },
+          {
+            "month": "2026-09-01",
+            "income": 4900,
+            "spent": 2978.74,
+            "net": 1921.26,
+            "budgeted": 4850
+          },
+          {
+            "month": "2026-10-01",
+            "income": 7350,
+            "spent": 2947.03,
+            "net": 4402.97,
+            "budgeted": 7300
+          },
+          {
+            "month": "2026-11-01",
+            "income": 4900,
+            "spent": 3329.48,
+            "net": 1570.52,
+            "budgeted": 4850
+          },
+          {
+            "month": "2026-12-01",
+            "income": 2450,
+            "spent": 2339.9,
+            "net": 110.1,
+            "budgeted": 4754,
+            "partial": true
+          }
+        ]
+      }
+    }
+  ]
+}

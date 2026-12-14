@@ -219,6 +219,57 @@ describe('spending reports', () => {
       expect(response.months[0].month).toBe('2024-03-01');
     });
 
+    describe('around the current month', () => {
+      const running = [
+        { month: '2024-01-01', income: 500000, activity: -400000, budgeted: 450000, deleted: false },
+        { month: '2024-02-01', income: 500000, activity: -300000, budgeted: 500000, deleted: false },
+        // Mid-March: the paycheck is in, most of the spending is still to come.
+        { month: '2024-03-01', income: 500000, activity: -650000, budgeted: 500000, deleted: false },
+        // Money already assigned ahead, nothing spent yet.
+        { month: '2024-04-01', income: 0, activity: 0, budgeted: 200000, deleted: false },
+        { month: '2024-05-01', income: 0, activity: 0, budgeted: 100000, deleted: false },
+      ];
+
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2024-03-15T12:00:00Z'));
+        mockApi.months.getPlanMonths.mockResolvedValue({ data: { months: running } });
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it('leaves out months after the current one and marks the current one partial', async () => {
+        const result = await CashFlowTool.execute({ months: 3 }, mockApi as any);
+        const response = JSON.parse(result.content[0].text);
+
+        expect(response.months.map((m: any) => m.month)).toEqual(['2024-01-01', '2024-02-01', '2024-03-01']);
+        expect(response.months[2].partial).toBe(true);
+        expect(response.months[0]).not.toHaveProperty('partial');
+      });
+
+      it('averages the full months only, while totals cover every month listed', async () => {
+        const result = await CashFlowTool.execute({ months: 3 }, mockApi as any);
+        const response = JSON.parse(result.content[0].text);
+
+        // January +100 and February +200; March's -150 so far is left out.
+        expect(response.average_monthly_net).toBe(150);
+        expect(response.average_months).toBe(2);
+        expect(response.net).toBe(150);
+        expect(response.month_count).toBe(3);
+      });
+
+      it('averages the current month when it is the only one in the window', async () => {
+        const result = await CashFlowTool.execute({ sinceDate: '2024-03-01' }, mockApi as any);
+        const response = JSON.parse(result.content[0].text);
+
+        expect(response.months.map((m: any) => m.month)).toEqual(['2024-03-01']);
+        expect(response.average_monthly_net).toBe(-150);
+        expect(response.average_months).toBe(1);
+      });
+    });
+
     it('handles a budget with no months', async () => {
       mockApi.months.getPlanMonths.mockResolvedValue({ data: { months: [] } });
 

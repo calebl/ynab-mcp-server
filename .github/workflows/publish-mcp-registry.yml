@@ -1,0 +1,95 @@
+name: Publish to MCP Registry
+
+# Run by hand, after the npm release for the same version is live. It is not
+# triggered by a release because npm publishing is staged and needs approval
+# (see publish.yml and RELEASING.md); the registry checks the published npm
+# package's mcpName, so it would reject an entry for a version npm doesn't have yet.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (for example 0.13.0)
+        required: true
+        type: string
+      include_mcpb:
+        description: Also list the release's .mcpb bundle (Claude Desktop one-click install)
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  # A pinned mcp-publisher release. Its download is checked against the registry's
+  # Sigstore signature before it runs. To upgrade, set another release tag here on
+  # purpose; don't switch back to the mutable releases/latest URL.
+  MCP_PUBLISHER_VERSION: v1.8.26
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC login for the io.github.calebl namespace
+    steps:
+      - name: Checkout the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+
+      - name: Check versions and the live npm package
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          name=$(node -p "require('./package.json').name")
+          mcp_name=$(node -p "require('./package.json').mcpName")
+          test "$version" = "${TAG#v}" || { echo "package.json version $version does not match tag $TAG"; exit 1; }
+          test "$(jq -r .version server.json)" = "$version" || { echo "server.json version does not match package.json"; exit 1; }
+          test "$(jq -r .name server.json)" = "$mcp_name" || { echo "server.json name does not match package.json mcpName"; exit 1; }
+          live=$(npm view "$name@$version" mcpName 2>/dev/null || true)
+          test "$live" = "$mcp_name" || { echo "npm does not serve $name@$version with mcpName $mcp_name yet (got '$live'). Approve the staged npm release first."; exit 1; }
+
+      - name: Add the release's .mcpb bundle
+        if: inputs.include_mcpb
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          file="ynab-mcp-server-$version.mcpb"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$RUNNER_TEMP"
+          sha=$(sha256sum "$RUNNER_TEMP/$file" | cut -d' ' -f1)
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$file"
+          jq --arg url "$url" --arg sha "$sha" \
+            '.packages += [{registryType: "mcpb", identifier: $url, fileSha256: $sha, transport: {type: "stdio"}}]' \
+            server.json > server.tmp && mv server.tmp server.json
+          cat server.json
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Download and verify mcp-publisher
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          os=$(uname -s | tr '[:upper:]' '[:lower:]')
+          arch=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          curl --fail --location --silent --show-error --output "$archive" "$base/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" -C "$GITHUB_WORKSPACE" mcp-publisher
+
+      - name: Log in to the MCP Registry
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish
+        run: ./mcp-publisher publish

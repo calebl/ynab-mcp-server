@@ -52,6 +52,25 @@ describe("HTTP entry", () => {
     expect(output).not.toContain("Warning");
   });
 
+  it.each([
+    ["YNAB_SAMPLE_DATA=true", { YNAB_SAMPLE_DATA: "true" }, []],
+    ["--sample", {}, ["--sample"]],
+  ])("refuses to start in sample mode (%s), which only the stdio server serves", async (_label, env, args) => {
+    const argv = process.argv;
+    process.argv = [argv[0], "http.js", ...args];
+    const exit = vi.spyOn(process, "exit").mockImplementation(((code?: number) => {
+      throw new Error(`exit ${code}`);
+    }) as never);
+    try {
+      await expect(loadHttpEntry(env)).rejects.toThrow("exit 1");
+    } finally {
+      process.argv = argv;
+    }
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(created).toHaveLength(0);
+    expect(vi.mocked(console.error).mock.calls.join("\n")).toContain("only for the stdio server");
+  });
+
   it("warns when write tools are enabled on a non-loopback address", async () => {
     const { readOnly, output } = await loadHttpEntry({ YNAB_READ_ONLY: "false", YNAB_MCP_HOST: "0.0.0.0" });
     expect(readOnly).toBe(false);
