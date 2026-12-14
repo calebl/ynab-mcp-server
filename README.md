@@ -163,6 +163,8 @@ which has a one-click Deploy to Cloudflare button.
 **ChatGPT or Gemini?** See [Use YNAB with ChatGPT or Gemini](./docs/chatgpt-and-gemini.md):
 Antigravity, Gemini CLI, Codex and the ChatGPT desktop app run it locally; ChatGPT and Gemini on the web use your own Cloudflare copy.
 
+**Questions?** The [FAQ](./docs/faq.md) covers where your token goes, what leaves your computer, read-only mode, and how this differs from YNAB's own server.
+
 If this server helps you, a star on GitHub helps others find it.
 
 ### Claude Code plugin

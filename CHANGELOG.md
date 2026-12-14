@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - DEPLOY.md names Claude's current menu for adding the connector: Customize → Connectors → Add custom connector.
 
 ### Added
+- An [FAQ](./docs/faq.md): affiliation, how this differs from YNAB's own server, where the token is kept, what data leaves your computer, read-only mode, sample mode, which apps work, local models, prompt injection, cost, and how to report a bug or contribute. The README's Quick start links to it.
 - A guide, [How to use YNAB with Claude, ChatGPT or another AI assistant](./docs/ynab-with-ai.md): when to pick YNAB's own hosted MCP server and when this one, checked against YNAB's own pages, and how to connect each app, with links to sample mode, the public demo and the ChatGPT and Gemini guide. The README and the ChatGPT and Gemini guide link to it.
 - A public demo Worker that serves the made-up sample plan to anyone, with no sign-in, so people can try the server in claude.ai by pasting one address. It is its own Worker (`wrangler.demo.toml`, `src/worker/demo/`), deployed with `npm run deploy:demo`; it reads no token or other setting, makes no outbound request, refuses writes, takes one message of at most 64 KiB per request, and has an optional per-address rate limit. The Deploy to Cloudflare button and `npm run deploy` are unchanged. See [docs/public-demo.md](./docs/public-demo.md).
 
