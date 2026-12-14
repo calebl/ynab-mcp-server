@@ -209,15 +209,15 @@ run `claude plugin marketplace update ynab-mcp-server`, then
 
 ## Why this one
 
-This is a community project, **not YNAB's official MCP server**, and it is
-not affiliated with or endorsed by YNAB ([notice](#not-affiliated-with-ynab)).
-YNAB runs its own hosted
-[MCP server](https://support.ynab.com/en_us/mcp-S1wvNaXAMe) for Claude,
-ChatGPT and Gemini, where you sign in with your YNAB account. If you use one
-of those apps and want the quickest setup, start there.
+**Why this server, and not YNAB's own?** For most people, YNAB's hosted [MCP server](https://api.ynab.com/#mcp-tools) is the simpler pick:
+you sign in with YNAB in Claude, ChatGPT or Gemini, with nothing to install. Use this one for what its tool list doesn't show
+(a balance forecast, recurring charges found in your history, a year in review, importing and reconciling), to run
+open-source code yourself, or to try a made-up budget first. It is a community project, **not YNAB's official server**,
+and is not affiliated with or endorsed by YNAB ([notice](#not-affiliated-with-ynab)).
+
 [How to use YNAB with Claude, ChatGPT or another AI assistant](./docs/ynab-with-ai.md)
-compares the two and shows how to connect each app. This server is for
-when you want:
+compares the two and shows how to connect each app. You can use both. In more
+detail, this server is for when you want:
 
 - **Open source and under your control.** MIT licensed, and it runs on your
   own machine with `npx`, or as your own Cloudflare Worker. Your YNAB token
