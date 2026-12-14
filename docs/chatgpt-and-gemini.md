@@ -378,9 +378,8 @@ the connection as this server renews its sign-in tokens; reconnecting after
 fields of the ChatGPT desktop app's **Add server**; the one-line
 `agy mcp add` and `gemini mcp add` commands (both are in Google's docs, but
 weren't run); and Cloudflare Access in place of GitHub sign-in for ChatGPT or
-Gemini. OpenAI's help center didn't load when this was checked, so ChatGPT's
-plan list above comes from YNAB. If a step here is
-wrong for you, please [open an issue](https://github.com/calebl/ynab-mcp-server/issues).
+Gemini. If a step here is wrong for you, please
+[open an issue](https://github.com/calebl/ynab-mcp-server/issues).
 
 ## Not affiliated with YNAB
 

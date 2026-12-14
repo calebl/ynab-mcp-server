@@ -53,5 +53,9 @@ installed until you update. Either:
 To get each release automatically, select the marketplace in the same
 **Marketplaces** tab and turn auto-update on.
 
+If this plugin saves you time, a
+[star on GitHub](https://github.com/calebl/ynab-mcp-server) helps other YNAB
+users find it.
+
 Not affiliated with or endorsed by YNAB. YNAB and You Need A Budget are
 registered trademarks of YNAB.
