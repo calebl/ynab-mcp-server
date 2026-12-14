@@ -55,8 +55,8 @@ covers Claude too.
 
 YNAB's server is hosted by YNAB: you sign in with your YNAB account and pick
 read-only or read-and-write as you connect. Its tool list has monthly totals
-and per-payee totals, but no balance forecast and no detection of recurring
-charges. This server is open source and you run it yourself, with `npx` on your
+and per-payee totals, but doesn't list a balance forecast or a recurring-charge
+finder. This server is open source and you run it yourself, with `npx` on your
 own computer or as your own Cloudflare Worker. It adds a balance forecast from
 your scheduled transactions and finds subscriptions and bills in your history.
 It also has a year in review, reconciles accounts and deletes transactions,

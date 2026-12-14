@@ -43,9 +43,10 @@ connect.
   flow, a balance forecast from your scheduled transactions, detection of
   subscriptions and bills, and a year in review (through `npx`, from release
   0.13.0). YNAB's tool list for its own server
-  ([api.ynab.com](https://api.ynab.com/#mcp-tools), read 13 December 2026) can list and
-  edit scheduled transactions and gives monthly and per-payee totals, but has
-  no balance forecast and no detection of recurring charges.
+  ([api.ynab.com](https://api.ynab.com/#mcp-tools), read 14 December 2026) can list and
+  edit scheduled transactions and gives income and activity month by month and
+  per-payee totals, but doesn't list a balance forecast or a recurring-charge
+  finder ([both on sample figures](./balance-forecast-and-recurring-charges.md)).
 - **Open source.** MIT licensed. You can read every line it runs, and change it.
 
 Either way, what the assistant reads about your budget goes to OpenAI or

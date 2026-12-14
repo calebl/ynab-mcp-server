@@ -228,8 +228,8 @@ detail, this server is for when you want:
   of subscriptions and bills, and a year in review, on top of plans,
   accounts, categories and transactions, plus five ready-made check-ups.
   YNAB's own server gives monthly and per-payee totals, but
-  [its tool list](https://api.ynab.com/#mcp-tools) (read 13 December 2026)
-  has no balance forecast and no detection of recurring charges.
+  [its tool list](https://api.ynab.com/#mcp-tools) (read 14 December 2026)
+  doesn't list a balance forecast or a recurring-charge finder.
 - **Any MCP client.** Claude Desktop, Claude Code, Cursor, VS Code or any
   other client that runs MCP servers, locally or, through your Worker,
   remotely. Not tied to one AI vendor.
@@ -250,6 +250,10 @@ detail, this server is for when you want:
 | **Reports** (6) | `ynab_spending_by_category`, `ynab_spending_by_payee`, `ynab_cash_flow`, `ynab_balance_forecast`, `ynab_detect_recurring`, `ynab_year_in_review` |
 | **Changes** (15, only with `YNAB_READ_ONLY=false`) | `ynab_create_transaction`, `ynab_update_transaction`, `ynab_delete_transaction`, `ynab_bulk_update_transactions`, `ynab_bulk_approve_transactions` (deprecated), `ynab_update_payee`, `ynab_reconcile_account`, `ynab_manage_scheduled_transaction`, `ynab_import_transactions` (deprecated, imports nothing), `ynab_update_category_budget`, `ynab_move_money`, `ynab_auto_assign`, `ynab_create_category`, `ynab_update_category`, `ynab_apply_category_suggestions` |
 | **AI category suggestions** (1, opt-in) | `ynab_suggest_categories`, see [Category suggestions](#category-suggestions-optional) |
+
+Where is your balance heading, and what do you pay for on repeat?
+[See where your YNAB balance is heading, and every recurring charge](./docs/balance-forecast-and-recurring-charges.md)
+shows `ynab_balance_forecast` and `ynab_detect_recurring` answering both on the made-up sample budget.
 
 The server also offers five **check-ups**, MCP prompts that tell the
 assistant which tools to call and how to sum up the result:

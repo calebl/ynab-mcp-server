@@ -44,7 +44,8 @@ connect. There is no token to create and nothing to host. Follow
   year in review, it projects your balance from your scheduled transactions
   and finds subscriptions and bills in your transaction history. YNAB's tool
   list for its server has monthly totals, per-category history and per-payee
-  totals, but no balance forecast and no detection of recurring charges.
+  totals, but doesn't list a balance forecast or a recurring-charge finder.
+  [See both on sample figures](./balance-forecast-and-recurring-charges.md).
 - **An assistant YNAB doesn't name.** It works in Cursor, VS Code and any
   other app that runs MCP servers, as well as Claude, ChatGPT and Gemini.
   YNAB's API documentation names Claude (including Claude Code), ChatGPT
