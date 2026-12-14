@@ -38,12 +38,11 @@ the two, from YNAB's own pages, and says when to pick each.
 
 It stays in your settings: the `env` block of your app's MCP config, Claude
 Code's credential store if you use the plugin, or a Worker secret on
-Cloudflare. The server hands it only to YNAB's official JavaScript client,
-which sends it to `api.ynab.com`. The tools never return it, so it never reaches
-the model. A YNAB Personal Access Token can read and change everything in your
-account and doesn't expire; YNAB offers no read-only token, which is why the
-server's own read-only mode matters. Revoke it any time in YNAB under
-**Account Settings → Developer Settings**. [Why a token, not YNAB's OAuth](../README.md#why-not-ynab-oauth).
+Cloudflare. The server sends it only to YNAB's API, at `api.ynab.com`. The
+tools never return it, so it never reaches the model. A YNAB Personal Access
+Token can read and change everything in your account, and it can't be limited
+to reading, which is why the server's own read-only mode matters. Revoke it
+any time in YNAB under **Account Settings → Developer Settings**. [Why a token, not YNAB's OAuth](../README.md#why-not-ynab-oauth).
 
 ## What data leaves my computer, and to whom?
 
@@ -54,8 +53,10 @@ when you set both `TYPESAFE_API_KEY` and `YNAB_AI_CATEGORIZATION=true`. What the
 tools return (balances, payees, memos) becomes part of your chat, so it goes to
 your AI company, as it would with any connector. Only a
 [local model](#does-it-work-with-a-local-model) keeps the chat on your
-computer. On your own Cloudflare Worker, requests pass through Cloudflare, and
-the optional alerts and reminders in [DEPLOY.md](../DEPLOY.md) send data to
+computer. On your own Cloudflare Worker, requests pass through Cloudflare. Unless
+you use Cloudflare Access, you sign in through GitHub, which sees the sign-in
+but no budget data, and tells the Worker only your username and name. The
+optional alerts and reminders in [DEPLOY.md](../DEPLOY.md) send data to
 Pushover or Google Calendar only if you set them up.
 
 ## Can the assistant change my budget?
@@ -106,8 +107,10 @@ itself can still be wrong, so check those. [Reports](../README.md#reporting).
 
 The server doesn't filter text that comes from YNAB: payee names and memos
 reach the model as they are. In the default read-only mode there is no tool
-that changes anything for such text to trigger. With writes on, your app's
-approval prompt is the guard. If your app also has a tool that can send data
+that changes your YNAB data for such text to trigger; on a Worker with
+auto-budget set up, two tools still change the Worker's own state: one pauses
+the service, one refreshes its stored copy of your plan from YNAB. With
+writes on, your app's approval prompt is the guard. If your app also has a tool that can send data
 out, such as web fetch or email, the server can't stop a model from being
 steered into using it.
 
