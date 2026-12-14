@@ -81,6 +81,7 @@ describe("HTTP entry", () => {
     const output = vi.mocked(console.error).mock.calls.join("\n");
     expect(output).toContain("YNAB_API_TOKEN is not set; refusing to start");
     expect(output).toContain("npx -y ynab-mcp-server --sample");
+    expect(output).toContain("Account Settings → Developer Settings → New Token");
   });
 
   it("warns when write tools are enabled on a non-loopback address", async () => {

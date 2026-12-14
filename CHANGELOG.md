@@ -8,7 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- With no YNAB token, the stdio server says so when it starts and every tool answers "YNAB API Token is not set" with a pointer to `--sample`, without calling YNAB; the HTTP server's refusal to start names the stdio server's `--sample` too.
+- With no YNAB token, the stdio server says so when it starts and every tool answers "YNAB API Token is not set" with a pointer to `--sample` and to where a Personal Access Token comes from (in YNAB, Account Settings → Developer Settings → New Token), without calling YNAB; the HTTP server's refusal to start names both too.
+- `ynab-mcp-server --help` prints short usage (its flags and the settings it reads) and `--version` (or `-v`) prints the version, each on stdout, and exit; before, both started the server, which then waited silently for a client. An option the server doesn't know, such as the typo `--samples`, is named in a warning on stderr; the server still starts as before. Every other launch is unchanged, and stdout still carries only MCP. The stdio server now reports the version from `package.json`.
 - Sample mode (and the public demo) no longer leads the assistant to offer changes it can't make: each write tool's description starts by saying it isn't available in sample mode, and the instructions ask the assistant to offer analysis, not changes. The tools stay listed and still refuse.
 - `ynab_list_plans` no longer says write mode adds tools that import transactions: YNAB deprecated its import call, and the import tool imports nothing.
 - DEPLOY.md names Claude's current menu for adding the connector: Customize → Connectors → Add custom connector.

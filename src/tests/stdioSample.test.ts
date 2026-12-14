@@ -101,6 +101,9 @@ describe("stdio entry without a YNAB token", () => {
     await loadStdioEntry();
 
     expect(MISSING_TOKEN_MESSAGE).toMatch(/^YNAB API Token is not set\. .*--sample/);
+    // ...and says where a token for their own budget comes from.
+    expect(MISSING_TOKEN_MESSAGE).toContain("YNAB_API_TOKEN");
+    expect(MISSING_TOKEN_MESSAGE).toContain("Personal Access Token (in YNAB, Account Settings → Developer Settings → New Token)");
     for (const name of ["ynab_list_plans", "ynab_list_accounts", "ynab_detect_recurring"]) {
       const result = await registered.get(name)!({});
       expect(result.isError, name).toBe(true);

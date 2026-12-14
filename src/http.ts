@@ -4,7 +4,7 @@ import * as ynab from "ynab";
 
 import { createHttpServer, isLoopbackAddress } from "./httpServer.js";
 import { isReadOnly } from "./registry.js";
-import { isSampleMode } from "./sample/notice.js";
+import { isSampleMode, TOKEN_HOW_TO } from "./sample/notice.js";
 
 const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
 
@@ -18,6 +18,7 @@ const token = process.env.YNAB_API_TOKEN;
 if (!token) {
   console.error(
     "YNAB_API_TOKEN is not set; refusing to start. " +
+      `Set it to a YNAB Personal Access Token (${TOKEN_HOW_TO}). ` +
       "To try it without a YNAB account, run the stdio server on made-up sample data instead: npx -y ynab-mcp-server --sample"
   );
   process.exit(1);

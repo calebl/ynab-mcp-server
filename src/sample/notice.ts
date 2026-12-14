@@ -25,12 +25,16 @@ export const SAMPLE_INSTRUCTIONS = [
 export const SAMPLE_WRITE_TOOL_NOTE =
   "Not available in sample mode: the plan is made up and read-only, so this tool refuses and changes nothing. Don't offer it.";
 
+/** Where a YNAB Personal Access Token comes from, worded as in the README. */
+export const TOKEN_HOW_TO = "in YNAB, Account Settings → Developer Settings → New Token";
+
 /**
  * Shown to a person who starts the stdio server, or calls one of its tools,
  * with no YNAB token and without sample mode.
  */
 export const MISSING_TOKEN_MESSAGE =
-  "YNAB API Token is not set. To try the server without a YNAB account, start it with --sample to use made-up sample data.";
+  "YNAB API Token is not set. To try the server without a YNAB account, start it with --sample to use made-up sample data. " +
+  `To use your own budget, set YNAB_API_TOKEN to a YNAB Personal Access Token (${TOKEN_HOW_TO}).`;
 
 const TRUE_VALUES = new Set(["1", "true", "yes", "on"]);
 

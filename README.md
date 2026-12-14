@@ -65,7 +65,7 @@ just the `ynab-sample` entry, if you already have `mcpServers`), and restart Cla
 
 **Any other MCP client**: point your client at `npx -y ynab-mcp-server --sample`,
 or set `YNAB_SAMPLE_DATA=true` in its environment. On its own in a terminal it
-just waits for a client.
+just waits for a client; `npx -y ynab-mcp-server --help` lists its options.
 
 **claude.ai or ChatGPT on the web**: these take a remote server. Deploy this
 project's [demo Worker](./docs/public-demo.md) to a free Cloudflare account of
