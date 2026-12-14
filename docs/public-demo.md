@@ -8,8 +8,8 @@ The public demo is a small Cloudflare Worker that serves this server's
 [made-up sample plan](../README.md#try-it-with-sample-data-no-ynab-account)
 to anyone, over streamable HTTP, with no sign-in. Someone can paste its
 address into claude.ai as a custom connector, or into ChatGPT as a custom MCP
-server, and ask "Review my month" a minute later, with nothing installed and
-no YNAB account.
+server on a plan that allows one, and ask "Review my month" a minute later,
+with nothing installed and no YNAB account.
 
 It is not a way to use your own budget. For that, run the server yourself
 ([Quick start](../README.md)) or deploy your own private Worker
@@ -76,6 +76,15 @@ preview or a plain `curl` still gets the page.
 
 ## Add it to ChatGPT
 
+Who can: OpenAI's help center
+([Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt))
+says custom MCP servers can be added on ChatGPT Pro (with read/fetch
+permissions), Business and Enterprise/Edu, on the web only. In a Business
+workspace only admins and owners can add one; in Enterprise/Edu, admins grant
+the permission. On Free, Go or Plus, point people to the local sample mode,
+`npx -y ynab-mcp-server --sample`
+([how](../README.md#try-it-with-sample-data-no-ynab-account)), or to claude.ai.
+
 OpenAI's guide, [Add custom MCP server](https://developers.openai.com/api/docs/guides/developer-mode),
 describes this for ChatGPT on the web:
 
@@ -105,8 +114,8 @@ What the demo does for ChatGPT, by OpenAI's guide:
   ([Building MCP servers](https://developers.openai.com/api/docs/mcp)); the
   demo doesn't offer them, so it is for chats, not deep research.
 
-Which ChatGPT plans and workspaces can add custom MCP servers is OpenAI's to
-say, and workspace settings can turn it off. Adding the demo wasn't tried
+Which plans can add custom MCP servers is OpenAI's to say, and it changes;
+check its help center before you point people here. Adding the demo wasn't tried
 with a real ChatGPT account: the steps above come from OpenAI's guide, and a
 local copy of the demo was checked against what it asks.
 

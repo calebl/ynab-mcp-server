@@ -167,9 +167,11 @@ budget afterwards.
 
 To let people try it from claude.ai or ChatGPT with nothing installed, the
 [public demo](./public-demo.md) serves the same made-up plan as a small
-Cloudflare Worker with no sign-in, which anyone can add as a custom
-connector in claude.ai or a custom MCP server in ChatGPT
-([ChatGPT steps](./chatgpt-and-gemini.md#try-it-in-chatgpt-on-sample-data)).
+Cloudflare Worker with no sign-in, which can be added as a custom
+connector in claude.ai or, on ChatGPT Pro, Business or Enterprise/Edu, a
+custom MCP server in ChatGPT
+([ChatGPT steps](./chatgpt-and-gemini.md#try-it-in-chatgpt-on-sample-data));
+on Free, Go or Plus, use the local sample mode above instead.
 It is for the sample plan only, never for a real budget.
 
 ## What you can ask

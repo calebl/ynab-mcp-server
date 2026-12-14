@@ -370,6 +370,15 @@ describe("public demo Worker", () => {
       expect(html, label).toContain(label);
     }
     expect(html).toContain("ChatGPT asks you to confirm only tools that aren't marked read-only");
+    // Who can add a custom MCP server, as OpenAI's help center names the
+    // plans, before the steps, and where everyone else goes instead.
+    const plans = html.indexOf("ChatGPT Pro (read/fetch only), Business and Enterprise/Edu, on the web only");
+    expect(plans).toBeGreaterThan(html.indexOf("<h2>Try it in ChatGPT</h2>"));
+    expect(plans).toBeLessThan(html.indexOf("Add custom MCP server"));
+    expect(html).toContain("only admins and owners can add one");
+    expect(html).toContain("On Free, Go or Plus");
+    expect(html).toContain("npx -y ynab-mcp-server --sample");
+    expect(html).toContain('href="https://github.com/calebl/ynab-mcp-server#try-it-with-sample-data-no-ynab-account"');
     expect(html).toContain("not YNAB's own server");
     // The address is shown once, for both apps.
     expect(html.match(/class="address"/g)).toHaveLength(1);

@@ -69,7 +69,9 @@ just waits for a client.
 
 **claude.ai or ChatGPT on the web, nothing installed**: open the public demo at
 {DEMO_URL} and follow its steps ([ChatGPT steps](./docs/chatgpt-and-gemini.md#try-it-in-chatgpt-on-sample-data)).
-It serves the same made-up plan with no sign-in. It is part of this
+In ChatGPT that takes Pro, Business or Enterprise/Edu, as OpenAI's help center
+says; on Free, Go or Plus, use `--sample` above. It serves the same made-up
+plan with no sign-in. It is part of this
 open-source project, not YNAB's own server.
 
 Then ask *"What am I paying for on repeat?"* or pick **Monthly review** from

@@ -40,13 +40,14 @@ small{color:#555}
 <p>Claude asks before it uses each tool. This demo can only read the made-up plan: it can't change anything.</p>
 <p>Any claude.ai plan can add it; a free account can have one custom connector. On a Team or Enterprise plan, only an Owner can add custom connectors.</p>
 <h2>Try it in ChatGPT</h2>
+<p>OpenAI's help center says custom MCP servers can be added on ChatGPT Pro (read/fetch only), Business and Enterprise/Edu, on the web only. In a Business workspace only admins and owners can add one; in Enterprise/Edu, admins choose who can. On Free, Go or Plus, use the Claude steps above, or run the same made-up plan on your computer with <code>npx -y ynab-mcp-server --sample</code> (<a href="${repo}#try-it-with-sample-data-no-ynab-account">how</a>).</p>
 <ol>
 <li>In ChatGPT on the web, open <strong>Plugins</strong> (chatgpt.com/plugins), press the plus button, then <strong>Add custom MCP server</strong>.</li>
 <li>Name it, for example "YNAB demo (sample data)", and paste the address above as the <strong>Server URL</strong>.</li>
 <li>Choose <strong>No authentication</strong>, read the warning, select <strong>I understand and want to continue</strong>, then <strong>Create as a plugin</strong>, and install it.</li>
 <li>In a new chat, type <strong>@</strong>, pick the plugin, and ask one of the questions above.</li>
 </ol>
-<p>ChatGPT asks you to confirm only tools that aren't marked read-only. Every tool here is marked read-only, since none can change anything. Not every ChatGPT plan or workspace can add custom MCP servers; OpenAI's help center has the current list.</p>
+<p>ChatGPT asks you to confirm only tools that aren't marked read-only. Every tool here is marked read-only, since none can change anything.</p>
 <p>Other MCP clients can connect to the same address over streamable HTTP.</p>
 <h2>Use it on your own budget</h2>
 <p>Run ynab-mcp-server yourself with your own YNAB token, locally with <code>npx -y ynab-mcp-server</code> or as your own private server. See <a href="${repo}">${repo}</a>.</p>

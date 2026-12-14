@@ -57,7 +57,7 @@ your budget out of the chat.
 
 | You use | How it connects | Steps |
 | --- | --- | --- |
-| ChatGPT on the web, to try it first | The public demo, made-up data, no account | [4](#try-it-in-chatgpt-on-sample-data) |
+| ChatGPT on the web (Pro, Business, Enterprise/Edu), to try it first | The public demo, made-up data, no account | [4](#try-it-in-chatgpt-on-sample-data) |
 | Antigravity CLI, app or IDE | Local, on your computer | [2](#antigravity-cli-app-or-ide) |
 | Gemini CLI | Local, on your computer | [2](#gemini-cli) |
 | ChatGPT desktop app (its MCP servers setting) or Codex CLI | Local, on your computer | [2](#chatgpt-desktop-app-or-codex) |
@@ -70,9 +70,10 @@ need [Node.js](https://nodejs.org) 22 or 24+.
 
 No YNAB account? In any local path below, add `--sample` to the args (for
 example `npx -y ynab-mcp-server --sample`) and leave the token out: the server
-answers from a made-up sample plan. In ChatGPT on the web you can
-[try the public demo](#try-it-in-chatgpt-on-sample-data) on the same made-up
-plan; with your own budget, the web paths need your own account.
+answers from a made-up sample plan. On a ChatGPT plan that can add custom
+MCP servers, you can [try the public demo](#try-it-in-chatgpt-on-sample-data)
+on the same made-up plan on the web; with your own budget, the web paths need
+your own account.
 
 ## Gemini
 
@@ -203,6 +204,14 @@ The public demo serves this server's made-up sample plan, with no sign-in, no
 YNAB account and nothing to install. It is this open-source project's demo,
 not YNAB's own server, and it can only read the made-up plan.
 
+Who can take this path: OpenAI's help center
+([Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt))
+says custom MCP servers can be added on ChatGPT Pro (with read/fetch
+permissions), Business and Enterprise/Edu, on the web only. In a Business
+workspace only admins and owners can add one; in Enterprise/Edu, admins grant
+the permission. On Free, Go or Plus, use a local path on this page with
+`--sample` instead.
+
 1. Open the demo's page, {DEMO_URL}, and copy the connector address it shows
    (it ends in `/mcp`).
 2. In ChatGPT on the web, open [Plugins](https://chatgpt.com/plugins), press
@@ -216,9 +225,7 @@ not YNAB's own server, and it can only read the made-up plan.
 
 ChatGPT asks you to confirm only tools that aren't marked read-only, and
 every demo tool is marked read-only ([OpenAI's custom MCP docs](https://developers.openai.com/api/docs/guides/developer-mode)).
-Which plans and workspaces can add a custom MCP server is OpenAI's to say: if
-yours can't, the local paths below take `--sample` too. To use your own
-budget afterwards, follow one of the paths below.
+To use your own budget afterwards, follow one of the paths below.
 
 ### ChatGPT desktop app or Codex
 
@@ -252,11 +259,14 @@ covered here.) Do [Put your own server online](#put-your-own-server-online)
 first. OpenAI's pages describe this on the web only; whether the plugin then
 also works in the ChatGPT phone app wasn't checked.
 
-Which plans can add custom MCP servers changes, and OpenAI's help center has
-the current list. For YNAB's own server, YNAB's help page lists Plus, Pro,
-Business and Enterprise, not Free or Go. On a Business or Enterprise
-workspace, the workspace's settings may stop you adding custom MCP servers;
-ask your admin.
+Who can add a custom MCP server is OpenAI's to say, and it changes. Its help
+center ([Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt))
+names ChatGPT Pro (with read/fetch permissions), Business and Enterprise/Edu,
+on the web only; full MCP is for Business and Enterprise/Edu. In a Business
+workspace only admins and owners can add one; in Enterprise/Edu, admins grant
+the permission. Plus, which YNAB lists for YNAB's own server, isn't named
+there for custom servers. On Free, Go or Plus, use a local path on this page
+instead.
 
 1. Let ChatGPT sign in. In your copy's `wrangler.toml`, add ChatGPT's callback
    to the list, and commit. Your server redeploys by itself. If you emptied
@@ -342,7 +352,8 @@ something runs.
 
 ## What this page was checked against
 
-Checked on 13 December 2026, and the ChatGPT demo path on 14 December 2026:
+Checked on 13 December 2026, and the ChatGPT demo path and who can add a
+custom MCP server on 14 December 2026:
 
 - **This server.** `npx -y ynab-mcp-server` starts and lists its tools, each
   reading tool marked read-only. A local copy of the Worker advertises OAuth
