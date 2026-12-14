@@ -67,11 +67,11 @@ just the `ynab-sample` entry, if you already have `mcpServers`), and restart Cla
 or set `YNAB_SAMPLE_DATA=true` in its environment. On its own in a terminal it
 just waits for a client.
 
-**claude.ai or ChatGPT on the web, nothing installed**: open the public demo at
-{DEMO_URL} and follow its steps ([ChatGPT steps](./docs/chatgpt-and-gemini.md#try-it-in-chatgpt-on-sample-data)).
+**claude.ai or ChatGPT on the web**: these take a remote server. Deploy this
+project's [demo Worker](./docs/public-demo.md) to a free Cloudflare account of
+your own: it serves the same made-up plan with no sign-in ([ChatGPT steps](./docs/chatgpt-and-gemini.md#try-it-in-chatgpt-on-sample-data)).
 In ChatGPT that takes Pro, Business or Enterprise/Edu, as OpenAI's help center
-says; on Free, Go or Plus, use `--sample` above. It serves the same made-up
-plan with no sign-in. It is part of this
+says; on Free, Go or Plus, use `--sample` above. It is part of this
 open-source project, not YNAB's own server.
 
 Then ask *"What am I paying for on repeat?"* or pick **Monthly review** from

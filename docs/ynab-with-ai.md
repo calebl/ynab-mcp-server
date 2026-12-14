@@ -166,11 +166,11 @@ The README's [sample data section](../README.md#try-it-with-sample-data-no-ynab-
 has the same for Claude Desktop and other apps, and how to switch to your own
 budget afterwards.
 
-To let people try it from claude.ai or ChatGPT with nothing installed, the
+To try it from claude.ai or ChatGPT on the web, the
 [public demo](./public-demo.md) serves the same made-up plan as a small
-Cloudflare Worker with no sign-in, which can be added as a custom
-connector in claude.ai or, on ChatGPT Pro, Business or Enterprise/Edu, a
-custom MCP server in ChatGPT
+Cloudflare Worker with no sign-in, which you deploy to a free Cloudflare
+account of your own, then add as a custom connector in claude.ai or, on
+ChatGPT Pro, Business or Enterprise/Edu, a custom MCP server in ChatGPT
 ([ChatGPT steps](./chatgpt-and-gemini.md#try-it-in-chatgpt-on-sample-data));
 on Free, Go or Plus, use the local sample mode above instead.
 It is for the sample plan only, never for a real budget.

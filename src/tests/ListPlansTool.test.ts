@@ -274,6 +274,11 @@ describe('ListPlansTool', () => {
       expect(ListPlansTool.description).toContain('YNAB_READ_ONLY=false');
     });
 
+    it('does not offer importing among the write tools, since YNAB deprecated its import call', () => {
+      expect(ListPlansTool.description).toContain('create, edit and delete transactions');
+      expect(ListPlansTool.description).not.toMatch(/\bimport/i);
+    });
+
     it('should have empty input schema', () => {
       expect(ListPlansTool.inputSchema).toEqual({});
     });

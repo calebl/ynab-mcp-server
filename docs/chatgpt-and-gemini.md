@@ -58,7 +58,7 @@ your budget out of the chat.
 
 | You use | How it connects | Steps |
 | --- | --- | --- |
-| ChatGPT on the web (Pro, Business, Enterprise/Edu), to try it first | The public demo, made-up data, no account | [4](#try-it-in-chatgpt-on-sample-data) |
+| ChatGPT on the web (Pro, Business, Enterprise/Edu), to try it first | The demo, on your own free Cloudflare account, made-up data, no YNAB account | [4](#try-it-in-chatgpt-on-sample-data) |
 | Antigravity CLI, app or IDE | Local, on your computer | [2](#antigravity-cli-app-or-ide) |
 | Gemini CLI | Local, on your computer | [2](#gemini-cli) |
 | ChatGPT desktop app (its MCP servers setting) or Codex CLI | Local, on your computer | [2](#chatgpt-desktop-app-or-codex) |
@@ -72,8 +72,8 @@ need [Node.js](https://nodejs.org) 22 or 24+.
 No YNAB account? In any local path below, add `--sample` to the args (for
 example `npx -y ynab-mcp-server --sample`) and leave the token out: the server
 answers from a made-up sample plan. On a ChatGPT plan that can add custom
-MCP servers, you can [try the public demo](#try-it-in-chatgpt-on-sample-data)
-on the same made-up plan on the web; with your own budget, the web paths need
+MCP servers, you can [deploy the demo](#try-it-in-chatgpt-on-sample-data)
+and try the same made-up plan on the web; with your own budget, the web paths need
 your own account.
 
 ## Gemini
@@ -201,9 +201,10 @@ Apps** and add it again.
 
 ### Try it in ChatGPT on sample data
 
-The public demo serves this server's made-up sample plan, with no sign-in, no
-YNAB account and nothing to install. It is this open-source project's demo,
-not YNAB's own server, and it can only read the made-up plan.
+This project's demo Worker serves this server's made-up sample plan, with no
+sign-in and no YNAB account. You deploy your own copy, on a free Cloudflare
+account ([how](./public-demo.md#deploy-it)). It is this open-source project's
+demo, not YNAB's own server, and it can only read the made-up plan.
 
 Who can take this path: OpenAI's help center
 ([Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt))
@@ -213,7 +214,8 @@ workspace only admins and owners can add one; in Enterprise/Edu, admins grant
 the permission. On Free, Go or Plus, use a local path on this page with
 `--sample` instead.
 
-1. Open the demo's page, {DEMO_URL}, and copy the connector address it shows
+1. Deploy the demo ([Deploy it](./public-demo.md#deploy-it)), open the
+   address Wrangler prints, and copy the connector address its page shows
    (it ends in `/mcp`).
 2. In ChatGPT on the web, open [Plugins](https://chatgpt.com/plugins), press
    the plus button, then **Add custom MCP server**.
