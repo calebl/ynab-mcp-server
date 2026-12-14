@@ -7,6 +7,10 @@ A release goes out in four places, in this order:
 3. **MCP Registry** — the entry `io.github.calebl/ynab-mcp-server` at <https://registry.modelcontextprotocol.io>, published by hand with `.github/workflows/publish-mcp-registry.yml` once the npm version is live.
 4. **Claude Code plugin** — `plugins/ynab-mcp-server/`, whose pinned npm version is moved by a small pull request once the npm version is live.
 
+## One-time setup
+
+Configure a Trusted Publisher on npmjs.com for `ynab-mcp-server`, pointing at GitHub repository `calebl/ynab-mcp-server` and the exact workflow filename `.github/workflows/publish.yml` (the filename must match exactly); under Allowed actions select only `npm stage publish`.
+
 ## 1. Prepare the release pull request
 
 Bump the version to the same value in every place that carries it, except the Claude Code plugin in `plugins/ynab-mcp-server/`, which moves only after npm serves the release (step 4):
