@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ynab_list_plans` no longer says write mode adds tools that import transactions: YNAB deprecated its import call, and the import tool imports nothing.
 - DEPLOY.md names Claude's current menu for adding the connector: Customize → Connectors → Add custom connector.
 - The year in review's biggest one-off purchase names the right payee for a split whose parts have different payees: the transaction's own payee, or, when it has none, every part's payee (largest part first). It named only the largest part's payee.
+- An error whose `error` field is `null` (`{ error: null }`) now turns into an error message, instead of throwing a `TypeError` while the message is built.
 
 ### Added
 - An [FAQ](./docs/faq.md): affiliation, how this differs from YNAB's own server, where the token is kept, what data leaves your computer, read-only mode, sample mode, which apps work, local models, prompt injection, cost, and how to report a bug or contribute. The README's Quick start links to it.

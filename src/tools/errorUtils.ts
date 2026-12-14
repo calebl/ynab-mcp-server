@@ -25,7 +25,8 @@ export function getErrorMessage(error: unknown): string {
     typeof error === 'object' &&
     error !== null &&
     'error' in error &&
-    typeof (error as any).error === 'object'
+    typeof (error as any).error === 'object' &&
+    (error as any).error !== null
   ) {
     const ynabError = (error as any).error;
     if (ynabError.detail) {
