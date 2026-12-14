@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 - `ynab_import_transactions` imports nothing and will be removed in a following release. YNAB deprecated the API call behind it: YNAB now imports transactions on linked accounts by itself, and the call performs no import and always returns an empty list (the `ynab` library marks `importTransactions` deprecated from 5.0.0). The tool no longer calls YNAB; it returns `deprecated: true`, no transaction ids and a message saying nothing was imported, and its description says the same. Its name and inputs are unchanged, so existing calls still work, and it is still listed only with `YNAB_READ_ONLY=false`.
 
-## [0.13.0] - 2026-12-13
+## [0.13.0] - 2026-12-14
 
 ### Added
 - A sample mode to try the server with no YNAB account: `npx -y ynab-mcp-server --sample` (or `YNAB_SAMPLE_DATA=true`) serves a made-up plan built into the package, with dates that move with the day. It needs no token and ignores one, never calls YNAB, lists the write tools but has each refuse, leaves out AI categorization, and tells the assistant, in its instructions and after every reply (input errors included), that the data is made up. The prompts and reports work on it. See [Try it with sample data](./README.md#try-it-with-sample-data-no-ynab-account). The HTTP server refuses to start with it, rather than serve a real budget.

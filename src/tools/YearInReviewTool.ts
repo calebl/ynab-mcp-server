@@ -6,7 +6,7 @@ import { todayUtc } from "./dates.js";
 import { buildYearInReview, defaultYear, firstPlanMonth, mapLimit, type CurrencyFormatLike } from "./yearInReview.js";
 
 export const name = "ynab_year_in_review";
-export const description = "A year in review of one plan, read-only, for a question like \"give me my 2026 budget year in review\": income, spending and what was saved, the biggest categories and payees, the best and toughest months, assigned against spent from the plan, recurring charges found (and ones that stopped), age of money, a comparison with the same period of the year before, plain-language facts, and a share_card of shares and counts with no amounts or payee names. Works for any year, including the one still running (figures to today) and a plan that started during the year. Present it with the headline and a few facts first; offer the share_card for posting, always with its check_before_sharing line. Amounts are in the plan's currency (see currency): one plan per call, so for several plans call once per plan and never add amounts across plans. Transfers between your accounts and credit card payments are not spending; refunds are netted. Costs at most 16 YNAB API requests (YNAB allows 200 an hour): settings, accounts, months, one read of transactions over this year and last, and one per month of the year.";
+export const description = "A year in review of one plan, read-only, for a question like \"give me my 2026 budget year in review\": income, spending and what was saved, the biggest categories and payees, the best and toughest months, assigned against spent from the plan, recurring charges found (and ones that stopped), age of money, a comparison with the same period of the year before, plain-language facts, and a share_card of shares and counts with no amounts or payee names. Works for any year, including the one still running (figures to today) and a plan that started during the year. Present it with the headline and a few facts first; offer the share_card for posting, always with its check_before_sharing line. Amounts are in the plan's currency (see currency): one plan per call, so for several plans call once per plan and never add amounts across plans. Transfers between your accounts and credit card payments are not spending; refunds are netted. Costs at most 16 YNAB API requests (YNAB allows 200 an hour): settings, accounts, months, one read of transactions over this year and the two before, and one per month of the year.";
 export const inputSchema = {
   planId: z.string().optional().describe("The plan ID (optional, defaults to YNAB_PLAN_ID; budgetId is a deprecated alias)"),
   budgetId: z.string().optional().describe("Deprecated alias of planId (still accepted)"),
@@ -48,7 +48,7 @@ export async function execute(input: YearInReviewInput, api: ynab.API) {
       optional(api.plans.getPlanSettingsById(planId).then((response) => response.data.settings.currency_format ?? null)),
       optional(api.accounts.getAccounts(planId).then((response) => response.data.accounts)),
       optional(api.months.getPlanMonths(planId).then((response) => response.data.months)),
-      api.transactions.getTransactions(planId, `${year - 1}-01-01`, until).then((response) => response.data.transactions),
+      api.transactions.getTransactions(planId, `${year - 2}-01-01`, until).then((response) => response.data.transactions),
     ]);
 
     // Month details, four at a time. The first failure (a rate limit, say) stops the

@@ -124,11 +124,11 @@ describe('YearInReviewTool', () => {
     expect(entry?.destructive).toBeFalsy();
   });
 
-  it('reads this year and last in one transactions request, plus one request per month: 16 at most', async () => {
+  it('reads this year and the two before in one transactions request, plus one request per month: 16 at most', async () => {
     await review({ year: 2026 });
 
     expect(mockApi.transactions.getTransactions).toHaveBeenCalledTimes(1);
-    expect(mockApi.transactions.getTransactions).toHaveBeenCalledWith(PLAN, '2025-01-01', TODAY);
+    expect(mockApi.transactions.getTransactions).toHaveBeenCalledWith(PLAN, '2024-01-01', TODAY);
     expect(mockApi.plans.getPlanSettingsById).toHaveBeenCalledTimes(1);
     expect(mockApi.accounts.getAccounts).toHaveBeenCalledTimes(1);
     expect(mockApi.months.getPlanMonths).toHaveBeenCalledTimes(1);
@@ -228,7 +228,7 @@ describe('YearInReviewTool', () => {
     const response = await review();
 
     expect(response.year).toBe(2026);
-    expect(mockApi.transactions.getTransactions).toHaveBeenCalledWith(PLAN, '2025-01-01', '2026-12-31');
+    expect(mockApi.transactions.getTransactions).toHaveBeenCalledWith(PLAN, '2024-01-01', '2026-12-31');
     expect(response.period.is_partial).toBe(false);
   });
 
@@ -244,7 +244,7 @@ describe('YearInReviewTool', () => {
 
     const response = await review({ year: 2025 });
 
-    expect(mockApi.transactions.getTransactions).toHaveBeenCalledWith(PLAN, '2024-01-01', '2025-12-31');
+    expect(mockApi.transactions.getTransactions).toHaveBeenCalledWith(PLAN, '2023-01-01', '2025-12-31');
     expect(response.period).toMatchObject({ since_date: '2025-01-01', until_date: '2025-12-31', is_partial: false, days: 365 });
     expect(response.compared_with_previous_year).toMatchObject({
       year: 2024, since_date: '2024-01-01', until_date: '2024-12-31',
@@ -455,6 +455,20 @@ describe('YearInReviewTool', () => {
       expect(texts).toContain('Money you set aside and never touched: Vacation ($1,200).');
     });
 
+    it('never calls a category untouched when a purchase and its refund cancel out in one month', async () => {
+      // Vacation's month-end activity stays zero all year, but a booking was made and refunded in May.
+      given([
+        txn('2026-05-03', -400_000, 'Seaside Inn', 'cat-vacation'),
+        txn('2026-05-20', 400_000, 'Seaside Inn', 'cat-vacation'),
+      ]);
+
+      const response = await review({ year: 2026 });
+
+      expect(response.plan.untouched).toEqual([]);
+      const texts = response.facts.map((f: any) => f.text);
+      expect(texts.join(' ')).not.toContain('never touched');
+    });
+
     it('leaves the plan out, and says so, when a month cannot be read', async () => {
       given([txn('2026-01-05', -100_000, 'Fresh Market', 'cat-groceries')]);
       mockApi.months.getPlanMonth.mockRejectedValueOnce(new Error('Too many requests'));
@@ -499,6 +513,66 @@ describe('YearInReviewTool', () => {
     expect(texts).toContain('Your biggest one-off purchase was $1,200 at Laptop Store on Jul 4 (Shopping).');
     expect(response.share_card.lines).toContain('4 recurring charges found, 1 stopped');
     expect(response.top_payees.find((p: any) => p.name === 'Transfer : Mortgage').recurring).toBe(true);
+  });
+
+  it('keeps a one-time purchase from a payee that also bills monthly', async () => {
+    const monthly = Array.from({ length: 12 }, (_, i) =>
+      txn(`2026-${String(i + 1).padStart(2, '0')}-08`, -10_000, 'Gadget Hub', 'cat-streaming'));
+    given([
+      ...monthly,
+      txn('2026-06-14', -1_000_000, 'Gadget Hub', 'cat-shopping'),
+      txn('2026-07-04', -300_000, 'Laptop Store', 'cat-shopping'),
+    ]);
+
+    const response = await review({ year: 2026 });
+
+    // The monthly 10 still recurs; the 1,000 at the same payee is not part of that series.
+    expect(response.recurring.top[0]).toMatchObject({ payee: 'Gadget Hub', charges: 12 });
+    expect(response.headline.biggest_one_off).toEqual({ payee: 'Gadget Hub', category: 'Shopping', amount: 1000, date: '2026-06-14' });
+    const texts = response.facts.map((f: any) => f.text);
+    expect(texts).toContain('Your biggest one-off purchase was $1,000 at Gadget Hub on Jun 14 (Shopping).');
+  });
+
+  it('counts a split purchase whole when it picks the biggest one-off', async () => {
+    given([
+      txn('2026-03-10', -1_000_000, 'Big Box', null, { subtransactions: [sub(-600_000, 'cat-shopping'), sub(-400_000, 'cat-groceries')] }),
+      txn('2026-07-04', -700_000, 'Laptop Store', 'cat-shopping'),
+    ]);
+
+    const response = await review({ year: 2026 });
+
+    // The parts are 600 and 400, each below the 700 laptop; the purchase was 1,000.
+    expect(response.headline.biggest_one_off).toEqual({ payee: 'Big Box', category: 'Shopping, Groceries', amount: 1000, date: '2026-03-10' });
+    const texts = response.facts.map((f: any) => f.text);
+    expect(texts).toContain('Your biggest one-off purchase was $1,000 at Big Box on Mar 10 (Shopping, Groceries).');
+  });
+
+  it('finds a yearly bill paid in each of the three years it reads', async () => {
+    given([
+      txn('2024-03-01', -1_500_000, 'Shield Insurance', 'cat-shopping'),
+      txn('2025-03-02', -1_500_000, 'Shield Insurance', 'cat-shopping'),
+      txn('2026-03-01', -1_500_000, 'Shield Insurance', 'cat-shopping'),
+      txn('2026-07-04', -700_000, 'Laptop Store', 'cat-shopping'),
+    ], '2024-01-01');
+
+    const response = await review({ year: 2026 });
+
+    expect(response.recurring.top[0]).toMatchObject({ payee: 'Shield Insurance', cadence: 'yearly', charges: 1, paid: 1500 });
+    expect(response.headline.biggest_one_off).toMatchObject({ payee: 'Laptop Store', amount: 700 });
+  });
+
+  it('never calls a yearly bill a one-off purchase when only two payments are on record', async () => {
+    given([
+      txn('2025-07-15', -900_000, 'Domain Renewals', 'cat-shopping'),
+      txn('2026-07-14', -950_000, 'Domain Renewals', 'cat-shopping'),
+      txn('2026-08-20', -700_000, 'Laptop Store', 'cat-shopping'),
+    ]);
+
+    const response = await review({ year: 2026 });
+
+    // Two payments make no series, but a similar charge a year apart is a bill, not a one-off.
+    expect(response.recurring.count).toBe(0);
+    expect(response.headline.biggest_one_off).toMatchObject({ payee: 'Laptop Store', amount: 700 });
   });
 
   it('never calls a one-off transfer to a mortgage or brokerage account a purchase', async () => {

@@ -496,7 +496,7 @@ every month, which is why it "held".
     "Spending is money out of budget accounts in any category, less refunds into the same category. Income is money into Ready to Assign. Saved is income minus spending.",
     "Transfers between budget accounts, credit card payments included, are neither; money sent to a tracking account (such as a mortgage) is spending. Tracking accounts, starting balances and balance adjustments are left out. Splits count by their parts.",
     "Plan figures are YNAB's month-end numbers per category, without credit card payment and internal categories; a category is overspent when a month ended below zero.",
-    "Recurring charges are a heuristic: a payee's similar amounts at a regular spacing, found over this year and last."
+    "Recurring charges are a heuristic: a payee's similar amounts at a regular spacing, found over this year and the two before."
   ]
 }
 ```
