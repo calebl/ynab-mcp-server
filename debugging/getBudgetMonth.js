@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
-async function getBudgetMonth(budgetId) {
+async function getBudgetMonth(planId) {
   try {
     if (!process.env.YNAB_API_TOKEN) {
       throw new Error("YNAB_API_TOKEN environment variable is not set");
     }
 
     const response = await fetch(
-      `https://api.ynab.com/v1/plans/${budgetId}/months/current`,
+      `https://api.ynab.com/v1/plans/${planId}/months/current`,
       {
         headers: {
           'Authorization': `Bearer ${process.env.YNAB_API_TOKEN}`
@@ -17,7 +17,7 @@ async function getBudgetMonth(budgetId) {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error.detail || 'Failed to fetch category');
+      throw new Error(error.error?.detail || 'Failed to fetch month');
     }
 
     const responseData = await response.json();
@@ -35,7 +35,7 @@ async function getBudgetMonth(budgetId) {
 
     return categories;
   } catch (error) {
-    console.error("Error fetching category:", error.message);
+    console.error("Error fetching month:", error.message);
     process.exit(1);
   }
 }
@@ -44,9 +44,9 @@ async function getBudgetMonth(budgetId) {
 const args = process.argv.slice(2);
 
 if (args.length !== 1) {
-  console.error("Usage: node getBudgetMonth.js <budgetId>");
+  console.error("Usage: node debugging/getBudgetMonth.js <planId>");
   process.exit(1);
 }
 
-const [budgetId] = args;
-getBudgetMonth(budgetId);
+const [planId] = args;
+getBudgetMonth(planId);
