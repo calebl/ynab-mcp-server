@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Transactions more than a year old are found again. Since YNAB's API began treating a missing `since_date` as one year ago, `ynab_get_transactions` without `sinceDate` silently left out older transactions (its searches and totals too, and a plan `month` more than a year back came back empty), `ynab_bulk_update_transactions` refused a category change on an older transaction as "not found", and `ynab_suggest_categories` and the Worker's calendar reminder missed older unapproved or uncategorized transactions. Each now asks for the whole history explicitly, as `ynab_reconcile_account` already did. Ported from [@issmirnov's fork](https://github.com/issmirnov/ynab-mcp-server), which found and fixed the same problem.
+
 ### Changed
 
 - The release steps now live only in [RELEASING.md](./RELEASING.md), including the one-time npm Trusted Publisher setup; the README's *Releasing* subsection links there instead of repeating them.

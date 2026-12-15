@@ -994,7 +994,7 @@ describe("SuggestCategoriesTool", () => {
     expect(api.transactions.getTransactions).toHaveBeenNthCalledWith(
       1,
       "budget-id",
-      undefined,
+      "1970-01-01",
       undefined,
       ynab.GetTransactionsTypeEnum.Unapproved,
     );
@@ -1124,7 +1124,7 @@ describe("SuggestCategoriesTool", () => {
     expect(api.transactions.getTransactions).toHaveBeenNthCalledWith(
       1,
       "budget-id",
-      undefined,
+      "1970-01-01",
       undefined,
       ynab.GetTransactionsTypeEnum.Unapproved,
     );
@@ -1153,7 +1153,7 @@ describe("SuggestCategoriesTool", () => {
     expect(api.transactions.getTransactionById).toHaveBeenCalledTimes(2);
     expect(api.transactions.getTransactions.mock.calls).not.toContainEqual([
       "budget-id",
-      undefined,
+      "1970-01-01",
       undefined,
       ynab.GetTransactionsTypeEnum.Unapproved,
     ]);

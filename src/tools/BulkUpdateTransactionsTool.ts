@@ -4,6 +4,7 @@ import * as ynab from "ynab";
 import { getErrorMessage } from "./errorUtils.js";
 import { getDecimalDigits, toDollars, toMilliunits } from "./money.js";
 import { mapSubtransactions } from "./splits.js";
+import { ALL_HISTORY_SINCE_DATE } from "./dates.js";
 
 const FLAG_COLORS = ["red", "orange", "yellow", "green", "blue", "purple", ""] as const;
 
@@ -86,7 +87,7 @@ export async function execute(input: BulkUpdateTransactionsInput, api: ynab.API)
     // One list read, only when some item sets a category, to refuse splits up front.
     const reasons = new Map<string, string>();
     if (input.updates.some((u) => isSet(u.categoryId))) {
-      const listed = await api.transactions.getTransactions(planId);
+      const listed = await api.transactions.getTransactions(planId, ALL_HISTORY_SINCE_DATE);
       const rows = new Map((listed.data.transactions ?? []).map((t) => [t.id, t]));
       for (const u of input.updates) {
         if (!isSet(u.categoryId)) continue;

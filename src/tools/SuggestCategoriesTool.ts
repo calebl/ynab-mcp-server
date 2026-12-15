@@ -5,6 +5,7 @@ import * as ynab from "ynab";
 import { getErrorMessage } from "./errorUtils.js";
 import { DEFAULT_DECIMAL_DIGITS, getDecimalDigits, toDollars } from "./money.js";
 import { type PriorRanking, trainPersonalPrior } from "./personalPrior.js";
+import { ALL_HISTORY_SINCE_DATE } from "./dates.js";
 
 export const name = "ynab_suggest_categories";
 export const description = "Previews category suggestions for unapproved, uncategorized ordinary outflows. Approved, reconciled, transfer, split, inflow, categorized, and YNAB balance-adjustment rows are ineligible. Rows are routed in order: exact-payee history, then a personal prior learned from the plan's own categorized outflows, then TypeSafe Jev for what is left. Only history and the personal prior mark rows suggested; model answers are a ranked shortlist for review. Similar-name history only informs Jev. Never writes to YNAB.";
@@ -326,7 +327,7 @@ async function loadCandidates(
   if (!input.transactionIds || input.transactionIds.length === 0) {
     const response = await api.transactions.getTransactions(
       budgetId,
-      undefined,
+      ALL_HISTORY_SINCE_DATE,
       undefined,
       ynab.GetTransactionsTypeEnum.Unapproved,
     );
