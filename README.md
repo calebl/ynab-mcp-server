@@ -307,7 +307,7 @@ than money movement.
 
 | Tool | What it does |
 | --- | --- |
-| `ynab_create_transaction` | Creates a transaction. Needs `date`, `amount`, an account (`accountId` or `accountName`) and a payee (`payeeId` or `payeeName`); category optional as `categoryId` or `categoryName`, or `subtransactions` to split it. A credit card payment category is refused, since YNAB would save the transaction uncategorized. |
+| `ynab_create_transaction` | Creates a transaction. Needs `date`, `amount`, an account (`accountId` or `accountName`) and a payee (`payeeId` or `payeeName`); category optional as `categoryId` or `categoryName`, or `subtransactions` to split it. A credit card payment category is refused, since YNAB would save the transaction uncategorized; on a transfer (paying the card) it is left off and the transfer goes through. |
 | `ynab_update_transaction` | Updates any subset of an existing transaction's fields, or splits an unsplit one with `subtransactions`. A `payeeName` alone moves the transaction to that payee (found or created by name). On a split, a new amount, date or category is refused, since YNAB ignores it. |
 | `ynab_delete_transaction` | Deletes a transaction. Not undoable. |
 | `ynab_update_payee` | Renames a payee. |

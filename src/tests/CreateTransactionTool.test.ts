@@ -16,6 +16,9 @@ describe('CreateTransactionTool', () => {
     categories: {
       getCategories: Mock;
     };
+    payees: {
+      getPayees: Mock;
+    };
   };
 
   beforeEach(() => {
@@ -51,6 +54,16 @@ describe('CreateTransactionTool', () => {
                   { id: 'category-hidden', name: 'Retired Category', deleted: false, hidden: true },
                 ],
               },
+            ],
+          },
+        }),
+      },
+      payees: {
+        getPayees: vi.fn().mockResolvedValue({
+          data: {
+            payees: [
+              { id: 'payee-coffee', name: 'Coffee Place', transfer_account_id: null, deleted: false },
+              { id: 'payee-transfer-visa', name: 'Transfer : Visa Signature', transfer_account_id: 'account-visa', deleted: false },
             ],
           },
         }),
@@ -734,6 +747,35 @@ describe('CreateTransactionTool', () => {
     it('still accepts an ordinary category by id or name', async () => {
       expect((await create({ categoryId: 'category-groceries' })).success).toBe(true);
       expect((await create({ categoryName: 'groceries' })).success).toBe(true);
+      expect(mockApi.payees.getPayees).not.toHaveBeenCalled();
+    });
+
+    // Paying the card by transfer with its payment category filled in: YNAB
+    // accepted this and ignored the category, so it must keep working.
+    it('lets a transfer to the card through, leaving the category off (payee by id)', async () => {
+      const response = await create({ amount: -250, payeeName: undefined, payeeId: 'payee-transfer-visa', categoryId: 'category-visa' });
+
+      expect(response.success).toBe(true);
+      expect(response.matchedCategory).toBeUndefined();
+      expect(response.note).toContain('"Visa Signature" is a credit card payment category');
+      const sent = mockApi.transactions.createTransaction.mock.calls[0][1].transaction;
+      expect(sent.payee_id).toBe('payee-transfer-visa');
+      expect(sent.category_id).toBeUndefined();
+    });
+
+    it('lets a transfer to the card through when the payee and category are given by name', async () => {
+      const response = await create({ amount: -250, payeeName: 'transfer : visa signature', categoryName: 'visa signature' });
+
+      expect(response.success).toBe(true);
+      expect(mockApi.transactions.createTransaction.mock.calls[0][1].transaction.category_id).toBeUndefined();
+    });
+
+    it('still refuses one when the payee is not a transfer, even if YNAB knows nothing of it', async () => {
+      const response = await create({ payeeName: 'Brand New Payee', categoryName: 'visa signature' });
+
+      expect(response.success).toBe(false);
+      expect(response.error).toContain('record a transfer to the card account instead');
+      expect(mockApi.transactions.createTransaction).not.toHaveBeenCalled();
     });
   });
 

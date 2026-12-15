@@ -65,13 +65,18 @@ export async function loadCategories(planId: string, api: ynab.API): Promise<yna
  * transaction is saved uncategorized while the tool would report the category.
  */
 export function assertTransactionCategory(category: Pick<ynab.Category, "name" | "category_group_name">): void {
-  if (category.category_group_name === CREDIT_CARD_PAYMENTS_GROUP) {
+  if (isCreditCardPaymentCategory(category)) {
     throw new Error(
       `"${category.name}" is a credit card payment category, which YNAB does not allow on a transaction (it would be saved uncategorized). ` +
-        "To pay the card, record a transfer to the card account (its transfer_payee_id from ynab_list_accounts as payeeId); " +
+        "To pay the card, record a transfer to the card account instead (its transfer_payee_id from ynab_list_accounts as payeeId; it needs no category); " +
         "to set money aside for the payment, assign to the category with ynab_update_category_budget."
     );
   }
+}
+
+/** Whether a category is one of YNAB's credit card payment categories. */
+export function isCreditCardPaymentCategory(category: Pick<ynab.Category, "category_group_name">): boolean {
+  return category.category_group_name === CREDIT_CARD_PAYMENTS_GROUP;
 }
 
 /**
