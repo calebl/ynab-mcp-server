@@ -1,23 +1,38 @@
 name: Claude Desktop extension
 
 # Builds the .mcpb bundle on every pull request, so a change that breaks packing
-# shows up before merge. When a release is published, the bundle is also
-# attached to that release (see RELEASING.md). Nothing else is published here.
+# shows up before merge.
+#
+# Releases are immutable once published, so the bundle has to be attached while
+# the release is still a draft (see RELEASING.md, step 2). GitHub doesn't start
+# workflows for draft releases, so attaching is a manual run of this workflow
+# with the tag. When the release is published, this workflow only checks that the
+# bundle is there. Nothing else is published here.
 
 on:
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the draft release to attach the bundle to (bare version, such as 0.13.2)
+        required: true
+        type: string
   release:
     types: [published]
 
 jobs:
   build:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          # On a manual run, build from the release's tag; otherwise the event's ref.
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || '' }}
 
       - name: Use Node.js 22
         uses: actions/setup-node@v4
@@ -46,8 +61,8 @@ jobs:
           path: build/*.mcpb
           if-no-files-found: error
 
-  attach-to-release:
-    if: github.event_name == 'release'
+  attach-to-draft-release:
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -58,8 +73,36 @@ jobs:
         with:
           name: mcpb
 
-      - name: Attach it to the release
+      - name: Attach it to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          expected="ynab-mcp-server-${TAG}.mcpb"
+          if [ ! -f "$expected" ]; then
+            echo "::error::Built $(ls ./*.mcpb), expected $expected: does package.json at tag $TAG carry version $TAG?"
+            exit 1
+          fi
+          if [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != true ]; then
+            echo "::error::Release $TAG is not a draft. Published releases are immutable and can't take new assets; see RELEASING.md, step 2."
+            exit 1
+          fi
+          gh release upload "$TAG" "$expected" --repo "$GITHUB_REPOSITORY" --clobber
+
+  check-release-has-bundle:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check the release carries the bundle
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" ./*.mcpb --repo "$GITHUB_REPOSITORY" --clobber
+        run: |
+          expected="ynab-mcp-server-${TAG}.mcpb"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fqx "$expected"; then
+            echo "::error::Release $TAG was published without $expected. Published releases are immutable, so it can't be added now; attach the bundle while the release is a draft next time (RELEASING.md, step 2)."
+            exit 1
+          fi
+          echo "Release $TAG carries $expected."
