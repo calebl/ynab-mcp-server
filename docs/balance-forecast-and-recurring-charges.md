@@ -94,7 +94,7 @@ Claude, ChatGPT or Gemini, and there is nothing to install. Its
 [tool list](https://api.ynab.com/#mcp-tools) (read 14 December 2026) shows
 monthly totals, per-payee totals and scheduled transactions; it doesn't list
 a balance forecast or a recurring-charge finder. You can use both side by
-side. [How to use YNAB with Claude, ChatGPT or another AI assistant](./ynab-with-ai.md)
+side. [How to use YNAB with Claude, ChatGPT, Gemini or another AI assistant](./ynab-with-ai.md)
 compares the two.
 
 ## Not affiliated with YNAB

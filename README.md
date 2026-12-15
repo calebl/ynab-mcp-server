@@ -1,12 +1,12 @@
 # YNAB MCP Server
 
-**Ask Claude, or any AI assistant that speaks [MCP](https://modelcontextprotocol.io), about your [YNAB](https://ynab.com) budget in plain English, and let it make changes only when you say so.**
+**Ask Claude, ChatGPT, Gemini or another AI assistant that speaks [MCP](https://modelcontextprotocol.io) about your [YNAB](https://ynab.com) budget in plain English, and let it make changes only when you say so.**
 
 **Read-only by default.** It can't change your budget unless you set `YNAB_READ_ONLY=false`: until then, the 15 tools that write to YNAB aren't offered to the assistant at all.
 
 **Your token stays where you put it.** Your YNAB token is kept in your app's MCP config or environment, the Claude Code plugin's or Desktop extension's settings, or a secret on your own Cloudflare Worker. The server sends it only to YNAB's API (`api.ynab.com`) and no tool returns it, so the server never shows it to the model ([FAQ](./docs/faq.md#where-is-my-ynab-token-kept-and-what-can-it-do)).
 
-**Using YNAB with ChatGPT, Claude or Gemini?** [How to use YNAB with Claude, ChatGPT or another AI assistant](./docs/ynab-with-ai.md) shows how to connect each app, and when YNAB's own hosted server is the simpler pick. This one is an independent, open-source MCP server that you run yourself, not YNAB's official server ([notice](#not-affiliated-with-ynab)).
+**Using YNAB with ChatGPT, Claude or Gemini?** YNAB runs its own hosted MCP server for those apps ([does YNAB have an AI assistant?](./docs/faq.md#does-ynab-have-an-ai-assistant)). This one is an independent, open-source MCP server that you run yourself, not YNAB's official server ([notice](#not-affiliated-with-ynab)). [How to use YNAB with Claude, ChatGPT, Gemini or another AI assistant](./docs/ynab-with-ai.md) compares the two and shows how to connect each app, and [Use YNAB with ChatGPT or Gemini](./docs/chatgpt-and-gemini.md) has the steps for those two.
 
 No YNAB account? Try it on a made-up budget: `npx -y ynab-mcp-server --sample` ([how](#try-it-with-sample-data-no-ynab-account)).
 
@@ -220,7 +220,7 @@ you sign in with YNAB in Claude, ChatGPT or Gemini, with nothing to install. Use
 open-source code yourself, or to try a made-up budget first. It is a community project, **not YNAB's official server**,
 and is not affiliated with or endorsed by YNAB ([notice](#not-affiliated-with-ynab)).
 
-[How to use YNAB with Claude, ChatGPT or another AI assistant](./docs/ynab-with-ai.md)
+[How to use YNAB with Claude, ChatGPT, Gemini or another AI assistant](./docs/ynab-with-ai.md)
 compares the two and shows how to connect each app. You can use both. In more
 detail, this server is for when you want:
 
