@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The release steps now live only in [RELEASING.md](./RELEASING.md), including the one-time npm Trusted Publisher setup; the README's *Releasing* subsection links there instead of repeating them.
+
 ## [0.13.1] - 2026-12-14
 
 ### Fixed
@@ -45,7 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The README says near its top that the server is read-only by default, and links the guide to using YNAB with ChatGPT, Claude or Gemini. The FAQ answers "Does YNAB have an AI assistant?" and "Can ChatGPT read my YNAB budget?". The npm description and keywords and the MCP Registry description name Claude, ChatGPT and read-only by default.
 - The sample plan adds up the way YNAB does: its accounts, net of the card, now hold Ready to Assign plus every category's balance, with Savings holding what the plan has set aside. Before, the categories held about $33,000 but the accounts about $2,400. This also changes `--sample` mode: the balance forecast over every account now starts from about $33,000.
 - The Dockerfile builds in two stages from the lockfile (with the repository's `.npmrc`), keeps only runtime dependencies (about 300 MB, was about 1 GB), runs as the `node` user and takes arguments, so `docker run -i --rm IMAGE --sample` works. A `.dockerignore` keeps local `node_modules`, builds and secrets such as `.dev.vars` out of the image.
-- The release steps now live only in [RELEASING.md](./RELEASING.md), including the one-time npm Trusted Publisher setup; the README's *Releasing* subsection links there instead of repeating them.
 - When the stdio or HTTP server starts, it writes one more line to stderr, after the startup message: if ynab-mcp-server helps you, a star on GitHub helps other YNAB users find it. It never goes to stdout, a tool result, a tool description or the server's instructions, so the assistant doesn't see it. It is left out while the token is missing and after the HTTP server's warning about open write tools, and `YNAB_HIDE_STAR_LINE=true` leaves it out always.
 
 ### Deprecated
