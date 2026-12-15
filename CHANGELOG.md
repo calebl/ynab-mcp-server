@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The auto-budget service's run record now says when a notification failed to send, or was sent but not recorded as sent (so the next run may send it again). Before, a failure of the "cannot see its plan" alert was dropped without a trace, and a sent alert whose record failed was reported as a failed send. Reported by @masboyalexandria in #167.
+
 ### Changed
 
 - The release steps now live only in [RELEASING.md](./RELEASING.md), including the one-time npm Trusted Publisher setup; the README's *Releasing* subsection links there instead of repeating them.
