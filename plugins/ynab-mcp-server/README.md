@@ -6,7 +6,7 @@ MCP server that lets Claude read your YNAB plan: balances, spending, recurring
 charges, cash flow and forecasts. It is read-only unless you opt in.
 
 The plugin holds no code. It starts the published npm package with `npx`,
-pinned to an exact version (`npx -y ynab-mcp-server@0.13.0`). Each release
+pinned to an exact version (`npx -y ynab-mcp-server@0.13.1`). Each release
 moves the pin and the plugin's version; see [Update](#update) to get it.
 The server talks only to the YNAB API (`api.ynab.com`), with your token; `npx`
 fetches the package from the npm registry the first time it runs.
@@ -30,7 +30,8 @@ From a shell, the same two steps are
 `claude plugin marketplace add calebl/ynab-mcp-server` and
 `claude plugin install ynab-mcp-server@ynab-mcp-server`; then set the token with
 `/plugin configure ynab-mcp-server@ynab-mcp-server` inside Claude Code. Until
-the token is set, the server doesn't start.
+the token is set, the server can't read your plan: if it starts without one,
+every tool answers that the token is not set and says where to get one.
 
 Optional settings such as `YNAB_PLAN_ID` (a default plan) and
 `YNAB_READ_ONLY=false` (turns on the tools that change your plan) are read from

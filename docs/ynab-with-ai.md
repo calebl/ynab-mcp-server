@@ -1,8 +1,9 @@
-# How to use YNAB with Claude, ChatGPT or another AI assistant
+# How to use YNAB with Claude, ChatGPT, Gemini or another AI assistant
 
-You can ask an AI assistant about your [YNAB](https://www.ynab.com) budget,
-in plain English, through [MCP](https://modelcontextprotocol.io), the
-standard way AI apps connect to other services. There are two ways to do it:
+You can ask an AI assistant, such as Claude, ChatGPT or Gemini, about your
+[YNAB](https://www.ynab.com) budget in plain English, through
+[MCP](https://modelcontextprotocol.io), the standard way AI apps connect to
+other services. There are two ways to do it:
 
 - **YNAB's own MCP server**, which YNAB hosts. You sign in with your YNAB
   account, and there is nothing to install or run.

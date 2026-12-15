@@ -1,10 +1,12 @@
 # YNAB MCP Server
 
-**Ask Claude, or any AI assistant that speaks [MCP](https://modelcontextprotocol.io), about your [YNAB](https://ynab.com) budget in plain English, and let it make changes only when you say so.**
+**Ask Claude, ChatGPT, Gemini or another AI assistant that speaks [MCP](https://modelcontextprotocol.io) about your [YNAB](https://ynab.com) budget in plain English, and let it make changes only when you say so.** The [ChatGPT and Gemini steps](./docs/chatgpt-and-gemini.md) are built from those apps' own docs, but [not yet tried end to end](./docs/chatgpt-and-gemini.md#what-this-page-was-checked-against) with a real account.
 
 **Read-only by default.** It can't change your budget unless you set `YNAB_READ_ONLY=false`: until then, the 15 tools that write to YNAB aren't offered to the assistant at all.
 
-**Using YNAB with ChatGPT, Claude or Gemini?** [How to use YNAB with Claude, ChatGPT or another AI assistant](./docs/ynab-with-ai.md) shows how to connect each app, and when YNAB's own hosted server is the simpler pick. This one is an independent, open-source MCP server that you run yourself, not YNAB's official server ([notice](#not-affiliated-with-ynab)).
+**Your token stays where you put it.** Your YNAB token is kept in your app's MCP config or environment, the Claude Code plugin's or Desktop extension's settings, or a secret on your own Cloudflare Worker. The server sends it only to YNAB's API (`api.ynab.com`) and no tool returns it, so the server never shows it to the model ([FAQ](./docs/faq.md#where-is-my-ynab-token-kept-and-what-can-it-do)).
+
+**Using YNAB with ChatGPT, Claude or Gemini?** YNAB runs its own hosted MCP server for those apps ([does YNAB have an AI assistant?](./docs/faq.md#does-ynab-have-an-ai-assistant)). This one is an independent, open-source MCP server that you run yourself, not YNAB's official server ([notice](#not-affiliated-with-ynab)). [How to use YNAB with Claude, ChatGPT, Gemini or another AI assistant](./docs/ynab-with-ai.md) compares the two and shows how to connect each app, and [Use YNAB with ChatGPT or Gemini](./docs/chatgpt-and-gemini.md) has the steps for those two.
 
 No YNAB account? Try it on a made-up budget: `npx -y ynab-mcp-server --sample` ([how](#try-it-with-sample-data-no-ynab-account)).
 
@@ -183,7 +185,7 @@ If this server helps you, a star on GitHub helps others find it.
 
 The repository is also a Claude Code plugin marketplace. The plugin holds no
 code of its own: it starts the published package with `npx`, pinned to the
-latest release (`npx -y ynab-mcp-server@0.13.0`), and each release moves the
+latest release (`npx -y ynab-mcp-server@0.13.1`), and each release moves the
 pin.
 
 1. Inside Claude Code, run `/plugin marketplace add calebl/ynab-mcp-server`,
@@ -195,11 +197,13 @@ pin.
 From a shell, the same steps are `claude plugin marketplace add
 calebl/ynab-mcp-server` and `claude plugin install
 ynab-mcp-server@ynab-mcp-server`; then set the token with
-`/plugin configure ynab-mcp-server@ynab-mcp-server` inside Claude Code. The
-server doesn't start until the token is set. Optional settings such as
-`YNAB_PLAN_ID` and `YNAB_READ_ONLY` are read from the environment Claude Code
-starts in. `/plugin uninstall ynab-mcp-server@ynab-mcp-server` removes the
-plugin and its stored token.
+`/plugin configure ynab-mcp-server@ynab-mcp-server` inside Claude Code. Until
+the token is set, the server can't read your plan: if it starts without one,
+every tool answers that the token is not set and says where to get one.
+Optional settings such as `YNAB_PLAN_ID` and `YNAB_READ_ONLY` are read from the
+environment Claude Code starts in.
+`/plugin uninstall ynab-mcp-server@ynab-mcp-server` removes the plugin and its
+stored token.
 
 Claude Code doesn't update plugins from this marketplace by itself: auto-update
 is off by default for marketplaces outside Anthropic's own. To update, run
@@ -216,7 +220,7 @@ you sign in with YNAB in Claude, ChatGPT or Gemini, with nothing to install. Use
 open-source code yourself, or to try a made-up budget first. It is a community project, **not YNAB's official server**,
 and is not affiliated with or endorsed by YNAB ([notice](#not-affiliated-with-ynab)).
 
-[How to use YNAB with Claude, ChatGPT or another AI assistant](./docs/ynab-with-ai.md)
+[How to use YNAB with Claude, ChatGPT, Gemini or another AI assistant](./docs/ynab-with-ai.md)
 compares the two and shows how to connect each app. You can use both. In more
 detail, this server is for when you want:
 
@@ -795,6 +799,36 @@ has the details, and security problems are reported privately as
 Every pull request runs the test suite on Node.js 22, 24 and 26 and receives an
 automated code review. Both checks must pass and review conversations must be
 resolved before the pull request can be merged.
+
+## Contributors
+
+Thank you to everyone who has improved this server with code, docs and fixes:
+
+- [@alogrek0](https://github.com/alogrek0): creating and editing categories ([#89](https://github.com/calebl/ynab-mcp-server/pull/89), carried in [#132](https://github.com/calebl/ynab-mcp-server/pull/132))
+- [@anhnt256](https://github.com/anhnt256): moved the release steps into RELEASING.md ([#161](https://github.com/calebl/ynab-mcp-server/pull/161))
+- [@bobbyhyam](https://github.com/bobbyhyam): the streamable-HTTP entry point for self-hosting, and transactions newest first ([#108](https://github.com/calebl/ynab-mcp-server/pull/108), [#109](https://github.com/calebl/ynab-mcp-server/pull/109))
+- [@calclavia](https://github.com/calclavia): the Dockerfile and the first deployment config ([#2](https://github.com/calebl/ynab-mcp-server/pull/2))
+- [@dhiyafaris](https://github.com/dhiyafaris): tests for the calendar helpers behind the balance forecast and the recurring-charge finder ([#169](https://github.com/calebl/ynab-mcp-server/pull/169))
+- [@dyndragon](https://github.com/dyndragon): the balance forecast, the recurring-charge finder, monthly spending breakdowns, budget versus actuals, and transaction search with totals ([#79](https://github.com/calebl/ynab-mcp-server/pull/79), [#84](https://github.com/calebl/ynab-mcp-server/pull/84), [#85](https://github.com/calebl/ynab-mcp-server/pull/85), [#86](https://github.com/calebl/ynab-mcp-server/pull/86), [#87](https://github.com/calebl/ynab-mcp-server/pull/87), [#88](https://github.com/calebl/ynab-mcp-server/pull/88))
+- [@effectustasi](https://github.com/effectustasi): a fix so that applying category suggestions refuses balance adjustments and transfers ([#130](https://github.com/calebl/ynab-mcp-server/pull/130))
+- [@fdatoo](https://github.com/fdatoo): fixes from their fork for credit card payment categories and for starting balances counted as spending
+- [@grandcamel](https://github.com/grandcamel): the tools for accounts, categories, payees, months, scheduled transactions and bulk edits ([#18](https://github.com/calebl/ynab-mcp-server/pull/18))
+- [@ianthebeard](https://github.com/ianthebeard): the shared tool registry, the Cloudflare Worker, the money-movement and reporting tools, and the calendar reminder ([#38](https://github.com/calebl/ynab-mcp-server/pull/38))
+- [@issmirnov](https://github.com/issmirnov): fixes from their fork for transactions older than a year and for changing a transaction's payee by name
+- [@jdmadison](https://github.com/jdmadison): spotting the mismatch in the `cleared` and `flagColor` inputs ([#27](https://github.com/calebl/ynab-mcp-server/pull/27), fixed in [#46](https://github.com/calebl/ynab-mcp-server/pull/46))
+- [@jebakishore509-sys](https://github.com/jebakishore509-sys): fixes to the debugging scripts, and their steps under Development ([#171](https://github.com/calebl/ynab-mcp-server/pull/171))
+- [@LandonSchropp](https://github.com/LandonSchropp): sign-in with Cloudflare Access for the Worker ([#104](https://github.com/calebl/ynab-mcp-server/pull/104))
+- [@lwsinclair](https://github.com/lwsinclair): the MseeP.ai badge ([#12](https://github.com/calebl/ynab-mcp-server/pull/12))
+- [@m-roberts](https://github.com/m-roberts): a fix to an environment variable's spelling ([#3](https://github.com/calebl/ynab-mcp-server/pull/3))
+- [@mattcoleanderson](https://github.com/mattcoleanderson): the fix that makes the local server honor read-only mode ([#55](https://github.com/calebl/ynab-mcp-server/pull/55), carried in [#66](https://github.com/calebl/ynab-mcp-server/pull/66))
+- [@matthauck](https://github.com/matthauck): split transactions ([#54](https://github.com/calebl/ynab-mcp-server/pull/54))
+- [@nils-friedrichs](https://github.com/nils-friedrichs): a fix for a broken badge ([#35](https://github.com/calebl/ynab-mcp-server/pull/35))
+- [@PirateIncognito](https://github.com/PirateIncognito): import payee names on transactions ([#119](https://github.com/calebl/ynab-mcp-server/pull/119))
+- [@punkpeye](https://github.com/punkpeye): the Glama directory badge ([#1](https://github.com/calebl/ynab-mcp-server/pull/1))
+- [@securityvoid](https://github.com/securityvoid): account reconciliation and payee renames, transaction lookup and bulk updates, creating and editing categories, goal fields and plan details ([#122](https://github.com/calebl/ynab-mcp-server/pull/122), [#123](https://github.com/calebl/ynab-mcp-server/pull/123), [#124](https://github.com/calebl/ynab-mcp-server/pull/124), [#125](https://github.com/calebl/ynab-mcp-server/pull/125), [#126](https://github.com/calebl/ynab-mcp-server/pull/126), [#128](https://github.com/calebl/ynab-mcp-server/pull/128), [#132](https://github.com/calebl/ynab-mcp-server/pull/132))
+- [@yashgupta-11](https://github.com/yashgupta-11): a fix for YNAB errors with an empty error field
+
+Want to join them? The issues labelled [good first issue](https://github.com/calebl/ynab-mcp-server/labels/good%20first%20issue) are small, self-contained starting points, and [Contributing](#contributing) has the steps.
 
 ## Listed on
 

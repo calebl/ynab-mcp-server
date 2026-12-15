@@ -48,7 +48,7 @@ and Codex run it on your own computer, and ChatGPT on the web connects to your
 own copy on Cloudflare. [Use YNAB with ChatGPT or Gemini](./chatgpt-and-gemini.md)
 has the steps for each, from OpenAI's own docs; they haven't been tried end to
 end with a real account. Gemini, Antigravity and Gemini CLI are on the same
-page, and [YNAB with Claude, ChatGPT or another AI assistant](./ynab-with-ai.md)
+page, and [YNAB with Claude, ChatGPT, Gemini or another AI assistant](./ynab-with-ai.md)
 covers Claude too.
 
 ## How is it different from YNAB's own MCP server?
@@ -65,7 +65,7 @@ YNAB's server lists things this one has no tool for: hiding categories,
 snoozing targets, editing category groups and guides YNAB wrote for tasks such
 as a monthly review. If you just want to ask about your budget in Claude,
 ChatGPT or Gemini, YNAB's server is the simpler start, and you can use both.
-[YNAB with Claude, ChatGPT or another AI assistant](./ynab-with-ai.md) compares
+[YNAB with Claude, ChatGPT, Gemini or another AI assistant](./ynab-with-ai.md) compares
 the two, from YNAB's own pages, and says when to pick each.
 
 ## Where is my YNAB token kept, and what can it do?
