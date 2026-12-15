@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The release steps now live only in [RELEASING.md](./RELEASING.md), including the one-time npm Trusted Publisher setup; the README's *Releasing* subsection links there instead of repeating them.
+- When the stdio or HTTP server starts, it writes one more line to stderr, after the startup message: if ynab-mcp-server helps you, a star on GitHub helps other YNAB users find it. It never goes to stdout, a tool result, a tool description or the server's instructions, so the assistant doesn't see it. It is left out while the token is missing and after the HTTP server's warning about open write tools, and `YNAB_HIDE_STAR_LINE=true` leaves it out always.
 
 ## [0.13.1] - 2026-12-14
 

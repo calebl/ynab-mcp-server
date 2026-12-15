@@ -11,6 +11,7 @@ import { SAMPLE_TOKEN, SampleYnabApi } from "./sample/sampleApi.js";
 import { SAMPLE_PLAN_ID } from "./sample/constants.js";
 import { addSampleNoticeToToolErrors } from "./sample/transport.js";
 import { cliAction, unknownFlags, usage } from "./cli.js";
+import { showStarLine, STAR_LINE } from "./starLine.js";
 
 const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
 const args = process.argv.slice(2);
@@ -68,6 +69,8 @@ function serve() {
       console.error(`YNAB MCP server running on stdio${readOnly ? " (read-only)" : ""}`);
       if (missingToken) console.error(MISSING_TOKEN_MESSAGE);
     }
+    // Once per start, on stderr; left out while the token is missing, so that message stands alone.
+    if (!missingToken && showStarLine()) console.error(STAR_LINE);
   }
 
   main().catch(console.error);

@@ -43,6 +43,9 @@ Environment:
   YNAB_READ_ONLY     Read-only by default; "false" also offers the tools that
                      change your plan
   YNAB_SAMPLE_DATA   "true" does what --sample does
+  YNAB_HIDE_STAR_LINE
+                     "true" leaves out the line asking for a GitHub star
+                     that the server writes to stderr when it starts
   TYPESAFE_API_KEY, YNAB_AI_CATEGORIZATION, YNAB_AI_TYPICAL_PAYEES
                      Opt-in category suggestions (see the README)
 
