@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The release steps now live only in [RELEASING.md](./RELEASING.md), including the one-time npm Trusted Publisher setup; the README's *Releasing* subsection links there instead of repeating them.
 
+### Fixed
+
+- `ynab_apply_category_suggestions` now rejects YNAB balance-adjustment transactions (`balance_adjustment`) and transfers identified only through the payee (`transfer`), matching `ynab_suggest_categories`. If the plan's payees can't be loaded, it writes nothing and answers `success: false`.
+
 ## [0.13.1] - 2026-12-14
 
 ### Fixed
