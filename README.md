@@ -795,6 +795,7 @@ resolved before the pull request can be merged.
 
 Thank you to everyone who has improved this server with code, docs and fixes:
 
+- [@alogrek0](https://github.com/alogrek0): creating and editing categories ([#89](https://github.com/calebl/ynab-mcp-server/pull/89), carried in [#132](https://github.com/calebl/ynab-mcp-server/pull/132))
 - [@anhnt256](https://github.com/anhnt256): moved the release steps into RELEASING.md ([#161](https://github.com/calebl/ynab-mcp-server/pull/161))
 - [@bobbyhyam](https://github.com/bobbyhyam): the streamable-HTTP entry point for self-hosting, and transactions newest first ([#108](https://github.com/calebl/ynab-mcp-server/pull/108), [#109](https://github.com/calebl/ynab-mcp-server/pull/109))
 - [@calclavia](https://github.com/calclavia): the Dockerfile and the first deployment config ([#2](https://github.com/calebl/ynab-mcp-server/pull/2))
@@ -804,9 +805,11 @@ Thank you to everyone who has improved this server with code, docs and fixes:
 - [@grandcamel](https://github.com/grandcamel): the tools for accounts, categories, payees, months, scheduled transactions and bulk edits ([#18](https://github.com/calebl/ynab-mcp-server/pull/18))
 - [@ianthebeard](https://github.com/ianthebeard): the shared tool registry, the Cloudflare Worker, the money-movement and reporting tools, and the calendar reminder ([#38](https://github.com/calebl/ynab-mcp-server/pull/38))
 - [@issmirnov](https://github.com/issmirnov): fixes from their fork for transactions older than a year and for changing a transaction's payee by name
+- [@jdmadison](https://github.com/jdmadison): spotting the mismatch in the `cleared` and `flagColor` inputs ([#27](https://github.com/calebl/ynab-mcp-server/pull/27), fixed in [#46](https://github.com/calebl/ynab-mcp-server/pull/46))
 - [@LandonSchropp](https://github.com/LandonSchropp): sign-in with Cloudflare Access for the Worker ([#104](https://github.com/calebl/ynab-mcp-server/pull/104))
 - [@lwsinclair](https://github.com/lwsinclair): the MseeP.ai badge ([#12](https://github.com/calebl/ynab-mcp-server/pull/12))
 - [@m-roberts](https://github.com/m-roberts): a fix to an environment variable's spelling ([#3](https://github.com/calebl/ynab-mcp-server/pull/3))
+- [@mattcoleanderson](https://github.com/mattcoleanderson): the fix that makes the local server honor read-only mode ([#55](https://github.com/calebl/ynab-mcp-server/pull/55), carried in [#66](https://github.com/calebl/ynab-mcp-server/pull/66))
 - [@matthauck](https://github.com/matthauck): split transactions ([#54](https://github.com/calebl/ynab-mcp-server/pull/54))
 - [@nils-friedrichs](https://github.com/nils-friedrichs): a fix for a broken badge ([#35](https://github.com/calebl/ynab-mcp-server/pull/35))
 - [@PirateIncognito](https://github.com/PirateIncognito): import payee names on transactions ([#119](https://github.com/calebl/ynab-mcp-server/pull/119))
