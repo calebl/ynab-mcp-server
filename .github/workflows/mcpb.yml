@@ -70,7 +70,16 @@ jobs:
           file="ynab-mcp-server-${TAG#v}.mcpb"
           release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")
           if jq -e --arg f "$file" 'any(.assets[]; .name == $f)' <<<"$release" >/dev/null; then
-            echo "Release $TAG carries $file."
+            # prepare-release.yml labels the asset with the commit it was built from.
+            label=$(jq -r --arg f "$file" '.assets[] | select(.name == $f) | .label // ""' <<<"$release")
+            if [[ "$label" == *"($GITHUB_SHA)"* ]]; then
+              echo "Release $TAG carries $file, built from the tag's commit $GITHUB_SHA."
+            elif [[ "$label" =~ \(([0-9a-f]{40})\) ]]; then
+              echo "::error title=Bundle from another commit::Release $TAG's $file was built from ${BASH_REMATCH[1]}, but the tag points at $GITHUB_SHA, so the bundle and the npm package may differ."
+              exit 1
+            else
+              echo "::warning title=Bundle commit unknown::Release $TAG carries $file, but its label names no commit (attached by hand?), so this check can't tell which commit it was built from."
+            fi
             exit 0
           fi
           if [ "$(jq -r '.immutable // false' <<<"$release")" = "true" ]; then
