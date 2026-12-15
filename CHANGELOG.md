@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- The Worker's calendar reminder says "GOOGLE_SERVICE_ACCOUNT_JSON is not valid JSON" (or "is not a JSON object") when that setting can't be read, instead of passing on JavaScript's own parse error, which repeats a few characters of the setting's value. The hourly job now catches a failed reminder and logs `nag failed:` with the error's message, as the auto-budget run already did, instead of leaving it as an unhandled rejection.
 - The Claude Code plugin now starts 0.13.1 (`npx -y ynab-mcp-server@0.13.1`), so plugin users get the no-token message, `--help` and `--version`, and the other fixes in 0.13.1. Its README, and the README's *Claude Code plugin* section, no longer say the server doesn't start until the token is set: if it starts without one, every tool says the token is not set and where to get one. Claude Code doesn't update plugins from this marketplace by itself: update it from `/plugin` or with `claude plugin update ynab-mcp-server@ynab-mcp-server`.
 - The Claude Desktop extension's one-line description says what it is for, beside YNAB's own server: balance forecasts, recurring charges and a year in review, read-only by default. It said "Read and manage your YNAB plan", which left out that it starts read-only.
 - The bug report form's version placeholder is 0.13.1.
@@ -15,9 +16,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - A *Contributors* section near the end of the README thanks each person outside the maintainer who has contributed code, docs or fixes, by GitHub handle with a link to their profile and, where there is one, to their pull requests, and points newcomers to the `good first issue` label.
-
-### Fixed
-- The Worker's calendar reminder says "GOOGLE_SERVICE_ACCOUNT_JSON is not valid JSON" (or "is not a JSON object") when that setting can't be read, instead of passing on JavaScript's own parse error, which can quote a few characters of the setting, such as part of the private key. The hourly job now catches a failed reminder and logs `nag failed:` with the error's message, as the auto-budget run already did, instead of leaving it as an unhandled rejection.
 
 ## [0.13.1] - 2026-12-15
 
