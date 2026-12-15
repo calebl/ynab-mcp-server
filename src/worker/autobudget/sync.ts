@@ -74,9 +74,20 @@ interface SyncProgress {
   after: string | null;
   /** Rows the next runs still need to apply. */
   remaining: number;
+  /** True when the sequence carries the one-time backfill of older pending rows. */
+  backfill?: boolean;
 }
 
 const PROGRESS_KEY = "transaction_sync_progress";
+
+/**
+ * Set once the mirror holds every unapproved or uncategorized transaction
+ * however old. A first sync by an earlier version asked for those without a
+ * since_date, which YNAB reads as one year ago, so a mirror that started then
+ * can lack an older pending row that later deltas never send unless it
+ * changes. Such a mirror repeats those two reads once, beside its next delta.
+ */
+export const PENDING_BACKFILL_KEY = "pending_history_backfilled";
 
 type TransactionsResponse = { transactions: ynab.TransactionDetail[]; server_knowledge: number };
 
@@ -85,24 +96,40 @@ type TransactionsResponse = { transactions: ynab.TransactionDetail[]; server_kno
  * retained duplicate evidence, and also every unapproved or uncategorized
  * transaction however old, which later deltas would never send unless it
  * changed. Every later sync asks only for changes since the cursor, which is
- * a few bytes when nothing changed.
+ * a few bytes when nothing changed; with `backfill`, it adds the two pending
+ * reads to that delta, once (see PENDING_BACKFILL_KEY).
  *
  * YNAB reads a missing since_date as one year ago, so the reads that mean
  * "however old" (the two type reads and the deltas, which must also report an
  * older transaction once it is approved or categorized) pass the earliest
  * date explicitly.
  */
-async function readTransactions(reader: YnabReader, planId: string, cursor: number | null, today: string) {
+async function readTransactions(
+  reader: YnabReader,
+  planId: string,
+  cursor: number | null,
+  today: string,
+  backfill = false,
+) {
   const base = `${planPath(planId)}/transactions`;
-  if (cursor !== null) {
-    const data = await reader.get<TransactionsResponse>(`${base}?since_date=${ALL_HISTORY_SINCE_DATE}&last_knowledge_of_server=${cursor}`);
-    return { rows: data.transactions, knowledge: data.server_knowledge };
-  }
-  const responses = [
-    await reader.get<TransactionsResponse>(`${base}?since_date=${transactionMirrorStart(historyStart(today))}`),
+  const pendingReads = async () => [
     await reader.get<TransactionsResponse>(`${base}?since_date=${ALL_HISTORY_SINCE_DATE}&type=unapproved`),
     await reader.get<TransactionsResponse>(`${base}?since_date=${ALL_HISTORY_SINCE_DATE}&type=uncategorized`),
   ];
+  if (cursor !== null && !backfill) {
+    const data = await reader.get<TransactionsResponse>(`${base}?since_date=${ALL_HISTORY_SINCE_DATE}&last_knowledge_of_server=${cursor}`);
+    return { rows: data.transactions, knowledge: data.server_knowledge };
+  }
+  const responses = cursor !== null
+    ? [
+      await reader.get<TransactionsResponse>(`${base}?since_date=${ALL_HISTORY_SINCE_DATE}&last_knowledge_of_server=${cursor}`),
+      ...await pendingReads(),
+    ]
+    : [
+      await reader.get<TransactionsResponse>(`${base}?since_date=${transactionMirrorStart(historyStart(today))}`),
+      ...await pendingReads(),
+    ];
+  // Later reads win: each is at least as new as the ones before it.
   const rows = new Map<string, ynab.TransactionDetail>();
   for (const response of responses) for (const txn of response.transactions) rows.set(txn.id, txn);
   // The oldest knowledge of the three, so the first delta re-sends anything newer than any of them.
@@ -131,6 +158,7 @@ async function applyTransactions(
   knowledge: number,
   now: Date,
   limit: number,
+  backfill = false,
 ): Promise<{ applied: number; remaining: number; knowledge: number }> {
   const unapplied = rows
     .map(toStoredTransaction)
@@ -147,11 +175,14 @@ async function applyTransactions(
       knowledge: startKnowledge,
       after: batch[batch.length - 1]?.id ?? null,
       remaining,
+      ...(backfill ? { backfill: true } : {}),
     };
     await store.setState(PROGRESS_KEY, JSON.stringify(next), now);
   } else {
     await store.setCursor("transactions", startKnowledge, now);
     await store.deleteState(PROGRESS_KEY);
+    // A first sync reads all pending history itself; a backfill sequence just did.
+    if (cursor === null || backfill) await store.setState(PENDING_BACKFILL_KEY, now.toISOString(), now);
   }
   return { applied: batch.length, remaining, knowledge: startKnowledge };
 }
@@ -172,7 +203,11 @@ export async function syncTransactions(
 ): Promise<SyncResult> {
   const cursor = await store.getCursor("transactions");
   const progress = readProgress(await store.getState(PROGRESS_KEY), cursor);
-  const firstRead = await readTransactions(reader, planId, cursor, today);
+  // A sequence already under way keeps the reads it started with, so its id
+  // order still lines up; an older delta sequence finishes before the backfill.
+  const backfill = cursor !== null
+    && (progress ? progress.backfill === true : await store.getState(PENDING_BACKFILL_KEY) === null);
+  const firstRead = await readTransactions(reader, planId, cursor, today, backfill);
   await afterRead?.();
 
   const first = await applyTransactions(
@@ -183,6 +218,7 @@ export async function syncTransactions(
     firstRead.knowledge,
     now,
     limit,
+    backfill,
   );
   if (first.remaining > 0 || (cursor !== null && progress === null)) {
     return { applied: first.applied, full: cursor === null, remaining: first.remaining };

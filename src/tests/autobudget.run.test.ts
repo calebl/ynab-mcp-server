@@ -4,7 +4,7 @@ import { paceAlerts } from "../worker/autobudget/alerts.js";
 import { MAX_CALLS_PER_RUN, MAX_ROWS_PER_RUN, readConfig } from "../worker/autobudget/config.js";
 import { dryRun, runAutobudget, setPaused, status } from "../worker/autobudget/run.js";
 import { Store } from "../worker/autobudget/store.js";
-import { syncTransactions, toStoredAccount, toStoredTransaction } from "../worker/autobudget/sync.js";
+import { PENDING_BACKFILL_KEY, syncTransactions, toStoredAccount, toStoredTransaction } from "../worker/autobudget/sync.js";
 import { YnabReader, YnabRequestError } from "../worker/autobudget/ynab.js";
 import type { WorkerEnv } from "../worker/env.js";
 import { createTestD1 } from "./stubs/d1.js";
@@ -839,6 +839,7 @@ describe("guarded syncs", () => {
     const approved = txn({ ...stale, approved: true });
     await store.upsertTransactions([...history, stale].map(toStoredTransaction));
     await store.setCursor("transactions", 50, NIGHT);
+    await store.setState(PENDING_BACKFILL_KEY, NIGHT.toISOString(), NIGHT);
 
     const bulk = Array.from({ length: MAX_ROWS_PER_RUN }, (_, index) => txn({
       id: `bulk-${String(index).padStart(5, "0")}`,
@@ -1043,6 +1044,99 @@ describe("guarded syncs", () => {
 
     expect(await store.pendingTransactions()).toEqual([]);
     expect(await store.getCursor("transactions")).toBe(101);
+  });
+
+  describe("a mirror whose first sync read pending rows from only the last year", () => {
+    const oldUnapproved = txn({ id: "old-unapproved", date: "2023-03-01", category_id: "c-dining" });
+    const oldUncategorized = txn({ id: "old-uncategorized", date: "2023-04-01", approved: true, category_id: null });
+    const transactionQueries = (requests: RecordedRequest[]) => ynabRequests(requests)
+      .filter((request) => new URL(request.url).pathname.endsWith("/transactions"))
+      .map((request) => new URL(request.url).search);
+
+    it("reads older pending transactions once, beside its next delta", async () => {
+      const db = createTestD1();
+      const store = new Store(db, PLAN_ID);
+      await store.setCursor("transactions", 50, NIGHT);
+      const apis = fakeApis({ transactions: [oldUnapproved, oldUncategorized], delta: [], serverKnowledge: 100 });
+      const reader = () => new YnabReader("test-token", apis.fetch);
+
+      const result = await syncTransactions(reader(), store, PLAN_ID, "2026-10-18", NIGHT);
+
+      expect(result).toEqual({ applied: 2, full: false, remaining: 0 });
+      expect((await store.pendingTransactions()).map((row) => row.id).sort()).toEqual(["old-unapproved", "old-uncategorized"]);
+      expect(await store.getCursor("transactions")).toBe(100);
+      expect(await store.getState(PENDING_BACKFILL_KEY)).not.toBeNull();
+      expect(transactionQueries(apis.requests)).toEqual([
+        "?since_date=1970-01-01&last_knowledge_of_server=50",
+        "?since_date=1970-01-01&type=unapproved",
+        "?since_date=1970-01-01&type=uncategorized",
+      ]);
+
+      await syncTransactions(reader(), store, PLAN_ID, "2026-10-19", NIGHT);
+      expect(transactionQueries(apis.requests).slice(3)).toEqual(["?since_date=1970-01-01&last_knowledge_of_server=100"]);
+    });
+
+    it("finishes a delta sequence already under way before the backfill", async () => {
+      const db = createTestD1();
+      const store = new Store(db, PLAN_ID);
+      await store.setCursor("transactions", 50, NIGHT);
+      await store.setState("transaction_sync_progress", JSON.stringify({ from: 50, knowledge: 100, after: "delta-a", remaining: 1 }), NIGHT);
+      const delta = [
+        txn({ id: "delta-a", date: "2026-10-01", category_id: "c-dining", approved: true }),
+        txn({ id: "delta-b", date: "2026-10-02", category_id: "c-dining", approved: true }),
+      ];
+      const apis = fakeApis({ transactions: [oldUnapproved], delta, serverKnowledge: 100 });
+      apis.state.deltasByKnowledge = { "100": { transactions: [], serverKnowledge: 100 } };
+      const reader = () => new YnabReader("test-token", apis.fetch);
+
+      await syncTransactions(reader(), store, PLAN_ID, "2026-10-18", NIGHT);
+
+      expect(db.sqlite.prepare("SELECT id FROM txn ORDER BY id").all()).toEqual([{ id: "delta-b" }]);
+      expect(await store.getState(PENDING_BACKFILL_KEY)).toBeNull();
+      expect(transactionQueries(apis.requests)).toEqual([
+        "?since_date=1970-01-01&last_knowledge_of_server=50",
+        "?since_date=1970-01-01&last_knowledge_of_server=100",
+      ]);
+
+      await syncTransactions(reader(), store, PLAN_ID, "2026-10-19", NIGHT);
+
+      expect((await store.pendingTransactions()).map((row) => row.id)).toEqual(["old-unapproved"]);
+      expect(await store.getState(PENDING_BACKFILL_KEY)).not.toBeNull();
+    });
+
+    it("keeps the backfill reads when it takes more than one run", async () => {
+      const db = createTestD1();
+      const store = new Store(db, PLAN_ID);
+      await store.setCursor("transactions", 50, NIGHT);
+      const apis = fakeApis({ transactions: [oldUnapproved, oldUncategorized], delta: [], serverKnowledge: 100 });
+      const reader = () => new YnabReader("test-token", apis.fetch);
+
+      const partial = await syncTransactions(reader(), store, PLAN_ID, "2026-10-18", NIGHT, undefined, 1);
+      expect(partial).toEqual({ applied: 1, full: false, remaining: 1 });
+      expect(await store.getCursor("transactions")).toBe(50);
+      expect(await store.getState(PENDING_BACKFILL_KEY)).toBeNull();
+
+      const completed = await syncTransactions(reader(), store, PLAN_ID, "2026-10-18", NIGHT, undefined, 1);
+      expect(completed.remaining).toBe(0);
+      expect((await store.pendingTransactions()).map((row) => row.id).sort()).toEqual(["old-unapproved", "old-uncategorized"]);
+      expect(await store.getCursor("transactions")).toBe(100);
+      expect(await store.getState(PENDING_BACKFILL_KEY)).not.toBeNull();
+      expect(transactionQueries(apis.requests).slice(3, 6)).toEqual([
+        "?since_date=1970-01-01&last_knowledge_of_server=50",
+        "?since_date=1970-01-01&type=unapproved",
+        "?since_date=1970-01-01&type=uncategorized",
+      ]);
+    });
+
+    it("is not needed after a first sync, which reads all pending history itself", async () => {
+      const db = createTestD1();
+      const store = new Store(db, PLAN_ID);
+      const apis = fakeApis({ transactions: [oldUnapproved], serverKnowledge: 100 });
+
+      await syncTransactions(new YnabReader("test-token", apis.fetch), store, PLAN_ID, "2026-10-18", NIGHT);
+
+      expect(await store.getState(PENDING_BACKFILL_KEY)).not.toBeNull();
+    });
   });
 
   it("does not advance the cursor when applying returned rows fails", async () => {
