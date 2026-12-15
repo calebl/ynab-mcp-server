@@ -1,5 +1,6 @@
 import type * as ynab from "ynab";
 
+import { ALL_HISTORY_SINCE_DATE } from "../../tools/dates.js";
 import { HISTORY_MONTHS, MAX_ROWS_PER_RUN } from "./config.js";
 import { transactionMirrorStart, type StoredAccount, type StoredTransaction, type Store } from "./store.js";
 import { planPath, type YnabReader } from "./ynab.js";
@@ -85,17 +86,22 @@ type TransactionsResponse = { transactions: ynab.TransactionDetail[]; server_kno
  * transaction however old, which later deltas would never send unless it
  * changed. Every later sync asks only for changes since the cursor, which is
  * a few bytes when nothing changed.
+ *
+ * YNAB reads a missing since_date as one year ago, so the reads that mean
+ * "however old" (the two type reads and the deltas, which must also report an
+ * older transaction once it is approved or categorized) pass the earliest
+ * date explicitly.
  */
 async function readTransactions(reader: YnabReader, planId: string, cursor: number | null, today: string) {
   const base = `${planPath(planId)}/transactions`;
   if (cursor !== null) {
-    const data = await reader.get<TransactionsResponse>(`${base}?last_knowledge_of_server=${cursor}`);
+    const data = await reader.get<TransactionsResponse>(`${base}?since_date=${ALL_HISTORY_SINCE_DATE}&last_knowledge_of_server=${cursor}`);
     return { rows: data.transactions, knowledge: data.server_knowledge };
   }
   const responses = [
     await reader.get<TransactionsResponse>(`${base}?since_date=${transactionMirrorStart(historyStart(today))}`),
-    await reader.get<TransactionsResponse>(`${base}?type=unapproved`),
-    await reader.get<TransactionsResponse>(`${base}?type=uncategorized`),
+    await reader.get<TransactionsResponse>(`${base}?since_date=${ALL_HISTORY_SINCE_DATE}&type=unapproved`),
+    await reader.get<TransactionsResponse>(`${base}?since_date=${ALL_HISTORY_SINCE_DATE}&type=uncategorized`),
   ];
   const rows = new Map<string, ynab.TransactionDetail>();
   for (const response of responses) for (const txn of response.transactions) rows.set(txn.id, txn);

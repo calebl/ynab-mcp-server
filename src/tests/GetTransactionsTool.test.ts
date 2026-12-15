@@ -528,7 +528,7 @@ describe('GetTransactionsTool', () => {
       );
     });
 
-    it('asks for all history when no sinceDate is given, since YNAB otherwise stops at one year ago', async () => {
+    it('asks for all history on a plan month too when no sinceDate is given', async () => {
       mockApi.transactions.getTransactionsByMonth.mockResolvedValue({ data: { transactions: [] } });
 
       await GetTransactionsTool.execute({ month: '2024-03-01' }, mockApi as any);

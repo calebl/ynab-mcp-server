@@ -225,8 +225,9 @@ export async function execute(input: GetTransactionsInput, api: ynab.API) {
       throw new Error("month cannot be combined with accountId, categoryId, or payeeId");
     }
 
-    // YNAB reads a missing since_date as one year ago, which would cut off older
-    // months, searches and totals, so a call without sinceDate asks for all history.
+    // YNAB's spec says a missing since_date means one year ago on the plan, account,
+    // category and payee lists, which would cut off older searches and totals, so a
+    // call without sinceDate asks for all history (on the month list too, to be safe).
     const sinceDate = input.sinceDate ?? ALL_HISTORY_SINCE_DATE;
 
     // Use the appropriate API method based on filters
