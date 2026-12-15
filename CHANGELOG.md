@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - A *Contributors* section near the end of the README thanks each person outside the maintainer who has contributed code, docs or fixes, by GitHub handle with a link to their profile and, where there is one, to their pull requests, and points newcomers to the `good first issue` label.
 
+### Fixed
+- The Worker's calendar reminder says "GOOGLE_SERVICE_ACCOUNT_JSON is not valid JSON" (or "is not a JSON object") when that setting can't be read, instead of passing on JavaScript's own parse error, which can quote a few characters of the setting, such as part of the private key. The hourly job now catches a failed reminder and logs `nag failed:` with the error's message, as the auto-budget run already did, instead of leaving it as an unhandled rejection.
+
 ## [0.13.1] - 2026-12-15
 
 ### Fixed
