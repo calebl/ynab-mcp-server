@@ -18,7 +18,7 @@ import { buildSamplePlan, sampleToday } from "../../sample/samplePlan.js";
  * is left out.
  */
 
-export const DEMO_VERSION = "0.13.1";
+export const DEMO_VERSION = "0.13.2";
 
 /** Where to go for the real thing. */
 export const REPOSITORY_URL = "https://github.com/calebl/ynab-mcp-server";

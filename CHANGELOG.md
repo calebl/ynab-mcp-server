@@ -7,21 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
+## [0.13.2] - 2026-12-15
+
+### Fixed
+- Releases carry the Claude Desktop extension (`.mcpb`) again, from this one on. This repository's releases are immutable, which refuses new assets once a release is published, so 0.13.1's bundle couldn't be attached and that release has no `.mcpb`. A new *Prepare release* workflow builds the bundle and puts it on a draft release before it is published; RELEASING.md's step 2 says how. When a release is published, the *Claude Desktop extension* workflow now checks that the bundle is there, and fails saying so if it isn't; it still attaches a missing one to a release that isn't immutable.
+- The README's Claude Desktop extension step says that 0.13.1 has no `.mcpb`, and points to 0.13.0's bundle or to building 0.13.1's.
+- *Publish to MCP Registry* stops with a clear message, before publishing anything, when *include_mcpb* is ticked and the release has no bundle, and says to run it again with *include_mcpb* unticked; before, `gh` failed with "no assets match the file pattern".
 - The Worker's calendar reminder says "GOOGLE_SERVICE_ACCOUNT_JSON is not valid JSON" (or "is not a JSON object") when that setting can't be read, instead of passing on JavaScript's own parse error, which repeats a few characters of the setting's value. The hourly job now catches a failed reminder and logs `nag failed:` with the error's message, as the auto-budget run already did, instead of leaving it as an unhandled rejection.
-- The Claude Code plugin now starts 0.13.1 (`npx -y ynab-mcp-server@0.13.1`), so plugin users get the no-token message, `--help` and `--version`, and the other fixes in 0.13.1. Its README, and the README's *Claude Code plugin* section, no longer say the server doesn't start until the token is set: if it starts without one, every tool says the token is not set and where to get one. Claude Code doesn't update plugins from this marketplace by itself: update it from `/plugin` or with `claude plugin update ynab-mcp-server@ynab-mcp-server`.
-- The Claude Desktop extension's one-line description says what it is for, beside YNAB's own server: balance forecasts, recurring charges and a year in review, read-only by default. It said "Read and manage your YNAB plan", which left out that it starts read-only.
-- The bug report form's version placeholder is 0.13.1.
-- The README says near the top where your YNAB token is kept (your app's MCP config or environment, the plugin's or extension's settings, or your own Worker's secret) and that the server sends it only to YNAB's API and never shows it to the model, with a link to the FAQ's answer.
 
 ### Added
 - A *Welcome* workflow posts one comment on a person's first issue and on their first pull request in this repository: thanks, what happens next (for a pull request: the tests on Node.js 22, 24 and 26, the automated review, and the maintainer's review), and that if ynab-mcp-server helps them, a star on GitHub helps other YNAB users find it. It skips bots and the repository's owner, members and collaborators, never checks out or runs a pull request's code, and its token can write only to issues and pull requests. The pull request template and the bug and feature forms carry the same thank-you and star line.
 - A *Contributors* section near the end of the README thanks each person outside the maintainer who has contributed code, docs or fixes, by GitHub handle with a link to their profile and, where there is one, to their pull requests, and points newcomers to the `good first issue` label.
 
-### Fixed
-- From the next release on, each release carries the Claude Desktop extension (`.mcpb`) again. This repository's releases are immutable, which refuses new assets once a release is published, so 0.13.1's bundle couldn't be attached and that release has no `.mcpb`. A new *Prepare release* workflow builds the bundle and puts it on a draft release before it is published; RELEASING.md's step 2 says how. When a release is published, the *Claude Desktop extension* workflow now checks that the bundle is there, and fails saying so if it isn't; it still attaches a missing one to a release that isn't immutable.
-- The README's Claude Desktop extension step says that 0.13.1 has no `.mcpb`, and points to 0.13.0's bundle or to building 0.13.1's.
-- *Publish to MCP Registry* stops with a clear message, before publishing anything, when *include_mcpb* is ticked and the release has no bundle, and says to run it again with *include_mcpb* unticked; before, `gh` failed with "no assets match the file pattern".
+### Changed
+- The Claude Code plugin now starts 0.13.1 (`npx -y ynab-mcp-server@0.13.1`), so plugin users get the no-token message, `--help` and `--version`, and the other fixes in 0.13.1. Its README, and the README's *Claude Code plugin* section, no longer say the server doesn't start until the token is set: if it starts without one, every tool says the token is not set and where to get one. Claude Code doesn't update plugins from this marketplace by itself: update it from `/plugin` or with `claude plugin update ynab-mcp-server@ynab-mcp-server`.
+- The Claude Desktop extension's one-line description says what it is for, beside YNAB's own server: balance forecasts, recurring charges and a year in review, read-only by default. It said "Read and manage your YNAB plan", which left out that it starts read-only.
+- The bug report form's version placeholder is 0.13.1.
+- The README says near the top where your YNAB token is kept (your app's MCP config or environment, the plugin's or extension's settings, or your own Worker's secret) and that the server sends it only to YNAB's API and never shows it to the model, with a link to the FAQ's answer.
 
 ## [0.13.1] - 2026-12-15
 

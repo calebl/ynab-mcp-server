@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "ynab-mcp-server",
   "display_name": "YNAB MCP Server",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "description": "Open-source YNAB tools for Claude, beside YNAB's own server: balance forecasts, recurring charges and a year in review. Read-only by default.",
   "long_description": "Connects Claude to your YNAB (You Need A Budget) plan through the official YNAB API. Ask about balances, spending by category or payee, cash flow, recurring charges, upcoming scheduled transactions and your year in review, or pick a ready-made check-up from the + menu: Monthly review, Overspending check, Subscription audit, Cash-flow check or Spending trends.\n\nThe extension starts **read-only**: tools that change your plan (creating or updating transactions, moving money, assigning, reconciling, editing categories) are only offered once you turn off *Read-only mode* in the extension settings.\n\nYour YNAB Personal Access Token is stored by Claude Desktop as a secret and passed to the server as an environment variable. It is never sent to the model.\n\nIf this extension saves you time, a star on GitHub (https://github.com/calebl/ynab-mcp-server) helps other YNAB users find it.\n\nThis is a community project and is not affiliated with or endorsed by YNAB.",
   "author": {
