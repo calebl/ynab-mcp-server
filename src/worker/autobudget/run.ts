@@ -261,15 +261,16 @@ export async function runAutobudget(env: WorkerEnv, options: RunOptions = {}): P
       const fresh = evaluation.immediate.filter((alert) => !sent.has(alertKey(alert)));
       let alertsSent = 0;
       for (const batch of alertBatches(fresh)) {
-        try {
-          if (await notify(combineAlerts(batch)) !== "sent") break;
-          await store.markAlertsSent(batch, now);
-          alertsSent += batch.length;
-          notifier = "sent";
-        } catch (error) {
-          notifier = `failed: ${getErrorMessage(error)}`;
+        const delivery = await deliverAndRecord(
+          () => notify(combineAlerts(batch)),
+          () => store.markAlertsSent(batch, now),
+        );
+        if (delivery !== "sent") {
+          if (delivery !== "not_configured") notifier = delivery;
           break;
         }
+        alertsSent += batch.length;
+        notifier = "sent";
       }
 
       let digest = "not_due";
@@ -280,17 +281,19 @@ export async function runAutobudget(env: WorkerEnv, options: RunOptions = {}): P
         } else {
           try {
             const bills = await readBills(reader, planId, evaluation);
-            digest = await notify(buildDigest({
-              date: evaluation.today,
-              shadow: true,
-              decisions: evaluation.decisions,
-              assign: evaluation.assign,
-              pace: evaluation.pace,
-              bills,
-              backlog: evaluation.backlog,
-              currency: evaluation.currency,
-            }));
-            if (digest === "sent") await store.setState("last_digest", evaluation.today, now);
+            digest = await deliverAndRecord(
+              () => notify(buildDigest({
+                date: evaluation.today,
+                shadow: true,
+                decisions: evaluation.decisions,
+                assign: evaluation.assign,
+                pace: evaluation.pace,
+                bills,
+                backlog: evaluation.backlog,
+                currency: evaluation.currency,
+              })),
+              () => store.setState("last_digest", evaluation.today, now),
+            );
           } catch (error) {
             digest = `failed: ${getErrorMessage(error)}`;
           }
@@ -328,7 +331,8 @@ export async function runAutobudget(env: WorkerEnv, options: RunOptions = {}): P
         if (explanation) {
           outcome = "plan_not_visible";
           message = explanation;
-          await alertOnce(store, planNotVisibleAlert(planId, explanation), notify, now);
+          const delivery = await alertOnce(store, planNotVisibleAlert(planId, explanation), notify, now);
+          if (delivery) notifier = delivery;
         }
       } else if (error instanceof YnabRequestError && error.status === 429) {
         outcome = "rate_limited";
@@ -341,18 +345,49 @@ export async function runAutobudget(env: WorkerEnv, options: RunOptions = {}): P
   }
 }
 
+/**
+ * Sends one notification, then records that it went out. The two can fail
+ * apart, and the result tells them apart for the run record: "failed: ..."
+ * means nothing was delivered, so the next run tries again; "sent, not
+ * recorded: ..." means it was delivered but the record failed, so the next
+ * run may send it a second time. Any other delivery ("not_configured") is
+ * returned as is, with nothing recorded.
+ */
+async function deliverAndRecord(send: () => Promise<string>, record: () => Promise<void>): Promise<string> {
+  let delivery: string;
+  try {
+    delivery = await send();
+  } catch (error) {
+    return `failed: ${getErrorMessage(error)}`;
+  }
+  if (delivery !== "sent") return delivery;
+  try {
+    await record();
+  } catch (error) {
+    return `sent, not recorded: ${getErrorMessage(error)}`;
+  }
+  return "sent";
+}
+
+/**
+ * Sends `alert` unless it was already sent, for a run that is failing. It
+ * never throws, so the run still records its own outcome. It returns the
+ * notifier status for the run record, or null when the alert was already
+ * sent or the notifier is not configured.
+ */
 async function alertOnce(
   store: Store,
   alert: ImmediateAlert,
   notify: (notification: { title: string; message: string }) => Promise<string>,
   now: Date,
-): Promise<void> {
+): Promise<string | null> {
   try {
-    if ((await store.sentAlerts()).has(alertKey(alert))) return;
-    if (await notify(alert) === "sent") await store.markAlertsSent([alert], now);
-  } catch {
-    // The run record already carries the explanation.
+    if ((await store.sentAlerts()).has(alertKey(alert))) return null;
+  } catch (error) {
+    return `failed: ${getErrorMessage(error)}`;
   }
+  const delivery = await deliverAndRecord(() => notify(alert), () => store.markAlertsSent([alert], now));
+  return delivery === "not_configured" ? null : delivery;
 }
 
 interface DryRunCommon {
