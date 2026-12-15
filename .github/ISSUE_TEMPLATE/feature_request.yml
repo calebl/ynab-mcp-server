@@ -6,6 +6,8 @@ body:
     attributes:
       value: |
         Thanks for the idea. For anything larger than a small option, we like to agree on the scope here before a pull request. See [CONTRIBUTING.md](https://github.com/calebl/ynab-mcp-server/blob/main/CONTRIBUTING.md).
+
+        If ynab-mcp-server helps you, a star on GitHub helps other YNAB users find it.
   - type: textarea
     id: problem
     attributes:

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The README says near the top where your YNAB token is kept (your app's MCP config or environment, the plugin's or extension's settings, or your own Worker's secret) and that the server sends it only to YNAB's API and never shows it to the model, with a link to the FAQ's answer.
 
 ### Added
+- A *Welcome* workflow posts one comment on a person's first issue and on their first pull request in this repository: thanks, what happens next (for a pull request: the tests on Node.js 22, 24 and 26, the automated review, and the maintainer's review), and that if ynab-mcp-server helps them, a star on GitHub helps other YNAB users find it. It skips bots and the repository's owner, members and collaborators, never checks out or runs a pull request's code, and its token can write only to issues and pull requests. The pull request template and the bug and feature forms carry the same thank-you and star line.
 - A *Contributors* section near the end of the README thanks each person outside the maintainer who has contributed code, docs or fixes, by GitHub handle with a link to their profile and, where there is one, to their pull requests, and points newcomers to the `good first issue` label.
 
 ## [0.13.1] - 2026-12-15
