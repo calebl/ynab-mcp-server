@@ -21,7 +21,7 @@ Bump the version to the same value in every place that carries it, except the Cl
 - `server.json`: the top-level `version` **and** `packages[0].version`
 - `mcpb/manifest.json`: `version`
 
-Update `CHANGELOG.md`. `src/tests/releaseMetadata.test.ts` fails unless both versions in `server.json`, the extension manifest's version and both Workers' versions match `package.json`, and `npm run pack:mcpb` refuses to build when the manifest's version differs.
+Update `CHANGELOG.md`: move the `## [Unreleased]` entries under a new `## [<version>] - <date>` heading, which *Prepare release* (step 2) copies into the release notes. `src/tests/releaseMetadata.test.ts` fails unless both versions in `server.json`, the extension manifest's version and both Workers' versions match `package.json`, and `npm run pack:mcpb` refuses to build when the manifest's version differs.
 
 Merge to `main`.
 
@@ -32,7 +32,7 @@ This repository has GitHub's *immutable releases* setting on: once a release is 
 1. **Prepare the draft.** Actions → *Prepare release* → *Run workflow*, on `main` (the *ref* input defaults to `main`; it must name a commit on `main`). The workflow:
    - reads the version from `package.json`, and stops if the tag (the bare version, `0.13.0`, no `v` prefix) already exists;
    - runs the tests and builds the bundle with `npm run pack:mcpb`, which refuses to build when `mcpb/manifest.json`'s version differs;
-   - creates a **draft** release for that tag, pointing at that commit, with `ynab-mcp-server-<version>.mcpb` attached and the notes taken from the version's `CHANGELOG.md` section, ending with the star line below. Its run summary gives the bundle's SHA-256.
+   - creates a **draft** release for that tag, pointing at that commit, with `ynab-mcp-server-<version>.mcpb` attached and the notes taken from the version's `CHANGELOG.md` section, ending with the star line below. If `CHANGELOG.md` has no section for the version, the draft gets only the star line and the run shows a warning: write the notes in the draft before publishing. Its run summary gives the bundle's SHA-256.
 
    A draft is visible only to people with push access, and the tag doesn't exist until the release is published. Running the workflow again for the same version while the release is a draft rebuilds the bundle, replaces it and moves the draft to the new commit; it leaves the notes alone.
 2. **Review the draft** under Releases: the tag and target commit, the notes, and the attached `ynab-mcp-server-<version>.mcpb`. The notes should end with this line:
