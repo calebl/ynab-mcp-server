@@ -4,7 +4,7 @@ This page shows how to ask ChatGPT or Gemini about your [YNAB](https://www.ynab.
 budget with **ynab-mcp-server**, an open-source [MCP](https://modelcontextprotocol.io)
 server you run yourself. It also explains when YNAB's own hosted MCP server is
 the better choice. For Claude and other assistants, see
-[How to use YNAB with Claude, ChatGPT or another AI assistant](./ynab-with-ai.md).
+[How to use YNAB with Claude, ChatGPT, Gemini or another AI assistant](./ynab-with-ai.md).
 
 > **Not YNAB's server.** ynab-mcp-server is a community project. It is not
 > affiliated with, endorsed by or supported by YNAB. See the
@@ -20,8 +20,10 @@ is listed at the bottom.
 
 YNAB runs its own hosted MCP server
 ([YNAB's help page](https://support.ynab.com/en_us/mcp-S1wvNaXAMe)). You sign
-in with your YNAB account, and YNAB lists Claude, ChatGPT (including Codex) and
-Gemini (including Antigravity CLI) as supported, with nothing for you to host.
+in with your YNAB account, with nothing for you to host, and
+[YNAB's API documentation](https://api.ynab.com/#mcp-tools) lists Claude (with
+Claude Code), ChatGPT (with Codex) and Gemini (with Antigravity) as the apps it
+supports.
 
 **Pick YNAB's own server if** you want the quickest setup in ChatGPT or Gemini
 on the web or your phone. You sign in with YNAB, there is no token to create
