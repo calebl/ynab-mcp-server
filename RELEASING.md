@@ -2,7 +2,7 @@
 
 A release goes out in four places, in this order:
 
-1. **Claude Desktop extension** — `ynab-mcp-server-<version>.mcpb`, attached to the draft GitHub release by `.github/workflows/prepare-release.yml` before it is published.
+1. **Claude Desktop extension** — `ynab-mcp-server-<version>.mcpb`, attached to the draft GitHub release by a manual run of `.github/workflows/mcpb.yml` before it is published.
 2. **npm** — the `ynab-mcp-server` package, staged by `.github/workflows/publish.yml` when the release is published, and approved by the maintainer.
 3. **MCP Registry** — the entry `io.github.calebl/ynab-mcp-server` at <https://registry.modelcontextprotocol.io>, published by hand with `.github/workflows/publish-mcp-registry.yml` once the npm version is live.
 4. **Claude Code plugin** — `plugins/ynab-mcp-server/`, whose pinned npm version is moved by a small pull request once the npm version is live.
@@ -21,38 +21,36 @@ Bump the version to the same value in every place that carries it, except the Cl
 - `server.json`: the top-level `version` **and** `packages[0].version`
 - `mcpb/manifest.json`: `version`
 
-Update `CHANGELOG.md`: move the `## [Unreleased]` entries under a new `## [<version>] - <date>` heading, which *Prepare release* (step 2) copies into the release notes. `src/tests/releaseMetadata.test.ts` fails unless both versions in `server.json`, the extension manifest's version and both Workers' versions match `package.json`, and `npm run pack:mcpb` refuses to build when the manifest's version differs.
+Update `CHANGELOG.md`. `src/tests/releaseMetadata.test.ts` fails unless both versions in `server.json`, the extension manifest's version and both Workers' versions match `package.json`, and `npm run pack:mcpb` refuses to build when the manifest's version differs.
 
 Merge to `main`.
 
-## 2. Prepare and publish the GitHub release
+## 2. Publish the GitHub release
 
-This repository has GitHub's *immutable releases* setting on: once a release is published, its assets and tag are locked, and GitHub refuses any upload to it (`HTTP 422: Cannot upload assets to an immutable release`), from a workflow or from `gh release upload`. So the `.mcpb` bundle goes on the release while it is still a draft. (0.13.1 was published first, and has no bundle for that reason.)
+The repository has immutable releases turned on: once a release is published, its assets can't change and nothing can be added to it. So the `.mcpb` bundle goes on while the release is still a draft. (0.13.1 was published first, and has no bundle for that reason.)
 
-1. **Prepare the draft.** Actions → *Prepare release* → *Run workflow*, on `main` (the *ref* input defaults to `main`; it takes a branch or a full commit SHA on `main`). The workflow:
-   - reads the version from `package.json`, and stops if the tag (the bare version, `0.13.0`, no `v` prefix) already exists;
-   - runs the tests and builds the bundle with `npm run pack:mcpb`, which refuses to build when `mcpb/manifest.json`'s version differs;
-   - creates a **draft** release for that tag, pointing at that commit, with `ynab-mcp-server-<version>.mcpb` attached and the notes taken from the version's `CHANGELOG.md` section, ending with the star line below. If `CHANGELOG.md` has no section for the version, the draft gets only the star line and the run shows a warning: write the notes in the draft before publishing. Its run summary gives the bundle's SHA-256.
-
-   A draft is visible only to people with push access, and the tag doesn't exist until the release is published. Running the workflow again for the same version while the release is a draft rebuilds the bundle, replaces it and moves the draft to the new commit; it leaves the notes alone.
-2. **Review the draft** under Releases: the tag and target commit, the notes, and the attached `ynab-mcp-server-<version>.mcpb`. The notes should end with this line:
+1. Push the tag, the bare version (`0.13.0`, no `v` prefix), on the merged release commit: `git tag <tag> && git push origin <tag>`. The bundle is built from the tag, so it has to exist before the release is published.
+2. Create the release as a **draft** for that tag (in the web UI, *Save draft*; or `gh release create <tag> --draft --verify-tag --notes-file <file>`). For the notes, copy the version's `CHANGELOG.md` section and end with this line:
 
    > If this server helps you, a star on GitHub helps others find it.
 
-3. **Press *Publish release*.** Publishing creates the tag and starts two workflows:
-   - **Publish** stages the package on npm. It is not public yet: run `npm stage list`, review it, and `npm stage approve` with 2FA.
-   - **Claude Desktop extension** checks that the release carries its bundle, built from the tag's commit (*Prepare release* names that commit in the asset's label), and fails, saying so, if it doesn't. Only on a release that isn't immutable does it still attach a missing bundle, built from the tag.
+3. Attach the bundle: Actions → *Claude Desktop extension* → *Run workflow*, with the tag. It builds the bundle from the tag and uploads it to the draft release as `ynab-mcp-server-<version>.mcpb`. (GitHub doesn't start workflows for draft releases, so this is a manual run.) Or attach it by hand, below.
+4. Check that `ynab-mcp-server-<version>.mcpb` is listed on the draft (`gh release view <tag> --json assets --jq '.assets[].name'`).
+5. Publish the release.
 
-Anyone can then download the bundle from the release and open it in Claude Desktop to install the server, entering their YNAB token in the extension's settings.
+Publishing starts two workflows:
 
-To build the bundle by hand, for example to try it before a release:
+- **Publish** stages the package on npm. It is not public yet: run `npm stage list`, review it, and `npm stage approve` with 2FA.
+- **Claude Desktop extension** checks that the release carries `ynab-mcp-server-<version>.mcpb` and fails if it doesn't. It can't add a missing bundle: the release is immutable by then. Anyone can download the bundle and open it in Claude Desktop to install the server, entering their YNAB token in the extension's settings.
+
+To build and attach the bundle by hand instead, while the release is a draft:
 
 ```bash
+git checkout <tag>
 npm ci
 npm run pack:mcpb                       # -> build/ynab-mcp-server-<version>.mcpb, prints its sha256
+gh release upload <tag> build/ynab-mcp-server-<version>.mcpb --clobber
 ```
-
-To attach a hand-built bundle, do it while the release is still a draft (`gh release upload <tag> build/ynab-mcp-server-<version>.mcpb --clobber`, or drag it into the draft's assets on GitHub). After publishing, an immutable release takes no new asset: the only fix is a new version.
 
 The bundle contains `dist/`, the production `node_modules`, `package.json`, `README.md`, `LICENSE` and the manifest. Its source manifest is `mcpb/manifest.json`; the build fills in the tool list from `src/registry.ts`. Put a square `mcpb/icon.png` (512×512 works well) in place to give the extension an icon. To try a bundle, open it in Claude Desktop (Settings → Extensions, or double-click the file).
 
