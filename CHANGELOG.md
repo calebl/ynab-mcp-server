@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `debugging/getBudgetMonth.js` and `debugging/getCategory.js` now use `planId` in their usage lines and parameters, report month fetch failures as "month" instead of "category", and are documented under [Development](./README.md#development).
+
 ### Added
 
 - `src/tests/dates.test.ts` covers the calendar helpers behind the balance forecast, recurring-charge detection and reconciliation: month ends, leap years, negative month offsets and year boundaries.

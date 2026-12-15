@@ -749,6 +749,14 @@ To try your checkout in an MCP client, build it and point the client at the
 built file instead of `npx`: `"command": "node"` with
 `"args": ["/absolute/path/to/ynab-mcp-server/dist/index.js"]`.
 
+To check raw YNAB API responses directly when a tool's output looks wrong, run
+the standalone scripts in `debugging/` with `YNAB_API_TOKEN` set in your shell:
+`YNAB_API_TOKEN=your-token node debugging/getBudgetMonth.js <planId>` prints the
+current month's active categories, and
+`YNAB_API_TOKEN=your-token node debugging/getCategory.js <planId> <categoryId>`
+prints a single category's details. Redact any category names and amounts before
+pasting their output into an issue.
+
 ### Releasing
 
 Follow [RELEASING.md](./RELEASING.md) for the full, ordered release steps, including the one-time npm Trusted Publisher setup.
