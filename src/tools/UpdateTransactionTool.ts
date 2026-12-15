@@ -11,7 +11,7 @@ import {
 } from "./splits.js";
 
 export const name = "ynab_update_transaction";
-export const description = "Updates an existing transaction. All fields except transactionId are optional - only provide fields you want to change. Pass subtransactions to split an ordinary transaction across categories; YNAB cannot re-split a transaction that is already split.";
+export const description = "Updates an existing transaction. All fields except transactionId are optional - only provide fields you want to change. Pass subtransactions to split an ordinary transaction across categories; YNAB cannot re-split a transaction that is already split, nor change a split's amount, date or category.";
 export const inputSchema = {
   planId: z.string().optional().describe("The plan ID (optional, defaults to YNAB_PLAN_ID; budgetId is a deprecated alias)"),
   budgetId: z.string().optional().describe("Deprecated alias of planId (still accepted)"),
@@ -58,6 +58,15 @@ function mapClearedStatus(cleared: string): ynab.TransactionClearedStatus {
   }
 }
 
+/** The requested changes that YNAB ignores or refuses on an existing split. */
+function splitLockedFields(current: ynab.TransactionDetail, input: UpdateTransactionInput): string[] {
+  const fields: string[] = [];
+  if (input.amount !== undefined && toMilliunits(input.amount) !== current.amount) fields.push("amount");
+  if (input.date !== undefined && input.date !== current.date) fields.push("date");
+  if (input.categoryId !== undefined && input.categoryId !== current.category_id) fields.push("category");
+  return fields;
+}
+
 export async function execute(input: UpdateTransactionInput, api: ynab.API) {
   try {
     const budgetId = resolvePlanId(input);
@@ -76,6 +85,10 @@ export async function execute(input: UpdateTransactionInput, api: ynab.API) {
     }
     if (input.payeeId !== undefined) {
       transactionUpdate.payee_id = input.payeeId;
+    } else if (input.payeeName) {
+      // YNAB resolves payee_name only when payee_id is null; otherwise it keeps
+      // the current payee. The SDK type omits null but passes it through.
+      transactionUpdate.payee_id = null as unknown as string;
     }
     if (input.payeeName !== undefined) {
       transactionUpdate.payee_name = input.payeeName;
@@ -98,20 +111,37 @@ export async function execute(input: UpdateTransactionInput, api: ynab.API) {
     }
 
     let matchedSplitCategories: (string | undefined)[] | undefined;
-    if (input.subtransactions?.length) {
-      if (input.categoryId !== undefined) {
-        throw new Error("Give categories on the subtransactions, not on a split transaction itself");
-      }
+    if (input.subtransactions?.length && input.categoryId !== undefined) {
+      throw new Error("Give categories on the subtransactions, not on a split transaction itself");
+    }
 
+    // Only splitting, or a change YNAB can't make to a split, needs the current
+    // transaction; other updates skip the read.
+    const touchesSplitFields = input.amount !== undefined || input.date !== undefined || input.categoryId !== undefined;
+    const existing = input.subtransactions?.length || touchesSplitFields
+      ? (await api.transactions.getTransactionById(budgetId, input.transactionId)).data.transaction
+      : undefined;
+
+    const isSplit = existing !== undefined && mapSubtransactions(existing.subtransactions) !== undefined;
+    if (input.subtransactions?.length && isSplit) {
       // YNAB ignores subtransactions sent for an existing split, so refuse
       // rather than report a re-split that never happened.
-      const existing = (await api.transactions.getTransactionById(budgetId, input.transactionId)).data.transaction;
-      if (mapSubtransactions(existing.subtransactions)) {
-        throw new Error(
-          "This transaction is already split, and YNAB does not support changing an existing split. Delete and recreate it with the new splits instead."
-        );
-      }
+      throw new Error(
+        "This transaction is already split, and YNAB does not support changing an existing split. Delete and recreate it with the new splits instead."
+      );
+    }
 
+    // YNAB ignores a new amount or date on an existing split and won't change
+    // its category, so refuse rather than report an update that never happened.
+    const locked = isSplit ? splitLockedFields(existing, input) : [];
+    if (locked.length > 0) {
+      throw new Error(
+        `This transaction is split, and YNAB does not change a split's ${locked.join(", ")}. ` +
+          "Delete and recreate it with the new values instead."
+      );
+    }
+
+    if (input.subtransactions?.length && existing) {
       const split = await buildSubtransactions(
         input.subtransactions,
         transactionUpdate.amount ?? existing.amount,

@@ -8,6 +8,7 @@ vi.mock('ynab');
 describe('UpdateTransactionTool', () => {
   let mockApi: {
     transactions: {
+      getTransactionById: Mock;
       updateTransaction: Mock;
     };
   };
@@ -17,6 +18,10 @@ describe('UpdateTransactionTool', () => {
 
     mockApi = {
       transactions: {
+        // An ordinary (unsplit) transaction, read before an amount, date or category change.
+        getTransactionById: vi.fn().mockResolvedValue({
+          data: { transaction: { id: 'txn-1', date: '2024-01-10', amount: -10000, category_id: 'cat-old', subtransactions: [] } },
+        }),
         updateTransaction: vi.fn(),
       },
     };
@@ -71,6 +76,7 @@ describe('UpdateTransactionTool', () => {
           transaction: {
             date: '2024-01-15',
             amount: -25990,
+            payee_id: null,
             payee_name: 'Amazon',
             category_id: 'cat-1',
             memo: 'Updated memo',
@@ -243,6 +249,111 @@ describe('UpdateTransactionTool', () => {
     });
   });
 
+  describe('payee changes', () => {
+    beforeEach(() => {
+      mockApi.transactions.updateTransaction.mockResolvedValue({
+        data: { transaction: { id: 'txn-1', amount: -10000, payee_name: 'Corner Store', subtransactions: [] } },
+      });
+    });
+
+    const sent = () => mockApi.transactions.updateTransaction.mock.calls[0][2].transaction;
+
+    it('clears payee_id when renaming by payee name, so YNAB resolves the new name', async () => {
+      await UpdateTransactionTool.execute({ transactionId: 'txn-1', payeeName: 'Corner Store' }, mockApi as any);
+
+      // YNAB's spec: payee_name is used only when payee_id is null; otherwise the old payee stays.
+      expect(sent()).toEqual({ payee_id: null, payee_name: 'Corner Store' });
+    });
+
+    it('sends a given payeeId as is', async () => {
+      await UpdateTransactionTool.execute({ transactionId: 'txn-1', payeeId: 'payee-2' }, mockApi as any);
+      expect(sent()).toEqual({ payee_id: 'payee-2' });
+    });
+
+    it('keeps a given payeeId alongside a payee name', async () => {
+      await UpdateTransactionTool.execute({ transactionId: 'txn-1', payeeId: 'payee-2', payeeName: 'Corner Store' }, mockApi as any);
+      expect(sent()).toEqual({ payee_id: 'payee-2', payee_name: 'Corner Store' });
+    });
+
+    it('does not clear the payee for an empty payee name', async () => {
+      await UpdateTransactionTool.execute({ transactionId: 'txn-1', payeeName: '' }, mockApi as any);
+      expect(sent()).not.toHaveProperty('payee_id');
+    });
+
+    it('leaves the payee alone when neither is given', async () => {
+      await UpdateTransactionTool.execute({ transactionId: 'txn-1', memo: 'hi' }, mockApi as any);
+      expect(sent()).not.toHaveProperty('payee_id');
+    });
+  });
+
+  describe('changes YNAB ignores on an existing split', () => {
+    const splitTransaction = {
+      id: 'txn-1',
+      date: '2024-01-10',
+      amount: -100000,
+      category_id: 'category-split',
+      subtransactions: [
+        { amount: -60000, category_name: 'Groceries', deleted: false },
+        { amount: -40000, category_name: 'Dining Out', deleted: false },
+      ],
+    };
+
+    beforeEach(() => {
+      mockApi.transactions.getTransactionById.mockResolvedValue({ data: { transaction: splitTransaction } });
+      mockApi.transactions.updateTransaction.mockResolvedValue({ data: { transaction: splitTransaction } });
+    });
+
+    const update = async (fields: Record<string, unknown>) =>
+      JSON.parse((await UpdateTransactionTool.execute({ transactionId: 'txn-1', ...fields } as any, mockApi as any)).content[0].text);
+
+    // YNAB's spec: a split's date and amount "cannot be changed and if a different
+    // value is supplied it will be ignored", and its category_id "cannot be changed".
+    it.each([
+      [{ amount: -120 }, 'amount'],
+      [{ date: '2024-02-01' }, 'date'],
+      [{ categoryId: 'category-groceries' }, 'category'],
+    ])('refuses %o without writing', async (fields, field) => {
+      const response = await update(fields);
+
+      expect(response.success).toBe(false);
+      expect(response.error).toContain(`does not change a split's ${field}`);
+      expect(mockApi.transactions.updateTransaction).not.toHaveBeenCalled();
+    });
+
+    it('names every field it refuses', async () => {
+      const response = await update({ amount: -120, date: '2024-02-01', memo: 'hi' });
+
+      expect(response.error).toContain("split's amount, date.");
+      expect(mockApi.transactions.updateTransaction).not.toHaveBeenCalled();
+    });
+
+    it('allows an unchanged amount and date alongside another edit', async () => {
+      const response = await update({ amount: -100, date: '2024-01-10', memo: 'hi' });
+
+      expect(response.success).toBe(true);
+      expect(mockApi.transactions.updateTransaction).toHaveBeenCalled();
+    });
+
+    it('still lets a memo, payee or flag change through without reading the transaction', async () => {
+      const response = await update({ memo: 'hi', payeeName: 'Costco', flagColor: 'red' });
+
+      expect(response.success).toBe(true);
+      expect(mockApi.transactions.getTransactionById).not.toHaveBeenCalled();
+    });
+
+    it('lets an ordinary transaction change its amount, date and category', async () => {
+      mockApi.transactions.getTransactionById.mockResolvedValue({
+        data: { transaction: { id: 'txn-1', date: '2024-01-10', amount: -10000, category_id: 'cat-old', subtransactions: [] } },
+      });
+
+      const response = await update({ amount: -120, date: '2024-02-01', categoryId: 'category-groceries' });
+
+      expect(response.success).toBe(true);
+      expect(mockApi.transactions.updateTransaction.mock.calls[0][2].transaction)
+        .toEqual({ amount: -120000, date: '2024-02-01', category_id: 'category-groceries' });
+    });
+  });
+
   describe('split transactions', () => {
     let api: any;
 
@@ -340,6 +451,31 @@ describe('UpdateTransactionTool', () => {
 
       expect(response.success).toBe(false);
       expect(response.error).toContain('already split');
+      expect(api.transactions.updateTransaction).not.toHaveBeenCalled();
+    });
+
+    it('refuses a credit card payment category on a split line', async () => {
+      api.categories.getCategories.mockResolvedValue({
+        data: {
+          category_groups: [
+            {
+              name: 'Everyday', deleted: false, hidden: false,
+              categories: [{ id: 'category-groceries', name: 'Groceries', deleted: false, hidden: false }],
+            },
+            {
+              name: 'Credit Card Payments', deleted: false, hidden: false,
+              categories: [{ id: 'category-visa', name: 'Visa Signature', deleted: false, hidden: false }],
+            },
+          ],
+        },
+      });
+
+      const response = await update({
+        subtransactions: [{ amount: -60, category_name: 'groceries' }, { amount: -40, category_name: 'visa' }],
+      });
+
+      expect(response.success).toBe(false);
+      expect(response.error).toContain('credit card payment category');
       expect(api.transactions.updateTransaction).not.toHaveBeenCalled();
     });
 

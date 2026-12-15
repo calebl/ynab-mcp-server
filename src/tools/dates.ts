@@ -3,6 +3,14 @@
  * the server's time zone never shifts a date.
  */
 
+/**
+ * The since_date that reaches a plan's whole history. YNAB's spec says its
+ * plan, account, category and payee transaction lists treat a missing
+ * since_date as one year ago, so a call that means "all transactions" has to
+ * pass an early date explicitly.
+ */
+export const ALL_HISTORY_SINCE_DATE = "1970-01-01";
+
 /** Today's date in UTC. */
 export function todayUtc(): string {
   return new Date().toISOString().slice(0, 10);

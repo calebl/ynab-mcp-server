@@ -292,7 +292,7 @@ describe('BulkUpdateTransactionsTool', () => {
       ]);
 
       expect(mockApi.transactions.getTransactions).toHaveBeenCalledTimes(1);
-      expect(mockApi.transactions.getTransactions).toHaveBeenCalledWith('test-budget-id');
+      expect(mockApi.transactions.getTransactions).toHaveBeenCalledWith('test-budget-id', '1970-01-01');
       expect(mockApi.transactions.getTransactionById).not.toHaveBeenCalled();
     });
 

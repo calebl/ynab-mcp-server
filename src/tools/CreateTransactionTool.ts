@@ -5,7 +5,9 @@ import { getErrorMessage } from "./errorUtils.js";
 import { toMilliunits } from "./money.js";
 import { resolveName } from "./match.js";
 import {
+  assertTransactionCategory,
   buildSubtransactions,
+  isCreditCardPaymentCategory,
   loadCategories,
   subtransactionsSchema,
   type SubtransactionData,
@@ -78,17 +80,44 @@ async function resolveAccountId(
   return { id: match.id, matchedName: match.name };
 }
 
-/** Resolves categoryName to an id. A category is optional, so absence is fine. */
+type CategoryRef = Pick<ynab.Category, "name" | "category_group_name">;
+
+/**
+ * Resolves categoryName to an id. A category is optional, so absence is fine.
+ * Either way the category's group comes back, so a credit card payment category
+ * can be told apart: YNAB would drop it.
+ */
 async function resolveCategoryId(
   input: CreateTransactionInput,
   budgetId: string,
   api: ynab.API
-): Promise<{ id?: string; matchedName?: string }> {
-  if (input.categoryId) return { id: input.categoryId };
+): Promise<{ id?: string; matchedName?: string; category?: CategoryRef }> {
+  if (input.categoryId) {
+    // An id skips name matching, but still needs its group to rule out a credit
+    // card payment category; hidden groups count, since an id can name one.
+    const groups = (await api.categories.getCategories(budgetId)).data.category_groups;
+    for (const group of groups) {
+      const category = group.categories.find((candidate) => candidate.id === input.categoryId);
+      if (category) return { id: input.categoryId, category: { name: category.name, category_group_name: group.name } };
+    }
+    return { id: input.categoryId };
+  }
   if (!input.categoryName) return {};
 
   const match = resolveName(input.categoryName, await loadCategories(budgetId, api), "category");
-  return { id: match.id, matchedName: match.name };
+  return { id: match.id, matchedName: match.name, category: match };
+}
+
+/**
+ * Whether the payee is an account's transfer payee. YNAB uses payeeName only
+ * when payeeId is absent, and payee names are unique ignoring case.
+ */
+async function isTransferPayee(input: CreateTransactionInput, budgetId: string, api: ynab.API): Promise<boolean> {
+  const payees = (await api.payees.getPayees(budgetId)).data.payees.filter((payee) => !payee.deleted);
+  const payee = input.payeeId
+    ? payees.find((candidate) => candidate.id === input.payeeId)
+    : payees.find((candidate) => candidate.name.trim().toLowerCase() === input.payeeName!.trim().toLowerCase());
+  return Boolean(payee?.transfer_account_id);
 }
 
 export async function execute(input: CreateTransactionInput, api: ynab.API) {
@@ -105,7 +134,19 @@ export async function execute(input: CreateTransactionInput, api: ynab.API) {
     }
 
     const account = await resolveAccountId(input, budgetId, api);
-    const category = await resolveCategoryId(input, budgetId, api);
+    let category = await resolveCategoryId(input, budgetId, api);
+
+    // A credit card payment category is refused, since YNAB's spec says it is
+    // "ignored if supplied" and the transaction would be saved uncategorized.
+    // On a transfer, though, the transfer is the card payment and nothing is
+    // lost, and YNAB took such transfers before: the category is left off and
+    // the transfer goes through.
+    let categoryLeftOff: string | undefined;
+    if (category.category && isCreditCardPaymentCategory(category.category)) {
+      if (!(await isTransferPayee(input, budgetId, api))) assertTransactionCategory(category.category);
+      categoryLeftOff = category.category.name;
+      category = {};
+    }
 
     const milliunitAmount = toMilliunits(input.amount);
     const split = isSplit
@@ -146,6 +187,9 @@ export async function execute(input: CreateTransactionInput, api: ynab.API) {
         matchedAccount: account.matchedName,
         matchedCategory: category.matchedName,
         matchedSplitCategories: split?.matchedCategories,
+        ...(categoryLeftOff && {
+          note: `"${categoryLeftOff}" is a credit card payment category, which YNAB ignores on a transaction, so it was left off. The transfer itself moves the money for the card.`,
+        }),
         message: "Transaction created successfully",
       }, null, 2) }]
     };
