@@ -7,10 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- The auto-budget service's run record now says when a notification failed to send, or was sent but not recorded as sent (so the next run may send it again). Before, a failure of the "cannot see its plan" alert was dropped without a trace, and a sent alert whose record failed was reported as a failed send. Reported by @masboyalexandria in #167.
-
 ### Changed
 
 - The release steps now live only in [RELEASING.md](./RELEASING.md), including the one-time npm Trusted Publisher setup; the README's *Releasing* subsection links there instead of repeating them.
@@ -36,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ynab_update_transaction` with `payeeName` and no `payeeId` now sends `payee_id: null`, which YNAB's API spec says it needs before it uses the name; before, the rename could leave the old payee in place. On a split transaction it refuses a new amount, date or category, which YNAB ignores or won't change, instead of reporting an update that changed nothing; a memo, payee, flag, cleared or approved change still goes through. Ported from [@issmirnov](https://github.com/issmirnov)'s fork.
 - Transactions more than a year old are found again. Since YNAB's API began treating a missing `since_date` as one year ago on its plan, account, category and payee transaction lists, `ynab_get_transactions` without `sinceDate` silently left out older transactions (its searches and totals too), `ynab_bulk_update_transactions` refused a category change on an older transaction as "not found", `ynab_suggest_categories` and the Worker's calendar reminder missed older unapproved or uncategorized transactions, and so did the Worker's auto-budget service on its first sync. Each now asks for the whole history explicitly, as `ynab_reconcile_account` already did; so do the auto-budget service's later syncs, so an older transaction that is approved or categorized in YNAB is updated there too, and a plan `month` read, where YNAB's spec doesn't state the default but naming the whole history costs nothing. An auto-budget service whose first sync ran, or started, on an earlier version reads every unapproved or uncategorized transaction once more, beside its next sync, so one older than a year that it missed is found too. Ported from [@issmirnov's fork](https://github.com/issmirnov/ynab-mcp-server), which found and fixed the same problem.
 - `ynab_apply_category_suggestions` now rejects YNAB balance-adjustment transactions (`balance_adjustment`) and transfers identified only through the payee (`transfer`), matching `ynab_suggest_categories`. If the plan's payees can't be loaded, it writes nothing and answers `success: false`.
+- The auto-budget service's run record now says when a notification failed to send, or was sent but not recorded as sent (so the next run may send it again). Before, a failure of the "cannot see its plan" alert was dropped without a trace, and a sent alert whose record failed was reported as a failed send. Reported by @masboyalexandria in #167.
 
 ### Added
 - An [FAQ](./docs/faq.md): affiliation, how this differs from YNAB's own server, where the token is kept, what data leaves your computer, read-only mode, sample mode, which apps work, local models, prompt injection, cost, and how to report a bug or contribute. The README's Quick start links to it.
