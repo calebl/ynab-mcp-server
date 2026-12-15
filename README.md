@@ -4,6 +4,8 @@
 
 **Read-only by default.** It can't change your budget unless you set `YNAB_READ_ONLY=false`: until then, the 15 tools that write to YNAB aren't offered to the assistant at all.
 
+**Your token stays where you put it.** Your YNAB token is kept in your app's MCP config or environment, the Claude Code plugin's or Desktop extension's settings, or a secret on your own Cloudflare Worker. The server sends it only to YNAB's API (`api.ynab.com`) and no tool returns it, so the model never sees it ([FAQ](./docs/faq.md#where-is-my-ynab-token-kept-and-what-can-it-do)).
+
 **Using YNAB with ChatGPT, Claude or Gemini?** [How to use YNAB with Claude, ChatGPT or another AI assistant](./docs/ynab-with-ai.md) shows how to connect each app, and when YNAB's own hosted server is the simpler pick. This one is an independent, open-source MCP server that you run yourself, not YNAB's official server ([notice](#not-affiliated-with-ynab)).
 
 No YNAB account? Try it on a made-up budget: `npx -y ynab-mcp-server --sample` ([how](#try-it-with-sample-data-no-ynab-account)).
