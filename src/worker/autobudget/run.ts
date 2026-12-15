@@ -328,31 +328,45 @@ export async function runAutobudget(env: WorkerEnv, options: RunOptions = {}): P
         if (explanation) {
           outcome = "plan_not_visible";
           message = explanation;
-          await alertOnce(store, planNotVisibleAlert(planId, explanation), notify, now);
+          notifier = await alertOnce(store, planNotVisibleAlert(planId, explanation), notify, now) ?? notifier;
         }
       } else if (error instanceof YnabRequestError && error.status === 429) {
         outcome = "rate_limited";
       }
       await store.finishRun(runId, now, outcome, message, reader.calls, { notifier });
-      return { ran: true, outcome, error: message, mode: "shadow", calls: reader.calls };
+      return { ran: true, outcome, error: message, mode: "shadow", calls: reader.calls, notifier };
     }
   } finally {
     await store.releaseLease(runId);
   }
 }
 
+/**
+ * Sends `alert` unless it already went out this period, then records it.
+ * Sends first: if recording fails, the next run sends it again, which beats
+ * missing it. Returns the outcome for the run's `notifier` field, or null
+ * when the alert was already sent.
+ */
 async function alertOnce(
   store: Store,
   alert: ImmediateAlert,
   notify: (notification: { title: string; message: string }) => Promise<string>,
   now: Date,
-): Promise<void> {
+): Promise<string | null> {
+  let result: string;
   try {
-    if ((await store.sentAlerts()).has(alertKey(alert))) return;
-    if (await notify(alert) === "sent") await store.markAlertsSent([alert], now);
-  } catch {
-    // The run record already carries the explanation.
+    if ((await store.sentAlerts()).has(alertKey(alert))) return null;
+    result = await notify(alert);
+  } catch (error) {
+    return `failed: ${getErrorMessage(error)}`;
   }
+  if (result !== "sent") return result;
+  try {
+    await store.markAlertsSent([alert], now);
+  } catch (error) {
+    return `sent but not recorded: ${getErrorMessage(error)}`;
+  }
+  return "sent";
 }
 
 interface DryRunCommon {

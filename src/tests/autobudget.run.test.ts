@@ -278,6 +278,43 @@ describe("runAutobudget", () => {
     expect((await status(env, NIGHT)).lastRun).toMatchObject({ outcome: "plan_not_visible" });
   });
 
+  it("records a failed plan-not-visible alert and retries it on the next run", async () => {
+    const db = createTestD1();
+    const apis = scenario();
+    const env = makeEnv(db, { YNAB_PLAN_ID: "22222222-2222-4222-8222-222222222222" });
+
+    apis.state.pushoverStatus = 500;
+    const failing = await runAutobudget(env, { fetch: apis.fetch, now: NIGHT });
+    expect(failing).toMatchObject({ outcome: "plan_not_visible", notifier: "failed: Pushover returned HTTP 500" });
+    const { summary } = db.sqlite.prepare("SELECT summary FROM run ORDER BY started_at DESC").get() as { summary: string };
+    expect(JSON.parse(summary)).toEqual({ notifier: "failed: Pushover returned HTTP 500" });
+
+    apis.state.pushoverStatus = 200;
+    const retried = await runAutobudget(env, { fetch: apis.fetch, now: NIGHT });
+    expect(retried).toMatchObject({ outcome: "plan_not_visible", notifier: "sent" });
+    expect(pushes(apis.requests)).toHaveLength(2);
+  });
+
+  it("records a plan-not-visible alert that was sent but could not be recorded", async () => {
+    const db = createTestD1();
+    const apis = scenario();
+    const { binding, failNextBatch } = controllableBatchFailure(db);
+    const env = makeEnv(binding, { YNAB_PLAN_ID: "22222222-2222-4222-8222-222222222222" });
+    const failRecordAfterPush = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await apis.fetch(input, init);
+      if (new URL(String(input)).hostname === "api.pushover.net") failNextBatch();
+      return response;
+    }) as typeof fetch;
+
+    const outcome = await runAutobudget(env, { fetch: failRecordAfterPush, now: NIGHT });
+    expect(outcome).toMatchObject({
+      outcome: "plan_not_visible",
+      notifier: "sent but not recorded: injected D1 persistence failure",
+    });
+    expect(pushes(apis.requests)).toHaveLength(1);
+    expect(db.sqlite.prepare("SELECT COUNT(*) AS n FROM alert").get()).toEqual({ n: 0 });
+  });
+
   it("clears plan visibility recovery before transaction persistence", async () => {
     const db = createTestD1();
     const apis = scenario();
