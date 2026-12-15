@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { runAutobudget, status } from "../worker/autobudget/run.js";
+import { Store } from "../worker/autobudget/store.js";
 import type { WorkerEnv } from "../worker/env.js";
 import { createTestD1 } from "./stubs/d1.js";
 import { category, fakeApis, groups, month, PLAN_ID, type RecordedRequest } from "./stubs/ynab-api.js";
@@ -11,6 +12,7 @@ import { category, fakeApis, groups, month, PLAN_ID, type RecordedRequest } from
  */
 
 const NIGHT = new Date("2026-10-18T03:00:00Z");
+const DIGEST_TIME = new Date("2026-10-18T08:05:00Z");
 const hoursLater = (hours: number) => new Date(NIGHT.getTime() + hours * 3_600_000);
 const HIDDEN_PLAN = "22222222-2222-4222-8222-222222222222";
 
@@ -41,6 +43,7 @@ function makeEnv(db: D1Database, overrides: Partial<WorkerEnv> = {}): WorkerEnv 
 }
 
 const pushes = (requests: RecordedRequest[]) => requests.filter((r) => r.url.startsWith("https://api.pushover.net/"));
+const pushParams = (request: RecordedRequest) => new URLSearchParams(request.body ?? "");
 
 /** Fails the next batch that records sent alerts, and lets every other write through. */
 function failingAlertRecord(db: D1Database): { binding: D1Database; failNext: () => void } {
@@ -54,6 +57,42 @@ function failingAlertRecord(db: D1Database): { binding: D1Database; failNext: ()
             throw new Error("injected alert record failure");
           }
           return target.batch(statements);
+        };
+      }
+      const value = Reflect.get(target, property);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  return { binding, failNext: () => { fail = true; } };
+}
+
+/** Fails the next write of the day's digest marker, and lets every other write through. */
+function failingDigestRecord(db: D1Database): { binding: D1Database; failNext: () => void } {
+  let fail = false;
+  const binding = new Proxy(db, {
+    get(target, property) {
+      if (property === "prepare") {
+        return (sql: string) => {
+          const statement = target.prepare(sql);
+          if (!sql.startsWith("INSERT INTO state")) return statement;
+          return new Proxy(statement, {
+            get(inner, key) {
+              if (key !== "bind") return Reflect.get(inner, key);
+              return (...params: unknown[]) => {
+                const bound = inner.bind(...params);
+                if (!(fail && params[1] === "last_digest")) return bound;
+                return new Proxy(bound, {
+                  get(boundTarget, boundKey) {
+                    if (boundKey !== "run") return Reflect.get(boundTarget, boundKey);
+                    return async () => {
+                      fail = false;
+                      throw new Error("injected digest record failure");
+                    };
+                  },
+                });
+              };
+            },
+          });
         };
       }
       const value = Reflect.get(target, property);
@@ -105,6 +144,25 @@ describe("alert delivery in the run record", () => {
     expect(await runAutobudget(env, { fetch: apis.fetch, now: NIGHT })).toMatchObject({ outcome: "plan_not_visible" });
     expect(pushes(apis.requests)).toEqual([]);
     expect(await lastNotifier(env)).toBe("not_configured");
+  });
+
+  it("says when the daily digest went out but was not recorded, and sends it again", async () => {
+    const apis = scenario();
+    const db = createTestD1();
+    const failure = failingDigestRecord(db);
+    const env = makeEnv(failure.binding);
+    const digests = () => pushes(apis.requests).filter((r) => pushParams(r).get("title")?.startsWith("Budget digest"));
+
+    failure.failNext();
+    const first = await runAutobudget(env, { fetch: apis.fetch, now: DIGEST_TIME });
+    expect(first).toMatchObject({ outcome: "ok", digest: "sent, not recorded: injected digest record failure" });
+    expect(digests()).toHaveLength(1);
+    expect(await new Store(db, PLAN_ID).getState("last_digest")).toBeNull();
+
+    const later = new Date(DIGEST_TIME.getTime() + 3_600_000);
+    expect(await runAutobudget(env, { fetch: apis.fetch, now: later })).toMatchObject({ digest: "sent" });
+    expect(digests()).toHaveLength(2);
+    expect(await new Store(db, PLAN_ID).getState("last_digest")).toBe("2026-10-18");
   });
 
   it("tells a sent but unrecorded immediate alert apart from a failed send", async () => {
