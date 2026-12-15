@@ -5,6 +5,7 @@ import * as ynab from "ynab";
 import { createHttpServer, isLoopbackAddress } from "./httpServer.js";
 import { isReadOnly } from "./registry.js";
 import { isSampleMode, TOKEN_HOW_TO } from "./sample/notice.js";
+import { showStarLine, STAR_LINE } from "./starLine.js";
 
 const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
 
@@ -57,6 +58,9 @@ server.listen(port, host, () => {
         "Anyone who can reach this port can change your YNAB plan. Keep it on a private network " +
         "or behind an authenticating proxy, or unset YNAB_READ_ONLY to serve read-only."
     );
+  } else if (showStarLine()) {
+    // Once per start, on stderr; left out after the warning above, so the warning stands alone.
+    console.error(STAR_LINE);
   }
 });
 
