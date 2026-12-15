@@ -54,8 +54,7 @@ connect. There is no token to create and nothing to host. Follow
 
 YNAB's server also does things this one doesn't. Its tool list can hide
 categories, which YNAB's public API doesn't allow, so this server can't, and
-it can snooze targets and offer guides YNAB wrote for tasks such as a monthly
-review. You can connect both at once.
+it can snooze targets. You can connect both at once.
 
 | | YNAB's own server | ynab-mcp-server (this repository) |
 | --- | --- | --- |

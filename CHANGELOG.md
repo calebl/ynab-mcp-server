@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Claude Desktop extension's one-line description says what it is for, beside YNAB's own server: balance forecasts, recurring charges and a year in review, read-only by default. It said "Read and manage your YNAB plan", which left out that it starts read-only.
 - The bug report form's version placeholder is 0.13.1.
 - The README says near the top where your YNAB token is kept (your app's MCP config or environment, the plugin's or extension's settings, or your own Worker's secret) and that the server sends it only to YNAB's API and never shows it to the model, with a link to the FAQ's answer.
+- The FAQ and *YNAB with Claude, ChatGPT, Gemini or another AI assistant* no longer say that YNAB's own MCP server offers guides for tasks such as a monthly review: YNAB's API documentation and its help page on the server, read on 15 December 2026, list no such guides. What they say it can do beyond this server (hiding categories, snoozing targets, editing category groups) stays.
 
 ## [0.13.1] - 2026-12-15
 
