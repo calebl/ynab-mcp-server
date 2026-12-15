@@ -1,4 +1,5 @@
-<!-- Thanks for contributing! See CONTRIBUTING.md. Never paste a YNAB token here. -->
+<!-- Thanks for contributing! See CONTRIBUTING.md. Never paste a YNAB token here.
+     If ynab-mcp-server helps you, a star on GitHub helps other YNAB users find it. -->
 
 ## What and why
 

@@ -1,0 +1,86 @@
+name: Welcome
+
+# Posts one short comment on a person's first issue, and on their first pull
+# request, in this repository: thanks, what happens next, and a line on stars.
+# It skips bots and the repository's owner, members and collaborators.
+#
+# pull_request_target runs this file as it is on main, with a token that can
+# comment on pull requests from forks. It never checks out or runs the pull
+# request's code: there is no checkout step, and the script reads only the
+# event's own fields and the repository's issue list.
+
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  welcome:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    if: >-
+      (github.event.issue.user.type || github.event.pull_request.user.type) != 'Bot' &&
+      !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'),
+      github.event.issue.author_association || github.event.pull_request.author_association)
+    steps:
+      - name: Welcome a first issue or pull request
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const isPr = context.eventName === "pull_request_target";
+            const item = isPr ? context.payload.pull_request : context.payload.issue;
+            const login = item.user.login;
+            if (item.user.type === "Bot" || login.endsWith("[bot]")) {
+              core.info(`${login} is a bot; no welcome.`);
+              return;
+            }
+
+            // The issue list holds pull requests too; count only the same kind,
+            // and only ones opened before this one, so two opened close together
+            // still welcome the first.
+            const { owner, repo } = context.repo;
+            for await (const page of github.paginate.iterator(github.rest.issues.listForRepo, {
+              owner,
+              repo,
+              creator: login,
+              state: "all",
+              per_page: 100,
+            })) {
+              const earlier = page.data.find(
+                (other) => other.number < item.number && Boolean(other.pull_request) === isPr,
+              );
+              if (earlier) {
+                core.info(`${login} opened #${earlier.number} before; no welcome.`);
+                return;
+              }
+            }
+
+            const contributing = `https://github.com/${owner}/${repo}/blob/main/CONTRIBUTING.md`;
+            const star = "If ynab-mcp-server helps you, a star on GitHub helps other YNAB users find it.";
+            const body = isPr
+              ? [
+                  `Thanks for your first pull request here, @${login}, and welcome!`,
+                  "",
+                  "What happens next: the tests and the typecheck run on Node.js 22, 24 and 26, " +
+                    "and an automated code review (Greptile) comments once the pull request is out of draft. " +
+                    "Its review conversations need to be resolved before a merge, and the maintainer reviews the change. " +
+                    `[CONTRIBUTING.md](${contributing}) has the checklist.`,
+                  "",
+                  star,
+                ].join("\n")
+              : [
+                  `Thanks for opening your first issue here, @${login}!`,
+                  "",
+                  "The maintainer will reply here. If you'd like to send the fix yourself, say so: " +
+                    `[CONTRIBUTING.md](${contributing}) says what a pull request needs. ` +
+                    "Please never paste a YNAB token in an issue or a log.",
+                  "",
+                  star,
+                ].join("\n");
+
+            await github.rest.issues.createComment({ owner, repo, issue_number: item.number, body });
