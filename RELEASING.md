@@ -27,18 +27,26 @@ Merge to `main`.
 
 ## 2. Publish the GitHub release
 
-Create a GitHub release tagged with the bare version (`0.13.0`, no `v` prefix). For the notes, copy the version's `CHANGELOG.md` section and end with this line:
+The repository has immutable releases turned on: once a release is published, its assets can't change and nothing can be added to it. So the `.mcpb` bundle goes on while the release is still a draft.
 
-> If this server helps you, a star on GitHub helps others find it.
+1. Push the tag, the bare version (`0.13.0`, no `v` prefix), on the merged release commit: `git tag <tag> && git push origin <tag>`. The bundle is built from the tag, so it has to exist before the release is published.
+2. Create the release as a **draft** for that tag (in the web UI, *Save draft*; or `gh release create <tag> --draft --verify-tag --notes-file <file>`). For the notes, copy the version's `CHANGELOG.md` section and end with this line:
 
-Publishing the release starts two workflows:
+   > If this server helps you, a star on GitHub helps others find it.
+
+3. Attach the bundle: Actions → *Claude Desktop extension* → *Run workflow*, with the tag. It builds the bundle from the tag and uploads it to the draft release as `ynab-mcp-server-<version>.mcpb`. (GitHub doesn't start workflows for draft releases, so this is a manual run.) Or attach it by hand, below.
+4. Check that `ynab-mcp-server-<version>.mcpb` is listed on the draft (`gh release view <tag> --json assets --jq '.assets[].name'`).
+5. Publish the release.
+
+Publishing starts two workflows:
 
 - **Publish** stages the package on npm. It is not public yet: run `npm stage list`, review it, and `npm stage approve` with 2FA.
-- **Claude Desktop extension** builds the `.mcpb` bundle from the tag and uploads it to the release as `ynab-mcp-server-<version>.mcpb`. Anyone can then download it and open it in Claude Desktop to install the server, entering their YNAB token in the extension's settings.
+- **Claude Desktop extension** checks that the release carries `ynab-mcp-server-<version>.mcpb` and fails if it doesn't. It can't add a missing bundle: the release is immutable by then. Anyone can download the bundle and open it in Claude Desktop to install the server, entering their YNAB token in the extension's settings.
 
-To build or attach the bundle by hand instead:
+To build and attach the bundle by hand instead, while the release is a draft:
 
 ```bash
+git checkout <tag>
 npm ci
 npm run pack:mcpb                       # -> build/ynab-mcp-server-<version>.mcpb, prints its sha256
 gh release upload <tag> build/ynab-mcp-server-<version>.mcpb --clobber
