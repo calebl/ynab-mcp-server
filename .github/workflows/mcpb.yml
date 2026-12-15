@@ -1,8 +1,11 @@
 name: Claude Desktop extension
 
 # Builds the .mcpb bundle on every pull request, so a change that breaks packing
-# shows up before merge. When a release is published, the bundle is also
-# attached to that release (see RELEASING.md). Nothing else is published here.
+# shows up before merge. The release's own bundle is attached while the release
+# is still a draft, by prepare-release.yml (see RELEASING.md): immutable releases
+# refuse new assets once published. When a release is published, the job below
+# checks that its bundle is there; only on a release that is not immutable does
+# it still attach a missing one. Nothing else is published here.
 
 on:
   pull_request:
@@ -46,20 +49,42 @@ jobs:
           path: build/*.mcpb
           if-no-files-found: error
 
-  attach-to-release:
+  check-release-bundle:
     if: github.event_name == 'release'
     needs: build
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write # only used to attach a missing bundle to a mutable release
     steps:
       - name: Download the bundle
         uses: actions/download-artifact@v4
         with:
           name: mcpb
 
-      - name: Attach it to the release
+      - name: Check the release carries its bundle
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" ./*.mcpb --repo "$GITHUB_REPOSITORY" --clobber
+        run: |
+          set -euo pipefail
+          file="ynab-mcp-server-${TAG#v}.mcpb"
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")
+          if jq -e --arg f "$file" 'any(.assets[]; .name == $f)' <<<"$release" >/dev/null; then
+            # prepare-release.yml labels the asset with the commit it was built from.
+            label=$(jq -r --arg f "$file" '.assets[] | select(.name == $f) | .label // ""' <<<"$release")
+            if [[ "$label" == *"($GITHUB_SHA)"* ]]; then
+              echo "Release $TAG carries $file, built from the tag's commit $GITHUB_SHA."
+            elif [[ "$label" =~ \(([0-9a-f]{40})\) ]]; then
+              echo "::error title=Bundle from another commit::Release $TAG's $file was built from ${BASH_REMATCH[1]}, but the tag points at $GITHUB_SHA, so the bundle and the npm package may differ."
+              exit 1
+            else
+              echo "::warning title=Bundle commit unknown::Release $TAG carries $file, but its label names no commit (attached by hand?), so this check can't tell which commit it was built from."
+            fi
+            exit 0
+          fi
+          if [ "$(jq -r '.immutable // false' <<<"$release")" = "true" ]; then
+            echo "::error title=Release $TAG has no bundle::Release $TAG is immutable and has no $file, and an immutable release takes no new asset. Claude Desktop users can't get this version's bundle from the release. Next time, run the Prepare release workflow before publishing (RELEASING.md, step 2)."
+            exit 1
+          fi
+          echo "Release $TAG is not immutable and has no $file; attaching the bundle built from the tag."
+          gh release upload "$TAG" "./$file" --repo "$GITHUB_REPOSITORY"
