@@ -142,9 +142,21 @@ export async function upsertEvent(
   throw new Error(`Calendar insert failed (${created.status}): ${await created.text()}`);
 }
 
-/** Parses the service account JSON held in a Worker secret. */
+/**
+ * Parses the service account JSON held in a Worker secret. Its errors name the
+ * setting but never quote it: JSON.parse's own message can repeat part of the
+ * input, which here is a private key, and the message ends up in the logs.
+ */
 export function parseServiceAccountKey(json: string): ServiceAccountKey {
-  const key = JSON.parse(json) as Partial<ServiceAccountKey>;
+  let key: Partial<ServiceAccountKey> | null;
+  try {
+    key = JSON.parse(json) as Partial<ServiceAccountKey> | null;
+  } catch {
+    throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON is not valid JSON");
+  }
+  if (typeof key !== "object" || key === null || Array.isArray(key)) {
+    throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON is not a JSON object");
+  }
   if (!key.client_email || !key.private_key) {
     throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON is missing client_email or private_key");
   }

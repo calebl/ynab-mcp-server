@@ -58,7 +58,10 @@ export default {
         const purged = await provider.purgeExpiredData(env as any);
         console.log("oauth purge:", JSON.stringify(purged));
       }
-    })());
+    })()
+      // A failed reminder is logged, like the auto-budget run below, instead of
+      // left as an unhandled rejection; the message names a bad setting, never its value.
+      .catch((error) => console.error("nag failed:", getErrorMessage(error))));
 
     ctx.waitUntil(runAutobudget(env)
       // The outcome carries counts and the run's own error text, never amounts or payees.
