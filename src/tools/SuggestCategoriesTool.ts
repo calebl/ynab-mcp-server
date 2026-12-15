@@ -5,6 +5,7 @@ import * as ynab from "ynab";
 import { getErrorMessage } from "./errorUtils.js";
 import { DEFAULT_DECIMAL_DIGITS, getDecimalDigits, toDollars } from "./money.js";
 import { type PriorRanking, trainPersonalPrior } from "./personalPrior.js";
+import { BALANCE_ADJUSTMENT_PAYEE_NAMES } from "./spending.js";
 
 export const name = "ynab_suggest_categories";
 export const description = "Previews category suggestions for unapproved, uncategorized ordinary outflows. Approved, reconciled, transfer, split, inflow, categorized, and YNAB balance-adjustment rows are ineligible. Rows are routed in order: exact-payee history, then a personal prior learned from the plan's own categorized outflows, then TypeSafe Jev for what is left. Only history and the personal prior mark rows suggested; model answers are a ranked shortlist for review. Similar-name history only informs Jev. Never writes to YNAB.";
@@ -179,12 +180,8 @@ const EXCLUDED_CATEGORY_IDS = new Set([
   "deferred income subcategory",
 ]);
 
-// YNAB creates these system payees, which the API exposes only by name.
-export const BALANCE_ADJUSTMENT_PAYEE_NAMES = new Set([
-  "Starting Balance",
-  "Manual Balance Adjustment",
-  "Reconciliation Balance Adjustment",
-]);
+// YNAB's system payees for balance entries; the list lives with the spending helpers.
+export { BALANCE_ADJUSTMENT_PAYEE_NAMES };
 
 /** Selects only categories YNAB accepts on an ordinary categorized transaction. */
 export function getEligibleCategories(

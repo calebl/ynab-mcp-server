@@ -26,6 +26,16 @@ export const UNCATEGORIZED = "Uncategorized";
 const UNKNOWN_PAYEE = "Unknown payee";
 
 /**
+ * YNAB's built-in payees for its own balance entries and corrections, which the
+ * API exposes only by name. Their transactions are neither spending nor income.
+ */
+export const BALANCE_ADJUSTMENT_PAYEE_NAMES: ReadonlySet<string> = new Set([
+  "Starting Balance",
+  "Manual Balance Adjustment",
+  "Reconciliation Balance Adjustment",
+]);
+
+/**
  * One line of a transaction: the transaction itself, or one part of a split.
  * Amounts keep YNAB's sign: outflows are negative, inflows positive.
  */
@@ -99,7 +109,8 @@ export function flattenTransactions(transactions: ynab.TransactionDetail[], unti
 
 /**
  * Flattens transactions into individual outflows within [sinceDate, untilDate],
- * dropping deleted rows, transfers, and anything that is money coming in.
+ * dropping deleted rows, transfers, starting balances and balance adjustments,
+ * and anything that is money coming in.
  */
 export function collectSpending(
   transactions: ynab.TransactionDetail[],
@@ -107,7 +118,11 @@ export function collectSpending(
   decimalDigits?: number
 ): SpendingEntry[] {
   return flattenTransactions(transactions, untilDate)
-    .filter((line) => !line.transferAccountId && line.amountMilliunits < 0)
+    .filter((line) =>
+      !line.transferAccountId &&
+      line.amountMilliunits < 0 &&
+      !(line.transactionPayeeName !== null && BALANCE_ADJUSTMENT_PAYEE_NAMES.has(line.transactionPayeeName))
+    )
     .map((line) => ({
       date: line.date,
       amount: toDollars(-line.amountMilliunits, decimalDigits),

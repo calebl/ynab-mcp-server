@@ -206,6 +206,9 @@ describe('amounts in a 3-decimal currency plan', () => {
     const api = {
       plans: { getPlanSettingsById: planSettings(3) },
       transactions: {
+        getTransactionById: vi.fn().mockResolvedValue({
+          data: { transaction: { id: 't1', date: '2024-03-01', amount: -10000, subtransactions: [] } },
+        }),
         updateTransaction: vi.fn(async (_p: string, id: string, body: any) => ({
           data: { transaction: { id, date: '2024-03-01', amount: body.transaction.amount, subtransactions: [] } },
         })),
