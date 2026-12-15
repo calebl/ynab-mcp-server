@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `ynab_create_transaction` refuses a credit card payment category, by name, by id or on a split line, and so does a split made with `ynab_update_transaction`. YNAB's API spec says these categories "are not permitted and will be ignored if supplied", so the transaction was saved uncategorized while the tool reported the category. The error points to a transfer to the card account, or to assigning money to the category. Ported from [@fdatoo](https://github.com/fdatoo)'s fork.
+- `ynab_spending_by_category`, `ynab_spending_by_payee` and `ynab_detect_recurring` leave out YNAB's starting balance and balance adjustment entries ("Starting Balance", "Manual Balance Adjustment", "Reconciliation Balance Adjustment"); a credit card's opening debt counted as spending. The year in review already left them out, and now uses the same list. Ported from [@fdatoo](https://github.com/fdatoo)'s fork.
+- `ynab_update_transaction` with `payeeName` and no `payeeId` now sends `payee_id: null`, which YNAB's API spec says it needs before it uses the name; before, the rename could leave the old payee in place. On a split transaction it refuses a new amount, date or category, which YNAB ignores or won't change, instead of reporting an update that changed nothing; a memo, payee, flag, cleared or approved change still goes through. Ported from [@issmirnov](https://github.com/issmirnov)'s fork.
+
 ### Changed
 
 - The release steps now live only in [RELEASING.md](./RELEASING.md), including the one-time npm Trusted Publisher setup; the README's *Releasing* subsection links there instead of repeating them.

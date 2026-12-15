@@ -5,6 +5,7 @@ import { getErrorMessage } from "./errorUtils.js";
 import { toMilliunits } from "./money.js";
 import { resolveName } from "./match.js";
 import {
+  assertTransactionCategory,
   buildSubtransactions,
   loadCategories,
   subtransactionsSchema,
@@ -78,16 +79,29 @@ async function resolveAccountId(
   return { id: match.id, matchedName: match.name };
 }
 
-/** Resolves categoryName to an id. A category is optional, so absence is fine. */
+/**
+ * Resolves categoryName to an id. A category is optional, so absence is fine.
+ * Either way a credit card payment category is refused, since YNAB would drop it.
+ */
 async function resolveCategoryId(
   input: CreateTransactionInput,
   budgetId: string,
   api: ynab.API
 ): Promise<{ id?: string; matchedName?: string }> {
-  if (input.categoryId) return { id: input.categoryId };
+  if (input.categoryId) {
+    // An id skips name matching, but still needs its group to rule out a credit
+    // card payment category; hidden groups count, since an id can name one.
+    const groups = (await api.categories.getCategories(budgetId)).data.category_groups;
+    for (const group of groups) {
+      const category = group.categories.find((candidate) => candidate.id === input.categoryId);
+      if (category) assertTransactionCategory({ name: category.name, category_group_name: group.name });
+    }
+    return { id: input.categoryId };
+  }
   if (!input.categoryName) return {};
 
   const match = resolveName(input.categoryName, await loadCategories(budgetId, api), "category");
+  assertTransactionCategory(match);
   return { id: match.id, matchedName: match.name };
 }
 

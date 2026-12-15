@@ -2,6 +2,7 @@ import { z } from "zod";
 import * as ynab from "ynab";
 import { toDollars, toMilliunits } from "./money.js";
 import { resolveName } from "./match.js";
+import { CREDIT_CARD_PAYMENTS_GROUP } from "./categoryGroups.js";
 
 /** One leg of a split transaction, in plain currency amounts. */
 export interface SubtransactionData {
@@ -46,13 +47,31 @@ export const subtransactionsSchema = z.array(z.object({
   memo: z.string().nullish().describe("A memo for this split (optional)"),
 })).min(2);
 
-/** Visible, non-deleted categories: the set that category names may match. */
+/**
+ * Visible, non-deleted categories: the set that category names may match.
+ * Each carries its group's name, so callers can tell a credit card payment category.
+ */
 export async function loadCategories(planId: string, api: ynab.API): Promise<ynab.Category[]> {
   const response = await api.categories.getCategories(planId);
   return response.data.category_groups
     .filter((group) => !group.deleted && !group.hidden)
-    .flatMap((group) => group.categories)
+    .flatMap((group) => group.categories.map((category) => ({ ...category, category_group_name: group.name })))
     .filter((category) => !category.deleted && !category.hidden);
+}
+
+/**
+ * Refuses a credit card payment category for a transaction or a split. YNAB's
+ * API spec says these "are not permitted and will be ignored if supplied": the
+ * transaction is saved uncategorized while the tool would report the category.
+ */
+export function assertTransactionCategory(category: Pick<ynab.Category, "name" | "category_group_name">): void {
+  if (category.category_group_name === CREDIT_CARD_PAYMENTS_GROUP) {
+    throw new Error(
+      `"${category.name}" is a credit card payment category, which YNAB does not allow on a transaction (it would be saved uncategorized). ` +
+        "To pay the card, record a transfer to the card account (its transfer_payee_id from ynab_list_accounts as payeeId); " +
+        "to set money aside for the payment, assign to the category with ynab_update_category_budget."
+    );
+  }
 }
 
 /**
@@ -81,6 +100,9 @@ export async function buildSubtransactions(
   const matched = splits.map((split) =>
     split.category_name ? resolveName(split.category_name, categories, "category") : undefined
   );
+  for (const category of matched) {
+    if (category) assertTransactionCategory(category);
+  }
 
   return {
     subtransactions: splits.map((split, i) => ({

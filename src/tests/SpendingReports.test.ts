@@ -154,6 +154,49 @@ describe('spending reports', () => {
     });
   });
 
+  describe('starting balances and balance adjustments', () => {
+    // YNAB's own balance entries: a credit card's opening debt and the
+    // differences reconciliation writes off are neither spending nor income.
+    const balanceEntries = [
+      {
+        id: 'b1', date: '2024-03-01', amount: -1500000, deleted: false,
+        category_id: 'c-rta', category_name: 'Inflow: Ready to Assign', payee_name: 'Starting Balance',
+        transfer_account_id: null, subtransactions: [],
+      },
+      {
+        id: 'b2', date: '2024-03-08', amount: -3210, deleted: false,
+        category_id: 'c-rta', category_name: 'Inflow: Ready to Assign', payee_name: 'Reconciliation Balance Adjustment',
+        transfer_account_id: null, subtransactions: [],
+      },
+      {
+        id: 'b3', date: '2024-03-09', amount: -1000, deleted: false,
+        category_id: null, category_name: null, payee_name: 'Manual Balance Adjustment',
+        transfer_account_id: null, subtransactions: [],
+      },
+    ];
+
+    beforeEach(() => {
+      mockApi.transactions.getTransactions.mockResolvedValue({ data: { transactions: [...transactions, ...balanceEntries] } });
+    });
+
+    it('are left out of spending by category', async () => {
+      const response = JSON.parse((await SpendingByCategoryTool.execute({ sinceDate: '2024-03-01' }, mockApi as any)).content[0].text);
+
+      expect(response.categories.map((c: any) => c.name)).toEqual(['Groceries', 'Dining Out', 'Home Goods']);
+      expect(response.total_spent).toBe(140);
+    });
+
+    it('are left out of spending by payee', async () => {
+      const response = JSON.parse((await SpendingByPayeeTool.execute({ sinceDate: '2024-03-01' }, mockApi as any)).content[0].text);
+      const names = response.payees.map((p: any) => p.name);
+
+      expect(names).not.toContain('Starting Balance');
+      expect(names).not.toContain('Reconciliation Balance Adjustment');
+      expect(names).not.toContain('Manual Balance Adjustment');
+      expect(response.payee_count).toBe(3);
+    });
+  });
+
   describe('SpendingByPayeeTool', () => {
     it('totals by payee, inheriting the parent payee for split children', async () => {
       const result = await SpendingByPayeeTool.execute({ sinceDate: '2024-03-01' }, mockApi as any);

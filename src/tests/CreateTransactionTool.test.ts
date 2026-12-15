@@ -505,10 +505,19 @@ describe('CreateTransactionTool', () => {
         .toBe('category-groceries');
     });
 
-    it('skips the lookup entirely when ids are given', async () => {
-      await byName({ accountId: 'account-explicit', categoryId: 'category-explicit' });
+    it('skips name matching when ids are given, reading categories only to check the id', async () => {
+      const result = await byName({ accountId: 'account-explicit', categoryId: 'category-explicit' });
 
+      expect(JSON.parse(result.content[0].text).success).toBe(true);
       expect(mockApi.accounts.getAccounts).not.toHaveBeenCalled();
+      expect(mockApi.categories.getCategories).toHaveBeenCalledTimes(1);
+      expect(mockApi.transactions.createTransaction.mock.calls[0][1].transaction.category_id)
+        .toBe('category-explicit');
+    });
+
+    it('makes no category read when no category is given', async () => {
+      await byName({ accountId: 'account-explicit' });
+
       expect(mockApi.categories.getCategories).not.toHaveBeenCalled();
     });
 
@@ -659,6 +668,72 @@ describe('CreateTransactionTool', () => {
 
       expect(mockApi.transactions.createTransaction.mock.calls[0][1].transaction)
         .not.toHaveProperty('subtransactions');
+    });
+  });
+
+  describe('credit card payment categories', () => {
+    // YNAB's API spec: Credit Card Payment categories "are not permitted and will
+    // be ignored if supplied", so the transaction would be saved uncategorized.
+    beforeEach(() => {
+      mockApi.categories.getCategories.mockResolvedValue({
+        data: {
+          category_groups: [
+            {
+              id: 'group-1', name: 'Everyday', deleted: false, hidden: false,
+              categories: [{ id: 'category-groceries', name: 'Groceries', deleted: false, hidden: false }],
+            },
+            {
+              id: 'group-cc', name: 'Credit Card Payments', deleted: false, hidden: false,
+              categories: [{ id: 'category-visa', name: 'Visa Signature', deleted: false, hidden: false }],
+            },
+          ],
+        },
+      });
+      mockApi.transactions.createTransaction.mockResolvedValue({
+        data: { transaction: { id: 'transaction-123' } },
+      });
+    });
+
+    const create = async (overrides = {}) =>
+      JSON.parse((await CreateTransactionTool.execute(
+        { accountId: 'account-checking', date: '2024-03-01', amount: -12, payeeName: 'Coffee Place', ...overrides } as any,
+        mockApi as any
+      )).content[0].text);
+
+    it('refuses one given by name, without writing', async () => {
+      const response = await create({ categoryName: 'visa signature' });
+
+      expect(response.success).toBe(false);
+      expect(response.error).toContain('"Visa Signature" is a credit card payment category');
+      expect(response.error).toContain('ynab_update_category_budget');
+      expect(mockApi.transactions.createTransaction).not.toHaveBeenCalled();
+    });
+
+    it('refuses one given by id', async () => {
+      const response = await create({ categoryId: 'category-visa' });
+
+      expect(response.success).toBe(false);
+      expect(response.error).toContain('credit card payment category');
+      expect(mockApi.transactions.createTransaction).not.toHaveBeenCalled();
+    });
+
+    it('refuses one on a split line', async () => {
+      const response = await create({
+        amount: -100,
+        subtransactions: [
+          { amount: -60, category_name: 'groceries' },
+          { amount: -40, category_name: 'visa signature' },
+        ],
+      });
+
+      expect(response.success).toBe(false);
+      expect(response.error).toContain('"Visa Signature" is a credit card payment category');
+      expect(mockApi.transactions.createTransaction).not.toHaveBeenCalled();
+    });
+
+    it('still accepts an ordinary category by id or name', async () => {
+      expect((await create({ categoryId: 'category-groceries' })).success).toBe(true);
+      expect((await create({ categoryName: 'groceries' })).success).toBe(true);
     });
   });
 
