@@ -7,19 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- `debugging/getBudgetMonth.js` and `debugging/getCategory.js` now use `planId` in their usage lines and parameters, report month fetch failures as "month" instead of "category", and are documented under [Development](./README.md#development).
-
-### Added
-
-- `src/tests/dates.test.ts` covers the calendar helpers behind the balance forecast, recurring-charge detection and reconciliation: month ends, leap years, negative month offsets and year boundaries.
-
-### Changed
-
-- The release steps now live only in [RELEASING.md](./RELEASING.md), including the one-time npm Trusted Publisher setup; the README's *Releasing* subsection links there instead of repeating them.
-
-## [0.13.1] - 2026-12-14
+## [0.13.1] - 2026-12-15
 
 ### Fixed
 - With no YNAB token, the stdio server says so when it starts and every tool answers "YNAB API Token is not set" with a pointer to `--sample` and to where a Personal Access Token comes from (in YNAB, Account Settings → Developer Settings → New Token), without calling YNAB; the HTTP server's refusal to start names both too.
@@ -41,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Transactions more than a year old are found again. Since YNAB's API began treating a missing `since_date` as one year ago on its plan, account, category and payee transaction lists, `ynab_get_transactions` without `sinceDate` silently left out older transactions (its searches and totals too), `ynab_bulk_update_transactions` refused a category change on an older transaction as "not found", `ynab_suggest_categories` and the Worker's calendar reminder missed older unapproved or uncategorized transactions, and so did the Worker's auto-budget service on its first sync. Each now asks for the whole history explicitly, as `ynab_reconcile_account` already did; so do the auto-budget service's later syncs, so an older transaction that is approved or categorized in YNAB is updated there too, and a plan `month` read, where YNAB's spec doesn't state the default but naming the whole history costs nothing. An auto-budget service whose first sync ran, or started, on an earlier version reads every unapproved or uncategorized transaction once more, beside its next sync, so one older than a year that it missed is found too. Ported from [@issmirnov's fork](https://github.com/issmirnov/ynab-mcp-server), which found and fixed the same problem.
 - `ynab_apply_category_suggestions` now rejects YNAB balance-adjustment transactions (`balance_adjustment`) and transfers identified only through the payee (`transfer`), matching `ynab_suggest_categories`. If the plan's payees can't be loaded, it writes nothing and answers `success: false`.
 - The auto-budget service's run record now says when a notification failed to send, or was sent but not recorded as sent (so the next run may send it again). Before, a failure of the "cannot see its plan" alert was dropped without a trace, and a sent alert whose record failed was reported as a failed send. Reported by @masboyalexandria in #167.
+- `debugging/getBudgetMonth.js` and `debugging/getCategory.js` now use `planId` in their usage lines and parameters, report month fetch failures as "month" instead of "category", and are documented under [Development](./README.md#development).
 
 ### Added
 - An [FAQ](./docs/faq.md): affiliation, how this differs from YNAB's own server, where the token is kept, what data leaves your computer, read-only mode, sample mode, which apps work, local models, prompt injection, cost, and how to report a bug or contribute. The README's Quick start links to it.
@@ -49,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The public demo can be added to ChatGPT on the web as a custom MCP server with **No authentication**, on the plans OpenAI's help center names (Pro, with read/fetch permissions, Business and Enterprise/Edu; in Business, admins and owners); Free, Go and Plus users are pointed to the local `--sample` mode. Its page and [docs/public-demo.md](./docs/public-demo.md) give ChatGPT's steps, and the ChatGPT and Gemini guide has a "Try it in ChatGPT on sample data" path. Its instructions now open, within the first 512 characters that OpenAI asks to be self-contained, with what the assistant must not get wrong: it is ynab-mcp-server's demo, not YNAB's own server, the data is made up, and it can't change anything. Tools, transport and how claude.ai connects are unchanged.
 - A page for YNAB users who want to see where their balance is heading and what they pay on repeat, [docs/balance-forecast-and-recurring-charges.md](./docs/balance-forecast-and-recurring-charges.md): what `ynab_balance_forecast` and `ynab_detect_recurring` answer, with figures from the sample plan, how to try them with `--sample`, and where YNAB's own server fits. The README's tool list, the guide to using YNAB with AI and the ChatGPT and Gemini guide link to it. The README, the FAQ and both guides now say YNAB's tool list doesn't list a balance forecast or a recurring-charge finder, rather than that it has none.
 - A `glama.json` naming the maintainer, so the Glama MCP directory can let them claim the listing.
+- `src/tests/dates.test.ts` covers the calendar helpers behind the balance forecast, recurring-charge detection and reconciliation: month ends, leap years, negative month offsets and year boundaries.
 
 ### Changed
 - `ynab_bulk_approve_transactions` is still deprecated in favour of `ynab_bulk_update_transactions` with `approved`, but it stays: its description and the README no longer say it will be removed in the following release, as they did from 0.11.0, and no removal date is set.
@@ -59,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The sample plan adds up the way YNAB does: its accounts, net of the card, now hold Ready to Assign plus every category's balance, with Savings holding what the plan has set aside. Before, the categories held about $33,000 but the accounts about $2,400. This also changes `--sample` mode: the balance forecast over every account now starts from about $33,000.
 - The Dockerfile builds in two stages from the lockfile (with the repository's `.npmrc`), keeps only runtime dependencies (about 300 MB, was about 1 GB), runs as the `node` user and takes arguments, so `docker run -i --rm IMAGE --sample` works. A `.dockerignore` keeps local `node_modules`, builds and secrets such as `.dev.vars` out of the image.
 - When the stdio or HTTP server starts, it writes one more line to stderr, after the startup message: if ynab-mcp-server helps you, a star on GitHub helps other YNAB users find it. It never goes to stdout, a tool result, a tool description or the server's instructions, so the assistant doesn't see it. It is left out while the token is missing and after the HTTP server's warning about open write tools, and `YNAB_HIDE_STAR_LINE=true` leaves it out always.
+- The release steps now live only in [RELEASING.md](./RELEASING.md), including the one-time npm Trusted Publisher setup; the README's *Releasing* subsection links there instead of repeating them.
 
 ### Deprecated
 - `ynab_import_transactions` imports nothing and will be removed in a following release. YNAB deprecated the API call behind it: YNAB now imports transactions on linked accounts by itself, and the call performs no import and always returns an empty list (the `ynab` library marks `importTransactions` deprecated from 5.0.0). The tool no longer calls YNAB; it returns `deprecated: true`, no transaction ids and a message saying nothing was imported, and its description says the same. Its name and inputs are unchanged, so existing calls still work, and it is still listed only with `YNAB_READ_ONLY=false`.
