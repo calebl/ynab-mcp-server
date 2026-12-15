@@ -808,6 +808,7 @@ Thank you to everyone who has improved this server with code, docs and fixes:
 - [@anhnt256](https://github.com/anhnt256): moved the release steps into RELEASING.md ([#161](https://github.com/calebl/ynab-mcp-server/pull/161))
 - [@bobbyhyam](https://github.com/bobbyhyam): the streamable-HTTP entry point for self-hosting, and transactions newest first ([#108](https://github.com/calebl/ynab-mcp-server/pull/108), [#109](https://github.com/calebl/ynab-mcp-server/pull/109))
 - [@calclavia](https://github.com/calclavia): the Dockerfile and the first deployment config ([#2](https://github.com/calebl/ynab-mcp-server/pull/2))
+- [@dhiyafaris](https://github.com/dhiyafaris): tests for the calendar helpers behind the balance forecast and the recurring-charge finder ([#169](https://github.com/calebl/ynab-mcp-server/pull/169))
 - [@dyndragon](https://github.com/dyndragon): the balance forecast, the recurring-charge finder, monthly spending breakdowns, budget versus actuals, and transaction search with totals ([#79](https://github.com/calebl/ynab-mcp-server/pull/79), [#84](https://github.com/calebl/ynab-mcp-server/pull/84), [#85](https://github.com/calebl/ynab-mcp-server/pull/85), [#86](https://github.com/calebl/ynab-mcp-server/pull/86), [#87](https://github.com/calebl/ynab-mcp-server/pull/87), [#88](https://github.com/calebl/ynab-mcp-server/pull/88))
 - [@effectustasi](https://github.com/effectustasi): a fix so that applying category suggestions refuses balance adjustments and transfers ([#130](https://github.com/calebl/ynab-mcp-server/pull/130))
 - [@fdatoo](https://github.com/fdatoo): fixes from their fork for credit card payment categories and for starting balances counted as spending
@@ -815,6 +816,7 @@ Thank you to everyone who has improved this server with code, docs and fixes:
 - [@ianthebeard](https://github.com/ianthebeard): the shared tool registry, the Cloudflare Worker, the money-movement and reporting tools, and the calendar reminder ([#38](https://github.com/calebl/ynab-mcp-server/pull/38))
 - [@issmirnov](https://github.com/issmirnov): fixes from their fork for transactions older than a year and for changing a transaction's payee by name
 - [@jdmadison](https://github.com/jdmadison): spotting the mismatch in the `cleared` and `flagColor` inputs ([#27](https://github.com/calebl/ynab-mcp-server/pull/27), fixed in [#46](https://github.com/calebl/ynab-mcp-server/pull/46))
+- [@jebakishore509-sys](https://github.com/jebakishore509-sys): fixes to the debugging scripts, and their steps under Development ([#171](https://github.com/calebl/ynab-mcp-server/pull/171))
 - [@LandonSchropp](https://github.com/LandonSchropp): sign-in with Cloudflare Access for the Worker ([#104](https://github.com/calebl/ynab-mcp-server/pull/104))
 - [@lwsinclair](https://github.com/lwsinclair): the MseeP.ai badge ([#12](https://github.com/calebl/ynab-mcp-server/pull/12))
 - [@m-roberts](https://github.com/m-roberts): a fix to an environment variable's spelling ([#3](https://github.com/calebl/ynab-mcp-server/pull/3))
