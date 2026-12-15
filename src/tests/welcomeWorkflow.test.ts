@@ -106,6 +106,19 @@ describe("welcome workflow script", () => {
     expect(createComment).not.toHaveBeenCalled();
   });
 
+  it("still welcomes the first one when a newer one of the same kind is already listed", async () => {
+    const firstIssue = await run({ event: "issues", pages: [[{ number: 9 }]] });
+    expect(firstIssue.createComment).toHaveBeenCalledTimes(1);
+    const firstPr = await run({
+      event: "pull_request_target",
+      number: 12,
+      pages: [[], [{ number: 13, pull_request: {} }]],
+    });
+    expect(firstPr.createComment).toHaveBeenCalledTimes(1);
+    const secondIssue = await run({ event: "issues", number: 9, pages: [[{ number: 7 }]] });
+    expect(secondIssue.createComment).not.toHaveBeenCalled();
+  });
+
   it("counts issues and pull requests apart", async () => {
     const firstIssue = await run({ event: "issues", pages: [[{ number: 2, pull_request: {} }]] });
     expect(firstIssue.createComment).toHaveBeenCalledTimes(1);
