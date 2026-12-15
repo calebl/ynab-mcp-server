@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The Claude Desktop extension reaches every release again. This repository's releases are immutable, which refuses new assets once a release is published, so 0.13.1's bundle couldn't be attached and that release has no `.mcpb`. A new *Prepare release* workflow builds the bundle and puts it on a draft release before it is published; RELEASING.md's step 2 says how. When a release is published, the *Claude Desktop extension* workflow now checks that the bundle is there, and fails saying so if it isn't; it still attaches a missing one to a release that isn't immutable.
+- The README's Claude Desktop extension step says that 0.13.1 has no `.mcpb`, and points to 0.13.0's bundle or to building 0.13.1's.
+- *Publish to MCP Registry* stops with a clear message, before publishing anything, when *include_mcpb* is ticked and the release has no bundle, and says to run it again with *include_mcpb* unticked; before, `gh` failed with "no assets match the file pattern".
+
 ## [0.13.1] - 2026-12-15
 
 ### Fixed

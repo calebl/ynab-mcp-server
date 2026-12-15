@@ -1,0 +1,131 @@
+name: Prepare release
+
+# Run by hand once the release pull request has merged (see RELEASING.md). It
+# builds the Claude Desktop extension (.mcpb) from a commit on main and puts it
+# on a DRAFT GitHub release tagged with the bare version. Nothing is public and
+# no tag exists until the maintainer reviews the draft and presses
+# "Publish release"; publishing then starts publish.yml (npm stage) and the
+# bundle check in mcpb.yml.
+#
+# The bundle has to reach the release while it is still a draft: this repository
+# uses immutable releases, which refuse new assets once published (0.13.1 shipped
+# without its bundle for that reason). Running this again for the same version
+# while the release is still a draft rebuilds the bundle, replaces it, and points
+# the draft at the new commit; the draft's notes are left as they are.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit or branch to release; it must be on main
+        required: false
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create or update the draft release and upload its asset
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0 # to check that the commit is on main
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+
+      - name: Read the version and check the commit
+        id: meta
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          sha=$(git rev-parse HEAD)
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error title=Not on main::$sha is not on main. Merge the release pull request first, then run this from main."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$version" >/dev/null; then
+            echo "::error title=Tag $version exists::Tag $version already exists, so its release is published and can take no new asset. Bump the version for a new release."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Preparing release $version from $sha"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm run test:run
+
+      - name: Build the bundle
+        # Builds dist/ and refuses to pack if mcpb/manifest.json's version differs.
+        run: npm run pack:mcpb
+
+      - name: Upload the bundle as a run artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcpb
+          path: build/*.mcpb
+          if-no-files-found: error
+
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          SHA: ${{ steps.meta.outputs.sha }}
+        run: |
+          set -euo pipefail
+          file="build/ynab-mcp-server-$VERSION.mcpb"
+          test -f "$file" || { echo "::error::$file was not built"; exit 1; }
+
+          # Drafts are listed only to tokens with push access, as this job's is.
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq "map(select(.tag_name == \"$VERSION\")) | first // empty")
+
+          if [ -z "$release" ]; then
+            # Notes: the version's CHANGELOG.md section, then the star line.
+            awk -v v="$VERSION" '
+              index($0, "## [" v "]") == 1 { on = 1; next }
+              on && /^## \[/ { exit }
+              on { print }
+            ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+            if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+              echo "::warning title=No CHANGELOG section::CHANGELOG.md has no section for $VERSION; write the notes in the draft before publishing."
+            fi
+            printf '\nIf this server helps you, a star on GitHub helps others find it.\n' >> "$RUNNER_TEMP/notes.md"
+            gh release create "$VERSION" "$file" --repo "$GITHUB_REPOSITORY" \
+              --draft --target "$SHA" --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            if [ "$(jq -r .draft <<<"$release")" != "true" ]; then
+              echo "::error title=Release $VERSION is published::Release $VERSION is already published and can take no new asset. Bump the version for a new release."
+              exit 1
+            fi
+            id=$(jq -r .id <<<"$release")
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f target_commitish="$SHA" >/dev/null
+            gh release upload "$VERSION" "$file" --repo "$GITHUB_REPOSITORY" --clobber
+          fi
+
+          {
+            echo "### Draft release $VERSION is ready"
+            echo
+            echo "Commit: \`$SHA\`"
+            echo
+            echo "Asset: \`$(basename "$file")\`, sha256 \`$(sha256sum "$file" | cut -d' ' -f1)\`"
+            echo
+            echo "Review it under Releases, edit the notes if needed, and press **Publish release**."
+          } >> "$GITHUB_STEP_SUMMARY"

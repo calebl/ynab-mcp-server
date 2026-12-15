@@ -2,8 +2,8 @@
 
 A release goes out in four places, in this order:
 
-1. **npm** — the `ynab-mcp-server` package, staged by `.github/workflows/publish.yml` and approved by the maintainer.
-2. **Claude Desktop extension** — `ynab-mcp-server-<version>.mcpb`, attached to the GitHub release by `.github/workflows/mcpb.yml`.
+1. **Claude Desktop extension** — `ynab-mcp-server-<version>.mcpb`, attached to the draft GitHub release by `.github/workflows/prepare-release.yml` before it is published.
+2. **npm** — the `ynab-mcp-server` package, staged by `.github/workflows/publish.yml` when the release is published, and approved by the maintainer.
 3. **MCP Registry** — the entry `io.github.calebl/ynab-mcp-server` at <https://registry.modelcontextprotocol.io>, published by hand with `.github/workflows/publish-mcp-registry.yml` once the npm version is live.
 4. **Claude Code plugin** — `plugins/ynab-mcp-server/`, whose pinned npm version is moved by a small pull request once the npm version is live.
 
@@ -25,24 +25,34 @@ Update `CHANGELOG.md`. `src/tests/releaseMetadata.test.ts` fails unless both ver
 
 Merge to `main`.
 
-## 2. Publish the GitHub release
+## 2. Prepare and publish the GitHub release
 
-Create a GitHub release tagged with the bare version (`0.13.0`, no `v` prefix). For the notes, copy the version's `CHANGELOG.md` section and end with this line:
+This repository has GitHub's *immutable releases* setting on: once a release is published, its assets and tag are locked, and GitHub refuses any upload to it (`HTTP 422: Cannot upload assets to an immutable release`), from a workflow or from `gh release upload`. So the `.mcpb` bundle goes on the release while it is still a draft. (0.13.1 was published first, and has no bundle for that reason.)
 
-> If this server helps you, a star on GitHub helps others find it.
+1. **Prepare the draft.** Actions → *Prepare release* → *Run workflow*, on `main` (the *ref* input defaults to `main`; it must name a commit on `main`). The workflow:
+   - reads the version from `package.json`, and stops if the tag (the bare version, `0.13.0`, no `v` prefix) already exists;
+   - runs the tests and builds the bundle with `npm run pack:mcpb`, which refuses to build when `mcpb/manifest.json`'s version differs;
+   - creates a **draft** release for that tag, pointing at that commit, with `ynab-mcp-server-<version>.mcpb` attached and the notes taken from the version's `CHANGELOG.md` section, ending with the star line below. Its run summary gives the bundle's SHA-256.
 
-Publishing the release starts two workflows:
+   A draft is visible only to people with push access, and the tag doesn't exist until the release is published. Running the workflow again for the same version while the release is a draft rebuilds the bundle, replaces it and moves the draft to the new commit; it leaves the notes alone.
+2. **Review the draft** under Releases: the tag and target commit, the notes, and the attached `ynab-mcp-server-<version>.mcpb`. The notes should end with this line:
 
-- **Publish** stages the package on npm. It is not public yet: run `npm stage list`, review it, and `npm stage approve` with 2FA.
-- **Claude Desktop extension** builds the `.mcpb` bundle from the tag and uploads it to the release as `ynab-mcp-server-<version>.mcpb`. Anyone can then download it and open it in Claude Desktop to install the server, entering their YNAB token in the extension's settings.
+   > If this server helps you, a star on GitHub helps others find it.
 
-To build or attach the bundle by hand instead:
+3. **Press *Publish release*.** Publishing creates the tag and starts two workflows:
+   - **Publish** stages the package on npm. It is not public yet: run `npm stage list`, review it, and `npm stage approve` with 2FA.
+   - **Claude Desktop extension** checks that the release carries its bundle, and fails, saying so, if it doesn't. Only on a release that isn't immutable does it still attach a missing bundle, built from the tag.
+
+Anyone can then download the bundle from the release and open it in Claude Desktop to install the server, entering their YNAB token in the extension's settings.
+
+To build the bundle by hand, for example to try it before a release:
 
 ```bash
 npm ci
 npm run pack:mcpb                       # -> build/ynab-mcp-server-<version>.mcpb, prints its sha256
-gh release upload <tag> build/ynab-mcp-server-<version>.mcpb --clobber
 ```
+
+To attach a hand-built bundle, do it while the release is still a draft (`gh release upload <tag> build/ynab-mcp-server-<version>.mcpb --clobber`, or drag it into the draft's assets on GitHub). After publishing, an immutable release takes no new asset: the only fix is a new version.
 
 The bundle contains `dist/`, the production `node_modules`, `package.json`, `README.md`, `LICENSE` and the manifest. Its source manifest is `mcpb/manifest.json`; the build fills in the tool list from `src/registry.ts`. Put a square `mcpb/icon.png` (512×512 works well) in place to give the extension an icon. To try a bundle, open it in Claude Desktop (Settings → Extensions, or double-click the file).
 
@@ -53,7 +63,7 @@ The registry checks that the npm package at that version has `"mcpName": "io.git
 **With GitHub Actions (recommended).** Actions → *Publish to MCP Registry* → *Run workflow*, with the release tag. The workflow:
 
 1. checks that the tag, `package.json`, `server.json` and the live npm package agree, and stops if npm doesn't serve that version yet;
-2. by default adds the release's `.mcpb` file to the entry, with its SHA-256, so registry-aware clients can offer a one-click install (untick *include_mcpb* to list only the npm package);
+2. by default adds the release's `.mcpb` file to the entry, with its SHA-256, so registry-aware clients can offer a one-click install (untick *include_mcpb* to list only the npm package). If the release has no bundle, as 0.13.1 has none, it stops before publishing anything and says to run it again with *include_mcpb* unticked;
 3. logs in with GitHub OIDC, which proves ownership of the `io.github.calebl/` namespace without a secret, and runs `mcp-publisher publish`.
 
 It installs the `mcp-publisher` release pinned by `MCP_PUBLISHER_VERSION` in the workflow (now `v1.8.26`) and checks the download's Sigstore signature with cosign before running it, so only a file built by the registry's own release workflow for that tag runs with the job's OIDC token. To upgrade, change that tag on purpose; the workflow doesn't follow "latest".

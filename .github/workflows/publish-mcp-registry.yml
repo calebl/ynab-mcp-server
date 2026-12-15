@@ -13,7 +13,7 @@ on:
         required: true
         type: string
       include_mcpb:
-        description: Also list the release's .mcpb bundle (Claude Desktop one-click install)
+        description: Also list the release's .mcpb bundle (Claude Desktop one-click install); untick for a release without one, such as 0.13.1
         required: false
         type: boolean
         default: true
@@ -60,6 +60,14 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           file="ynab-mcp-server-$version.mcpb"
+          # Stop with a clear message, rather than gh's "no assets match", when the
+          # release has no bundle (0.13.1 has none: it was published before the
+          # bundle could be attached). Nothing is published in that case.
+          if ! gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+              --jq ".assets[].name" | grep -qxF "$file"; then
+            echo "::error title=Release $TAG has no $file::Release $TAG has no $file, so the registry entry can't list it. Run this workflow again with include_mcpb unticked to list only the npm package."
+            exit 1
+          fi
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$RUNNER_TEMP"
           sha=$(sha256sum "$RUNNER_TEMP/$file" | cut -d' ' -f1)
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$file"

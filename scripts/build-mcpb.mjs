@@ -6,8 +6,8 @@
 // Steps: stage dist/, package files and mcpb/manifest.json in build/mcpb/,
 // fill the manifest's tool list from the registry, install production
 // dependencies only, then validate and pack with the official mcpb CLI.
-// Nothing is published; the bundle is attached to a GitHub release by
-// .github/workflows/mcpb.yml when a release is published (see RELEASING.md).
+// Nothing is published; the bundle is attached to a draft GitHub release by
+// .github/workflows/prepare-release.yml before it is published (see RELEASING.md).
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";

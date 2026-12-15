@@ -126,6 +126,14 @@ open it in Claude Desktop (double-click it, or Settings → Extensions), then
 enter your token in the extension's settings. It starts read-only, like the
 server.
 
+0.13.1 has no `.mcpb`: the release was published before its bundle could be
+attached. If the latest release lists none, use
+[0.13.0's bundle](https://github.com/calebl/ynab-mcp-server/releases/download/0.13.0/ynab-mcp-server-0.13.0.mcpb),
+which lacks 0.13.1's fixes (the `npx` setup above has them), or build 0.13.1's
+yourself with Node.js 22:
+`git clone --branch 0.13.1 https://github.com/calebl/ynab-mcp-server && cd ynab-mcp-server && npm ci && npm run pack:mcpb`
+writes `build/ynab-mcp-server-0.13.1.mcpb`.
+
 <details>
 <summary><b>Cursor, VS Code and other MCP clients</b></summary>
 
