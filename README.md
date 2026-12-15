@@ -1,6 +1,6 @@
 # YNAB MCP Server
 
-**Ask Claude, ChatGPT, Gemini or another AI assistant that speaks [MCP](https://modelcontextprotocol.io) about your [YNAB](https://ynab.com) budget in plain English, and let it make changes only when you say so.**
+**Ask Claude, ChatGPT, Gemini or another AI assistant that speaks [MCP](https://modelcontextprotocol.io) about your [YNAB](https://ynab.com) budget in plain English, and let it make changes only when you say so.** The [ChatGPT and Gemini steps](./docs/chatgpt-and-gemini.md) are built from those apps' own docs, but [not yet tried end to end](./docs/chatgpt-and-gemini.md#what-this-page-was-checked-against) with a real account.
 
 **Read-only by default.** It can't change your budget unless you set `YNAB_READ_ONLY=false`: until then, the 15 tools that write to YNAB aren't offered to the assistant at all.
 
