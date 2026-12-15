@@ -139,7 +139,7 @@ describe("getPendingWork", () => {
     transactions: {
       getTransactions: vi.fn(async (
         _budget: string,
-        _since: undefined,
+        _since: string,
         _until: undefined,
         type: string,
       ) => ({
@@ -165,8 +165,8 @@ describe("getPendingWork", () => {
     const pending = await getPendingWork(api, "budget", "2026-09-01");
 
     expect(api.transactions.getTransactions.mock.calls).toEqual([
-      ["budget", undefined, undefined, "unapproved"],
-      ["budget", undefined, undefined, "uncategorized"],
+      ["budget", "1970-01-01", undefined, "unapproved"],
+      ["budget", "1970-01-01", undefined, "uncategorized"],
     ]);
     // Only recent-1 (2026-09-01) is in September; the rest are older.
     expect(pending.total).toBe(1);

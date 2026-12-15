@@ -3,11 +3,9 @@ import { z } from "zod";
 import * as ynab from "ynab";
 import { getErrorMessage, toolError } from "./errorUtils.js";
 import { formatAmount, getDecimalDigits, toDollars, toMilliunits } from "./money.js";
-import { addDays } from "./dates.js";
+import { addDays, ALL_HISTORY_SINCE_DATE } from "./dates.js";
 
 const ADJUSTMENT_PAYEE_NAME = "Reconciliation Balance Adjustment";
-/** getTransactionsByAccount defaults since_date to one year ago; this reaches all history. */
-const ALL_HISTORY_SINCE_DATE = "1970-01-01";
 
 /** Rejects dates that match the pattern but do not exist, such as 2026-02-30. */
 function isRealDate(date: string): boolean {

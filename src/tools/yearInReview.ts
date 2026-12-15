@@ -2,7 +2,7 @@ import * as ynab from "ynab";
 import { daysBetween } from "./dates.js";
 import { DEFAULT_DECIMAL_DIGITS, toDollars } from "./money.js";
 import { findRecurring, payeeKey } from "./recurring.js";
-import { flattenTransactions, round2, UNCATEGORIZED, type SpendingEntry, type TransactionLine } from "./spending.js";
+import { BALANCE_ADJUSTMENT_PAYEE_NAMES, flattenTransactions, round2, UNCATEGORIZED, type SpendingEntry, type TransactionLine } from "./spending.js";
 
 /**
  * Builds the year-in-review report from data already read from YNAB. Pure: no
@@ -55,8 +55,6 @@ export interface ReviewInput {
   topN: number;
 }
 
-/** YNAB's built-in payees for corrections: neither income nor spending (see the SKILL notes: matched by name). */
-const ADJUSTMENT_PAYEES = new Set(["Starting Balance", "Manual Balance Adjustment", "Reconciliation Balance Adjustment"]);
 const CREDIT_CARD_PAYMENTS = "Credit Card Payments";
 const INTERNAL_GROUPS = new Set(["Internal Master Category", CREDIT_CARD_PAYMENTS]);
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -267,7 +265,7 @@ export function buildYearInReview(input: ReviewInput) {
     // One to a tracking account leaves the budget: YNAB wants a category for it, and without one it is Uncategorized.
     !(line.transferAccountId && line.categoryId === null && !offBudget.has(line.transferAccountId))
   );
-  const isAdjustment = (line: TransactionLine) => line.transactionPayeeName !== null && ADJUSTMENT_PAYEES.has(line.transactionPayeeName);
+  const isAdjustment = (line: TransactionLine) => line.transactionPayeeName !== null && BALANCE_ADJUSTMENT_PAYEE_NAMES.has(line.transactionPayeeName);
   const counted = budgetLines.filter((line) => !isAdjustment(line));
   const inPeriod = counted.filter((line) => line.date >= since);
   const adjustments = budgetLines.filter((line) => isAdjustment(line) && line.date >= since);
