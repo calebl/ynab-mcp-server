@@ -529,7 +529,10 @@ npx wrangler secret put PUSHOVER_USER_KEY
 ```
 
 Without both secrets the service still runs and records decisions, but sends
-nothing. Alerts it could not deliver are retried on the next run.
+nothing. A failed alert attempt is reported in the last run's `notifier` field
+and retried on the next run. Alerts are sent before their deduplication record
+is saved, so a successful send followed by a D1 failure is reported as
+`sent but not recorded: …` and may be sent again on the next run.
 
 ### 3. Switch it on and deploy
 

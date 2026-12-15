@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The auto-budget Worker's alert that it cannot see its plan now records what happened in the run's `notifier` field (and the Worker log line): `failed: …` when Pushover rejects it, which the next run retries, and `sent but not recorded: …` when it went out but couldn't be saved, so the next run may send it again. Before, both failures were silent and the run said only `configured`.
+- The auto-budget Worker's alert that it cannot see its plan now records what happened in the run's `notifier` field (and the Worker log line): `failed: …` when the alert attempt fails, which the next run retries, and `sent but not recorded: …` when it went out but couldn't be saved, so the next run may send it again. Before, both failures were silent and the run said only `configured`.
 
 ### Added
 

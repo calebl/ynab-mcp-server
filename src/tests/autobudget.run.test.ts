@@ -313,6 +313,12 @@ describe("runAutobudget", () => {
     });
     expect(pushes(apis.requests)).toHaveLength(1);
     expect(db.sqlite.prepare("SELECT COUNT(*) AS n FROM alert").get()).toEqual({ n: 0 });
+    const { summary } = db.sqlite.prepare("SELECT summary FROM run ORDER BY started_at DESC").get() as { summary: string };
+    expect(JSON.parse(summary)).toEqual({ notifier: "sent but not recorded: injected D1 persistence failure" });
+
+    const retried = await runAutobudget(env, { fetch: apis.fetch, now: NIGHT });
+    expect(retried).toMatchObject({ outcome: "plan_not_visible", notifier: "sent" });
+    expect(pushes(apis.requests)).toHaveLength(2);
   });
 
   it("clears plan visibility recovery before transaction persistence", async () => {
