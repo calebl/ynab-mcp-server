@@ -1128,6 +1128,41 @@ describe("guarded syncs", () => {
       ]);
     });
 
+    it("follows a first sync that an earlier version started", async () => {
+      const db = createTestD1();
+      const store = new Store(db, PLAN_ID);
+      await store.setState("transaction_sync_progress", JSON.stringify({ from: null, knowledge: 100, after: "m", remaining: 1 }), NIGHT);
+      const recent = txn({ id: "z-recent", date: "2026-10-01", category_id: "c-dining", approved: true });
+      const missed = txn({ id: "a-old-unapproved", date: "2023-03-01", category_id: "c-dining" });
+      const apis = fakeApis({ transactions: [missed, recent], delta: [], serverKnowledge: 100 });
+      const reader = () => new YnabReader("test-token", apis.fetch);
+
+      await syncTransactions(reader(), store, PLAN_ID, "2026-10-18", NIGHT);
+
+      expect(db.sqlite.prepare("SELECT id FROM txn ORDER BY id").all()).toEqual([{ id: "z-recent" }]);
+      expect(await store.getCursor("transactions")).toBe(100);
+      expect(await store.getState(PENDING_BACKFILL_KEY)).toBeNull();
+
+      await syncTransactions(reader(), store, PLAN_ID, "2026-10-19", NIGHT);
+
+      expect((await store.pendingTransactions()).map((row) => row.id)).toEqual(["a-old-unapproved"]);
+      expect(await store.getState(PENDING_BACKFILL_KEY)).not.toBeNull();
+    });
+
+    it("is not needed after a first sync that takes more than one run", async () => {
+      const db = createTestD1();
+      const store = new Store(db, PLAN_ID);
+      const apis = fakeApis({ transactions: [oldUnapproved, oldUncategorized], serverKnowledge: 100 });
+      const reader = () => new YnabReader("test-token", apis.fetch);
+
+      expect(await syncTransactions(reader(), store, PLAN_ID, "2026-10-18", NIGHT, undefined, 1)).toMatchObject({ remaining: 1 });
+      expect(await store.getState(PENDING_BACKFILL_KEY)).toBeNull();
+      expect(await syncTransactions(reader(), store, PLAN_ID, "2026-10-18", NIGHT, undefined, 1)).toMatchObject({ remaining: 0 });
+
+      expect((await store.pendingTransactions()).map((row) => row.id).sort()).toEqual(["old-unapproved", "old-uncategorized"]);
+      expect(await store.getState(PENDING_BACKFILL_KEY)).not.toBeNull();
+    });
+
     it("is not needed after a first sync, which reads all pending history itself", async () => {
       const db = createTestD1();
       const store = new Store(db, PLAN_ID);

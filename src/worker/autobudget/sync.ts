@@ -74,8 +74,12 @@ interface SyncProgress {
   after: string | null;
   /** Rows the next runs still need to apply. */
   remaining: number;
-  /** True when the sequence carries the one-time backfill of older pending rows. */
-  backfill?: boolean;
+  /**
+   * True when the sequence's reads include every unapproved or uncategorized
+   * transaction however old: a first sync or the one-time backfill, started
+   * by this version. A sequence an earlier version started lacks it.
+   */
+  pendingHistory?: boolean;
 }
 
 const PROGRESS_KEY = "transaction_sync_progress";
@@ -158,7 +162,7 @@ async function applyTransactions(
   knowledge: number,
   now: Date,
   limit: number,
-  backfill = false,
+  pendingHistory = false,
 ): Promise<{ applied: number; remaining: number; knowledge: number }> {
   const unapplied = rows
     .map(toStoredTransaction)
@@ -175,14 +179,13 @@ async function applyTransactions(
       knowledge: startKnowledge,
       after: batch[batch.length - 1]?.id ?? null,
       remaining,
-      ...(backfill ? { backfill: true } : {}),
+      ...(pendingHistory ? { pendingHistory: true } : {}),
     };
     await store.setState(PROGRESS_KEY, JSON.stringify(next), now);
   } else {
     await store.setCursor("transactions", startKnowledge, now);
     await store.deleteState(PROGRESS_KEY);
-    // A first sync reads all pending history itself; a backfill sequence just did.
-    if (cursor === null || backfill) await store.setState(PENDING_BACKFILL_KEY, now.toISOString(), now);
+    if (pendingHistory) await store.setState(PENDING_BACKFILL_KEY, now.toISOString(), now);
   }
   return { applied: batch.length, remaining, knowledge: startKnowledge };
 }
@@ -204,9 +207,13 @@ export async function syncTransactions(
   const cursor = await store.getCursor("transactions");
   const progress = readProgress(await store.getState(PROGRESS_KEY), cursor);
   // A sequence already under way keeps the reads it started with, so its id
-  // order still lines up; an older delta sequence finishes before the backfill.
+  // order still lines up; a delta sequence finishes before the backfill. A
+  // first sync that an earlier version started goes on from its last id, so a
+  // pending row its own reads missed, with an id before that, is still
+  // missing when it ends: the backfill follows it too.
   const backfill = cursor !== null
-    && (progress ? progress.backfill === true : await store.getState(PENDING_BACKFILL_KEY) === null);
+    && (progress ? progress.pendingHistory === true : await store.getState(PENDING_BACKFILL_KEY) === null);
+  const pendingHistory = cursor === null ? progress === null || progress.pendingHistory === true : backfill;
   const firstRead = await readTransactions(reader, planId, cursor, today, backfill);
   await afterRead?.();
 
@@ -218,7 +225,7 @@ export async function syncTransactions(
     firstRead.knowledge,
     now,
     limit,
-    backfill,
+    pendingHistory,
   );
   if (first.remaining > 0 || (cursor !== null && progress === null)) {
     return { applied: first.applied, full: cursor === null, remaining: first.remaining };
