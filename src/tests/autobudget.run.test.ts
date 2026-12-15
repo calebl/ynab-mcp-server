@@ -888,8 +888,8 @@ describe("guarded syncs", () => {
       .filter((request) => new URL(request.url).pathname.endsWith("/transactions"))
       .slice(-2)
       .map((request) => new URL(request.url).search)).toEqual([
-      "?last_knowledge_of_server=50",
-      "?last_knowledge_of_server=100",
+      "?since_date=1970-01-01&last_knowledge_of_server=50",
+      "?since_date=1970-01-01&last_knowledge_of_server=100",
     ]);
   });
 
@@ -950,9 +950,9 @@ describe("guarded syncs", () => {
     expect(await store.getState("last_digest")).toBeNull();
     expect(ynabRequests(apis.requests).map((request) => new URL(request.url).search)).toEqual([
       "?since_date=2025-08-14",
-      "?type=unapproved",
-      "?type=uncategorized",
-      "?last_knowledge_of_server=100",
+      "?since_date=1970-01-01&type=unapproved",
+      "?since_date=1970-01-01&type=uncategorized",
+      "?since_date=1970-01-01&last_knowledge_of_server=100",
     ]);
 
     const completed = await runAutobudget(makeEnv(db), {
@@ -1001,6 +1001,8 @@ describe("guarded syncs", () => {
         txn({ id: "old-settled", date: "2025-03-01", approved: true, category_id: "c-dining" }),
         txn({ id: "recent-settled", date: "2026-10-01", approved: true, category_id: "c-dining" }),
       ],
+      // Like YNAB, a read with no since_date stops at one year ago.
+      defaultSinceDate: "2025-10-18",
     });
 
     await syncTransactions(new YnabReader("test-token", apis.fetch), store, PLAN_ID, "2026-10-18", NIGHT);
@@ -1011,10 +1013,36 @@ describe("guarded syncs", () => {
     const queries = ynabRequests(apis.requests).filter((r) => r.url.includes("/transactions")).map((r) => new URL(r.url).search);
     expect(queries).toEqual([
       "?since_date=2025-08-14",
-      "?type=unapproved",
-      "?type=uncategorized",
-      "?last_knowledge_of_server=100",
+      "?since_date=1970-01-01&type=unapproved",
+      "?since_date=1970-01-01&type=uncategorized",
+      "?since_date=1970-01-01&last_knowledge_of_server=100",
     ]);
+  });
+
+  it("hears in later syncs when an older pending transaction is approved or categorized", async () => {
+    const db = createTestD1();
+    const store = new Store(db, PLAN_ID);
+    const oldUnapproved = txn({ id: "old-unapproved", date: "2025-01-05", category_id: "c-dining" });
+    const oldUncategorized = txn({ id: "old-uncategorized", date: "2025-02-01", approved: true, category_id: null });
+    const apis = fakeApis({
+      transactions: [oldUnapproved, oldUncategorized],
+      // Like YNAB, a read with no since_date stops at one year ago.
+      defaultSinceDate: "2025-10-18",
+    });
+    const reader = () => new YnabReader("test-token", apis.fetch);
+
+    await syncTransactions(reader(), store, PLAN_ID, "2026-10-18", NIGHT);
+    expect((await store.pendingTransactions()).map((row) => row.id).sort()).toEqual(["old-unapproved", "old-uncategorized"]);
+
+    apis.state.delta = [
+      { ...oldUnapproved, approved: true },
+      { ...oldUncategorized, category_id: "c-dining" },
+    ];
+    apis.state.serverKnowledge = 101;
+    await syncTransactions(reader(), store, PLAN_ID, "2026-10-19", NIGHT);
+
+    expect(await store.pendingTransactions()).toEqual([]);
+    expect(await store.getCursor("transactions")).toBe(101);
   });
 
   it("does not advance the cursor when applying returned rows fails", async () => {

@@ -2,6 +2,7 @@ import * as ynab from "ynab";
 
 import { upsertEvent, parseServiceAccountKey, type CalendarEvent } from "./google-calendar.js";
 import { buildSnark } from "./snark.js";
+import { ALL_HISTORY_SINCE_DATE } from "../tools/dates.js";
 import type { WorkerEnv } from "./env.js";
 
 export interface NagConfig {
@@ -133,13 +134,13 @@ export async function getPendingWork(
   const [unapprovedResponse, uncategorizedResponse] = await Promise.all([
     api.transactions.getTransactions(
       budgetId,
-      undefined,
+      ALL_HISTORY_SINCE_DATE,
       undefined,
       ynab.GetTransactionsTypeEnum.Unapproved,
     ),
     api.transactions.getTransactions(
       budgetId,
-      undefined,
+      ALL_HISTORY_SINCE_DATE,
       undefined,
       ynab.GetTransactionsTypeEnum.Uncategorized,
     ),

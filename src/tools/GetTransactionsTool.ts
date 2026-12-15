@@ -5,6 +5,7 @@ import { getErrorMessage } from "./errorUtils.js";
 import { getDecimalDigits, toDollars } from "./money.js";
 import { mapSubtransactions } from "./splits.js";
 import { resolveAccountFilter } from "./accountRefs.js";
+import { ALL_HISTORY_SINCE_DATE } from "./dates.js";
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -13,7 +14,7 @@ export const description = "Gets transactions from a plan, newest first: each ro
 export const inputSchema = {
   planId: z.string().optional().describe("The plan ID (optional, defaults to YNAB_PLAN_ID; budgetId is a deprecated alias)"),
   budgetId: z.string().optional().describe("Deprecated alias of planId (still accepted)"),
-  sinceDate: isoDate.optional().describe("Only return transactions on or after this date (ISO format: 2024-01-01)"),
+  sinceDate: isoDate.optional().describe("Only return transactions on or after this date (ISO format: 2024-01-01). Without it, the plan's whole history is searched."),
   untilDate: isoDate.optional().describe("Only return transactions on or before this date (ISO format: 2024-12-31)"),
   month: z.string().regex(/^(current|\d{4}-\d{2}-01)$/).optional().describe("Only return transactions in this plan month: the first day of the month (e.g. 2024-03-01) or 'current'. Cannot be combined with accountId, categoryId or payeeId; can be combined with sinceDate/untilDate."),
   type: z.enum(["all", "uncategorized", "unapproved"]).optional().describe("Filter by transaction type. Defaults to 'all'."),
@@ -224,12 +225,17 @@ export async function execute(input: GetTransactionsInput, api: ynab.API) {
       throw new Error("month cannot be combined with accountId, categoryId, or payeeId");
     }
 
+    // YNAB's spec says a missing since_date means one year ago on the plan, account,
+    // category and payee lists, which would cut off older searches and totals, so a
+    // call without sinceDate asks for all history (on the month list too, to be safe).
+    const sinceDate = input.sinceDate ?? ALL_HISTORY_SINCE_DATE;
+
     // Use the appropriate API method based on filters
     if (input.month) {
       const response = await api.transactions.getTransactionsByMonth(
         budgetId,
         input.month,
-        input.sinceDate,
+        sinceDate,
         input.untilDate,
         mapTransactionType(input.type) as ynab.GetTransactionsByMonthTypeEnum
       );
@@ -240,7 +246,7 @@ export async function execute(input: GetTransactionsInput, api: ynab.API) {
       const response = await api.transactions.getTransactionsByAccount(
         budgetId,
         account.id,
-        input.sinceDate,
+        sinceDate,
         input.untilDate,
         mapTransactionType(input.type) as ynab.GetTransactionsByAccountTypeEnum
       );
@@ -249,7 +255,7 @@ export async function execute(input: GetTransactionsInput, api: ynab.API) {
       const response = await api.transactions.getTransactionsByCategory(
         budgetId,
         input.categoryId,
-        input.sinceDate,
+        sinceDate,
         input.untilDate,
         mapTransactionType(input.type) as ynab.GetTransactionsByCategoryTypeEnum
       );
@@ -258,7 +264,7 @@ export async function execute(input: GetTransactionsInput, api: ynab.API) {
       const response = await api.transactions.getTransactionsByPayee(
         budgetId,
         input.payeeId,
-        input.sinceDate,
+        sinceDate,
         input.untilDate,
         mapTransactionType(input.type) as ynab.GetTransactionsByPayeeTypeEnum
       );
@@ -266,7 +272,7 @@ export async function execute(input: GetTransactionsInput, api: ynab.API) {
     } else {
       const response = await api.transactions.getTransactions(
         budgetId,
-        input.sinceDate,
+        sinceDate,
         input.untilDate,
         mapTransactionType(input.type)
       );

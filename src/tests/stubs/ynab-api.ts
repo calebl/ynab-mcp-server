@@ -104,6 +104,11 @@ export interface FakeYnabState {
   delta: ynab.TransactionDetail[];
   deltasByKnowledge: Record<string, { transactions: ynab.TransactionDetail[]; serverKnowledge: number }>;
   serverKnowledge: number;
+  /**
+   * When set, a transaction read with no since_date starts here, as YNAB's
+   * real API starts at one year ago. Null serves everything.
+   */
+  defaultSinceDate: string | null;
   accounts: ynab.Account[];
   categoryGroups: ynab.CategoryGroupWithCategories[];
   month: ynab.MonthDetail;
@@ -129,6 +134,7 @@ export function fakeApis(overrides: Partial<FakeYnabState> = {}) {
     delta: [],
     deltasByKnowledge: {},
     serverKnowledge: 100,
+    defaultSinceDate: null,
     accounts: [account()],
     categoryGroups: groups([]),
     month: month(),
@@ -169,16 +175,17 @@ export function fakeApis(overrides: Partial<FakeYnabState> = {}) {
 
     if (rest === "/transactions") {
       const cursor = url.searchParams.get("last_knowledge_of_server");
-      const sinceDate = url.searchParams.get("since_date");
+      const sinceDate = url.searchParams.get("since_date") ?? state.defaultSinceDate;
       const type = url.searchParams.get("type");
-      const delta = cursor === null ? null : state.deltasByKnowledge[cursor];
-      let transactions = state.transactions;
-      if (delta) return json({ transactions: delta.transactions, server_knowledge: delta.serverKnowledge });
-      if (cursor !== null) transactions = state.delta;
-      else if (sinceDate) transactions = transactions.filter((transaction) => transaction.date >= sinceDate);
+      // A delta prepared for this cursor wins over state.delta, with its own
+      // server_knowledge; every source goes through the same filters below.
+      const keyed = cursor === null ? undefined : state.deltasByKnowledge[cursor];
+      let transactions = keyed ? keyed.transactions : cursor !== null ? state.delta : state.transactions;
+      const serverKnowledge = keyed ? keyed.serverKnowledge : state.serverKnowledge;
+      if (sinceDate) transactions = transactions.filter((transaction) => transaction.date >= sinceDate);
       if (type === "unapproved") transactions = transactions.filter((transaction) => !transaction.approved);
       if (type === "uncategorized") transactions = transactions.filter((transaction) => !transaction.category_id);
-      return json({ transactions, server_knowledge: state.serverKnowledge });
+      return json({ transactions, server_knowledge: serverKnowledge });
     }
     if (rest === "/accounts") return json({ accounts: state.accounts, server_knowledge: state.serverKnowledge });
     if (rest === "/settings") return json({ settings: { currency_format: state.currencyFormat } });
