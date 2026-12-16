@@ -7,6 +7,8 @@ body:
       value: |
         Thanks for reporting this. **Never paste your YNAB token** here, not even an expired one: replace it with `your-token`.
         A security problem goes to a [private report](https://github.com/calebl/ynab-mcp-server/security/advisories/new) instead, as [SECURITY.md](https://github.com/calebl/ynab-mcp-server/blob/main/SECURITY.md) says.
+
+        If ynab-mcp-server helps you, a star on GitHub helps other YNAB users find it.
   - type: textarea
     id: what-happened
     attributes:

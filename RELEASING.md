@@ -2,8 +2,8 @@
 
 A release goes out in four places, in this order:
 
-1. **npm** — the `ynab-mcp-server` package, staged by `.github/workflows/publish.yml` and approved by the maintainer.
-2. **Claude Desktop extension** — `ynab-mcp-server-<version>.mcpb`, attached to the GitHub release by `.github/workflows/mcpb.yml`.
+1. **Claude Desktop extension** — `ynab-mcp-server-<version>.mcpb`, attached to the draft GitHub release by a manual run of `.github/workflows/mcpb.yml` before it is published.
+2. **npm** — the `ynab-mcp-server` package, staged by `.github/workflows/publish.yml` when the release is published, and approved by the maintainer.
 3. **MCP Registry** — the entry `io.github.calebl/ynab-mcp-server` at <https://registry.modelcontextprotocol.io>, published by hand with `.github/workflows/publish-mcp-registry.yml` once the npm version is live.
 4. **Claude Code plugin** — `plugins/ynab-mcp-server/`, whose pinned npm version is moved by a small pull request once the npm version is live.
 
@@ -27,7 +27,7 @@ Merge to `main`.
 
 ## 2. Publish the GitHub release
 
-The repository has immutable releases turned on: once a release is published, its assets can't change and nothing can be added to it. So the `.mcpb` bundle goes on while the release is still a draft.
+The repository has immutable releases turned on: once a release is published, its assets can't change and nothing can be added to it. So the `.mcpb` bundle goes on while the release is still a draft. (0.13.1 was published first, and has no bundle for that reason.)
 
 1. Push the tag, the bare version (`0.13.0`, no `v` prefix), on the merged release commit: `git tag <tag> && git push origin <tag>`. The bundle is built from the tag, so it has to exist before the release is published.
 2. Create the release as a **draft** for that tag (in the web UI, *Save draft*; or `gh release create <tag> --draft --verify-tag --notes-file <file>`). For the notes, copy the version's `CHANGELOG.md` section and end with this line:
@@ -61,7 +61,7 @@ The registry checks that the npm package at that version has `"mcpName": "io.git
 **With GitHub Actions (recommended).** Actions → *Publish to MCP Registry* → *Run workflow*, with the release tag. The workflow:
 
 1. checks that the tag, `package.json`, `server.json` and the live npm package agree, and stops if npm doesn't serve that version yet;
-2. by default adds the release's `.mcpb` file to the entry, with its SHA-256, so registry-aware clients can offer a one-click install (untick *include_mcpb* to list only the npm package);
+2. by default adds the release's `.mcpb` file to the entry, with its SHA-256, so registry-aware clients can offer a one-click install (untick *include_mcpb* to list only the npm package). If the release has no bundle, as 0.13.1 has none, it stops before publishing anything and says to run it again with *include_mcpb* unticked;
 3. logs in with GitHub OIDC, which proves ownership of the `io.github.calebl/` namespace without a secret, and runs `mcp-publisher publish`.
 
 It installs the `mcp-publisher` release pinned by `MCP_PUBLISHER_VERSION` in the workflow (now `v1.8.26`) and checks the download's Sigstore signature with cosign before running it, so only a file built by the registry's own release workflow for that tag runs with the job's OIDC token. To upgrade, change that tag on purpose; the workflow doesn't follow "latest".

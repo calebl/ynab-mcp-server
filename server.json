@@ -3,7 +3,7 @@
   "name": "io.github.calebl/ynab-mcp-server",
   "title": "YNAB MCP Server",
   "description": "Ask Claude, ChatGPT or any MCP client about your YNAB spending and forecasts. Read-only by default.",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "websiteUrl": "https://github.com/calebl/ynab-mcp-server#readme",
   "repository": {
     "url": "https://github.com/calebl/ynab-mcp-server",
@@ -15,7 +15,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "ynab-mcp-server",
-      "version": "0.13.1",
+      "version": "0.13.2",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
