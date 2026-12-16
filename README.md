@@ -188,7 +188,7 @@ Antigravity, Gemini CLI, Codex and the ChatGPT desktop app run it locally; ChatG
 
 **Questions?** The [FAQ](./docs/faq.md) covers where your token goes, what leaves your computer, read-only mode, whether YNAB has its own AI assistant, and how this differs from YNAB's own server.
 
-If this server helps you, a star on GitHub helps others find it.
+If this server helps you, a star on GitHub helps others find it. If you'd like to support its development, you can [buy me a coffee](https://buymeacoffee.com/caleblenoir).
 
 ### Claude Code plugin
 
