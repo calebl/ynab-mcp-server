@@ -31,7 +31,7 @@ body:
       description: >-
         The version in your `npx` command, or `npm view ynab-mcp-server version` if it
         uses `@latest`, the extension's version, or the commit you built.
-      placeholder: "0.13.1"
+      placeholder: "0.13.2"
     validations:
       required: true
   - type: dropdown

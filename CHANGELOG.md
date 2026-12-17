@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The Claude Code plugin now starts 0.13.2 (`npx -y ynab-mcp-server@0.13.2`), so plugin users get the fixes in 0.13.2. Claude Code doesn't update plugins from this marketplace by itself: update it from `/plugin` or with `claude plugin update ynab-mcp-server@ynab-mcp-server`.
+- The bug report form's version placeholder is 0.13.2.
+
 ### Added
 - The README links to the maintainer's Buy Me a Coffee page (https://buymeacoffee.com/caleblenoir), beside the line asking for a GitHub star, and `.github/FUNDING.yml` names the same account so GitHub shows a *Sponsor* button on the repository.
 

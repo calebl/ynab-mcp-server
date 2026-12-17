@@ -194,7 +194,7 @@ If this server helps you, a star on GitHub helps others find it. If you'd like t
 
 The repository is also a Claude Code plugin marketplace. The plugin holds no
 code of its own: it starts the published package with `npx`, pinned to the
-latest release (`npx -y ynab-mcp-server@0.13.1`), and each release moves the
+latest release (`npx -y ynab-mcp-server@0.13.2`), and each release moves the
 pin.
 
 1. Inside Claude Code, run `/plugin marketplace add calebl/ynab-mcp-server`,
