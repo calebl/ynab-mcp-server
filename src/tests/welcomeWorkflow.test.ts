@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 /**
- * .github/workflows/welcome.yml comments on a person's first issue and first
- * pull request. These checks run its inline script against a fake GitHub
- * client, and keep the workflow from gaining a checkout, an unpinned action or
- * wider permissions.
+ * .github/workflows/welcome.yml comments on a person's first issue. These
+ * checks run its inline script against a fake GitHub client, and keep the
+ * workflow from gaining a checkout, an unpinned action, wider permissions or
+ * the pull_request_target trigger GitHub blocks on public repositories.
  */
 
 const workflow = readFileSync(new URL("../../.github/workflows/welcome.yml", import.meta.url), "utf8");
@@ -33,30 +33,27 @@ function inlineScript(text: string): string {
 type Item = { number: number; pull_request?: object };
 
 async function run({
-  event,
   number = 7,
   user = { login: "newcomer", type: "User" },
   pages = [[]],
 }: {
-  event: "issues" | "pull_request_target";
   number?: number;
   user?: { login: string; type: string };
   pages?: Item[][];
-}) {
-  const current: Item = event === "pull_request_target" ? { number, pull_request: {} } : { number };
+} = {}) {
+  const current: Item = { number };
   const createComment = vi.fn().mockResolvedValue({});
   const listForRepo = vi.fn();
   const iterator = vi.fn(async function* (_route: unknown, _params: unknown) {
-    // GitHub lists the new item too, on whichever page it falls.
+    // GitHub lists the new issue too, on whichever page it falls.
     const withCurrent = pages.map((page, i) => (i === 0 ? [current, ...page] : page));
     for (const data of withCurrent) yield { data };
   });
   const github = { rest: { issues: { listForRepo, createComment } }, paginate: { iterator } };
-  const item = { number, user };
   const context = {
-    eventName: event,
+    eventName: "issues",
     repo: { owner: "calebl", repo: "ynab-mcp-server" },
-    payload: event === "pull_request_target" ? { pull_request: item } : { issue: item },
+    payload: { issue: { number, user } },
   };
   const core = { info: vi.fn() };
   const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
@@ -66,7 +63,7 @@ async function run({
 
 describe("welcome workflow script", () => {
   it("welcomes a first issue, with the star line, and asks the list for that person's items", async () => {
-    const { createComment, iterator, listForRepo } = await run({ event: "issues" });
+    const { createComment, iterator, listForRepo } = await run();
     expect(iterator).toHaveBeenCalledWith(listForRepo, {
       owner: "calebl",
       repo: "ynab-mcp-server",
@@ -78,52 +75,28 @@ describe("welcome workflow script", () => {
     const { issue_number, body } = createComment.mock.calls[0][0];
     expect(issue_number).toBe(7);
     expect(body).toContain("Thanks for opening your first issue here, @newcomer!");
+    expect(body).toContain("https://github.com/calebl/ynab-mcp-server/blob/main/CONTRIBUTING.md");
     expect(body).toContain("never paste a YNAB token");
     expect(body).toContain("a star on GitHub helps other YNAB users find it.");
   });
 
-  it("welcomes a first pull request with what happens next", async () => {
-    const { createComment } = await run({ event: "pull_request_target", number: 12 });
-    const { issue_number, body } = createComment.mock.calls[0][0];
-    expect(issue_number).toBe(12);
-    expect(body).toContain("Thanks for your first pull request here, @newcomer, and welcome!");
-    expect(body).toContain("Node.js 22, 24 and 26");
-    expect(body).toContain("Greptile");
-    expect(body).toContain("https://github.com/calebl/ynab-mcp-server/blob/main/CONTRIBUTING.md");
-    expect(body).toContain("a star on GitHub helps other YNAB users find it.");
+  it("stays quiet on a second issue, also when the earlier one is on a later page", async () => {
+    const samePage = await run({ pages: [[{ number: 3 }]] });
+    expect(samePage.createComment).not.toHaveBeenCalled();
+    const laterPage = await run({ pages: [[{ number: 9 }], [{ number: 2 }]] });
+    expect(laterPage.createComment).not.toHaveBeenCalled();
   });
 
-  it("stays quiet on a second issue", async () => {
-    const { createComment } = await run({ event: "issues", pages: [[{ number: 3 }]] });
-    expect(createComment).not.toHaveBeenCalled();
-  });
-
-  it("stays quiet on a second pull request, also when the earlier one is on a later page", async () => {
-    const { createComment } = await run({
-      event: "pull_request_target",
-      pages: [[{ number: 5 }], [{ number: 2, pull_request: {} }]],
-    });
-    expect(createComment).not.toHaveBeenCalled();
-  });
-
-  it("still welcomes the first one when a newer one of the same kind is already listed", async () => {
-    const firstIssue = await run({ event: "issues", pages: [[{ number: 9 }]] });
+  it("still welcomes the first issue when a newer one is already listed", async () => {
+    const firstIssue = await run({ pages: [[{ number: 9 }]] });
     expect(firstIssue.createComment).toHaveBeenCalledTimes(1);
-    const firstPr = await run({
-      event: "pull_request_target",
-      number: 12,
-      pages: [[], [{ number: 13, pull_request: {} }]],
-    });
-    expect(firstPr.createComment).toHaveBeenCalledTimes(1);
-    const secondIssue = await run({ event: "issues", number: 9, pages: [[{ number: 7 }]] });
+    const secondIssue = await run({ number: 9, pages: [[{ number: 7 }]] });
     expect(secondIssue.createComment).not.toHaveBeenCalled();
   });
 
-  it("counts issues and pull requests apart", async () => {
-    const firstIssue = await run({ event: "issues", pages: [[{ number: 2, pull_request: {} }]] });
-    expect(firstIssue.createComment).toHaveBeenCalledTimes(1);
-    const firstPr = await run({ event: "pull_request_target", pages: [[{ number: 2 }]] });
-    expect(firstPr.createComment).toHaveBeenCalledTimes(1);
+  it("does not count the person's pull requests as earlier issues", async () => {
+    const { createComment } = await run({ pages: [[{ number: 2, pull_request: {} }]] });
+    expect(createComment).toHaveBeenCalledTimes(1);
   });
 
   it("skips bots, without listing anything", async () => {
@@ -131,7 +104,7 @@ describe("welcome workflow script", () => {
       { login: "dependabot[bot]", type: "Bot" },
       { login: "renovate[bot]", type: "User" },
     ]) {
-      const { createComment, iterator } = await run({ event: "pull_request_target", user });
+      const { createComment, iterator } = await run({ user });
       expect(iterator).not.toHaveBeenCalled();
       expect(createComment).not.toHaveBeenCalled();
     }
@@ -139,10 +112,9 @@ describe("welcome workflow script", () => {
 });
 
 describe("welcome workflow safety", () => {
-  it("never checks out or runs the pull request's code", () => {
+  it("never checks out or runs code", () => {
     expect(workflow).not.toMatch(/actions\/checkout/);
     expect(workflow).not.toMatch(/^\s+run:/m);
-    expect(workflow).not.toMatch(/github\.event\.pull_request\.head/);
   });
 
   it("puts no expression inside the script", () => {
@@ -155,16 +127,29 @@ describe("welcome workflow safety", () => {
     for (const ref of uses) expect(ref).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/);
   });
 
-  it("asks for no permission but issue and pull request writes", () => {
+  it("asks for no permission but issue writes", () => {
     expect(workflow).toMatch(/^permissions: \{\}$/m);
     const granted = [...workflow.matchAll(/^\s+([a-z-]+): (read|write)$/gm)].map((m) => `${m[1]}: ${m[2]}`);
-    expect(granted).toEqual(["issues: write", "pull-requests: write"]);
+    expect(granted).toEqual(["issues: write"]);
   });
 
-  it("runs only when an issue or pull request is opened, and skips bots and members", () => {
-    expect(workflow).toMatch(/issues:\n\s+types: \[opened\]/);
-    expect(workflow).toMatch(/pull_request_target:\n\s+types: \[opened\]/);
-    expect(workflow).toContain("!= 'Bot'");
+  it("runs only when an issue is opened, and skips bots and members", () => {
+    const lines = workflow.split("\n");
+    const start = lines.indexOf("on:");
+    expect(start).toBeGreaterThan(-1);
+    const end = lines.findIndex((line, i) => i > start && /^\S/.test(line));
+    const on = lines.slice(start + 1, end).filter((line) => line.trim() !== "");
+    expect(on).toEqual(["  issues:", "    types: [opened]"]);
+    expect(workflow).toContain("github.event.issue.user.type != 'Bot'");
     expect(workflow).toContain(`'["OWNER","MEMBER","COLLABORATOR"]'`);
+  });
+
+  it("does not use pull_request_target, which GitHub blocks on public repositories by default", () => {
+    // Only the explanatory comment may name it; no trigger or key may.
+    const code = workflow
+      .split("\n")
+      .filter((line) => !line.trimStart().startsWith("#"))
+      .join("\n");
+    expect(code).not.toContain("pull_request_target");
   });
 });
