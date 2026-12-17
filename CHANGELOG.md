@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - The README links to the maintainer's Buy Me a Coffee page (https://buymeacoffee.com/caleblenoir), beside the line asking for a GitHub star, and `.github/FUNDING.yml` names the same account so GitHub shows a *Sponsor* button on the repository.
 
+### Removed
+- The *Welcome* workflow no longer comments on a person's first pull request, only on their first issue, and its token can now write only to issues. Commenting on a pull request from a fork needs the `pull_request_target` event, which GitHub blocks on public repositories by default, so the workflow's first run, on a pull request, ended in *startup_failure* without running.
+
 ## [0.13.2] - 2026-12-15
 
 ### Fixed
