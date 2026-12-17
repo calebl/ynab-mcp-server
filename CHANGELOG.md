@@ -7,11 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The Claude Code plugin now starts 0.13.2 (`npx -y ynab-mcp-server@0.13.2`), so plugin users get the fixes in 0.13.2. Claude Code doesn't update plugins from this marketplace by itself: update it from `/plugin` or with `claude plugin update ynab-mcp-server@ynab-mcp-server`.
+- The bug report form's version placeholder is 0.13.2.
+
 ### Added
 - The README links to the maintainer's Buy Me a Coffee page (https://buymeacoffee.com/caleblenoir), beside the line asking for a GitHub star, and `.github/FUNDING.yml` names the same account so GitHub shows a *Sponsor* button on the repository.
 
 ### Removed
 - The *Welcome* workflow no longer comments on a person's first pull request, only on their first issue, and its token can now write only to issues. Commenting on a pull request from a fork needs the `pull_request_target` event, which GitHub blocks on public repositories by default, so the workflow's first run, on a pull request, ended in *startup_failure* without running.
+
+### Security
+- Updated the locked `vite` from 7.3.7 to 7.3.8 in response to GHSA-p4f5-76q4-ffq7 (remote code execution through a network-exposed dev server). Users never get it: `vite` is only a transitive development dependency of `vitest` and `@vitest/coverage-v8`, used to run the tests, and neither the npm package, the Claude Desktop extension nor the Worker bundle includes it. The npm package's dependency ranges and `dist/` are unchanged.
 
 ## [0.13.2] - 2026-12-15
 
