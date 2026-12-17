@@ -6,7 +6,7 @@ MCP server that lets Claude read your YNAB plan: balances, spending, recurring
 charges, cash flow and forecasts. It is read-only unless you opt in.
 
 The plugin holds no code. It starts the published npm package with `npx`,
-pinned to an exact version (`npx -y ynab-mcp-server@0.13.1`). Each release
+pinned to an exact version (`npx -y ynab-mcp-server@0.13.2`). Each release
 moves the pin and the plugin's version; see [Update](#update) to get it.
 The server talks only to the YNAB API (`api.ynab.com`), with your token; `npx`
 fetches the package from the npm registry the first time it runs.
