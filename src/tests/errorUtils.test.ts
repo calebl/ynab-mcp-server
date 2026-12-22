@@ -12,6 +12,13 @@ describe("getErrorMessage", () => {
     expect(getErrorMessage(error)).toBe("Resource not found");
   });
 
+  it("says the YNAB token was rejected on a 401 instead of a bare Unauthorized", () => {
+    const error = { error: { id: "401", name: "unauthorized", detail: "Unauthorized" } };
+    expect(getErrorMessage(error)).toBe(
+      "The YNAB API token was rejected (401 Unauthorized). Check that YNAB_API_TOKEN is a valid, unrevoked personal access token."
+    );
+  });
+
   it("returns the name of a YNAB API error that has no detail", () => {
     expect(getErrorMessage({ error: { id: "429", name: "too_many_requests" } })).toBe("too_many_requests");
   });
