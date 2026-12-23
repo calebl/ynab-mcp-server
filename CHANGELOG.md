@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - `.gitignore` now covers `.env` and `.env.*`, the usual places to keep a `YNAB_API_TOKEN`, so a token saved in one of them in your checkout can't be committed by accident.
 - Updated the locked `vite` from 7.3.7 to 7.3.8 in response to GHSA-p4f5-76q4-ffq7 (remote code execution through a network-exposed dev server). Users never get it: `vite` is only a transitive development dependency of `vitest` and `@vitest/coverage-v8`, used to run the tests, and neither the npm package, the Claude Desktop extension nor the Worker bundle includes it. The npm package's dependency ranges and `dist/` are unchanged.
+- Updated the locked `hono` from 4.13.18 to 4.13.28 in response to GHSA-fchq-xxfc-3c5m (Host-header path confusion in the AWS Lambda adapter). None of the server entry points exposed it: nothing runs on AWS Lambda or loads `hono`'s Lambda adapter. `hono` is only a transitive dependency of `@modelcontextprotocol/sdk`; the stdio server (`src/index.ts`) never loads it, the Worker bundle does not include it, and the streamable-HTTP entry (`src/http.ts`) loads only `hono/ws` through `@hono/node-server`. The npm package's dependency ranges and `dist/` are unchanged.
 
 ## [0.13.2] - 2026-12-15
 
