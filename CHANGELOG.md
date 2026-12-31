@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.3] - 2026-12-31
+
 ### Changed
 - The Claude Code plugin now starts 0.13.2 (`npx -y ynab-mcp-server@0.13.2`), so plugin users get the fixes in 0.13.2. Claude Code doesn't update plugins from this marketplace by itself: update it from `/plugin` or with `claude plugin update ynab-mcp-server@ynab-mcp-server`.
 - The bug report form's version placeholder is 0.13.2.
@@ -16,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - The *Welcome* workflow no longer comments on a person's first pull request, only on their first issue, and its token can now write only to issues. Commenting on a pull request from a fork needs the `pull_request_target` event, which GitHub blocks on public repositories by default, so the workflow's first run, on a pull request, ended in *startup_failure* without running.
+
+### Fixed
+- A YNAB 401 now says the YNAB API token was rejected (401 Unauthorized) and to check `YNAB_API_TOKEN`, instead of a bare "Unauthorized" that reads like a sign-in failure to the server's own client.
 
 ### Security
 - `.gitignore` now covers `.env` and `.env.*`, the usual places to keep a `YNAB_API_TOKEN`, so a token saved in one of them in your checkout can't be committed by accident.
