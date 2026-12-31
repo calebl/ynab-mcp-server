@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Updated the locked `ws` to 8.23.4 in response to GHSA-w7p6-25gg-jppr and GHSA-25qv-j4h4-x525 (denial of service while parsing WebSocket frames). The lockfile held two vulnerable copies: 8.21.3 for the MCP inspector behind `npm run debug`, and 8.21.0 that `miniflare` (through `wrangler`) pins exactly. Even the newest `miniflare` pins a vulnerable 8.23.1, so a top-level npm `overrides` entry lifts both to the patched release, as for `undici`. Neither server was exposed: `ws` is a development-only dependency of the inspector and the local Worker tooling, and neither the npm package, the Claude Desktop extension nor the Worker bundle includes it. The npm package's dependency ranges and `dist/` are unchanged.
+
 ## [0.13.3] - 2026-12-31
 
 ### Changed
