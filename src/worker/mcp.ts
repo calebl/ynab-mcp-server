@@ -37,7 +37,7 @@ export function createServer(env: WorkerEnv) {
 
   const server = new McpServer({
     name: "ynab-mcp-server",
-    version: "0.13.3",
+    version: "0.13.4",
   }, {
     maxToolInputElements: MAX_TOOL_INPUT_ELEMENTS,
   });
